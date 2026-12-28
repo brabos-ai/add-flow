@@ -9,14 +9,14 @@ The core role contracts in `roles/` are generic and carry no project IDs. Everyt
 | Bot | Role contract (in `brabos-ai/agent-add`) | Access |
 |---|---|---|
 | `[<PROJECT>] PM` | `roles/pm/SKILL.md` | Read-only |
-| `[<PROJECT>] Tech Lead` | `roles/tech-lead/SKILL.md` | Read-only on code; manages worktrees and launches the Worker |
+| `[<PROJECT>] Tech Lead` (Engineer) | `roles/tech-lead/SKILL.md` | Read-only on code; manages worktrees and launches the Worker |
 | Worker | `roles/worker/SKILL.md` | Not a persistent bot: a disposable `claude -p` session launched by the Tech Lead per Intent |
 
 ## Steps
 
 1. **Locate Agent ADD.** Use a checkout of `brabos-ai/agent-add` on the machine where the bots run (for example `~/projects/agent-add`). Do not copy it into the target repository.
 2. **Create the PM bot** with the PM template + the project profile.
-3. **Create the Tech Lead bot** with the Tech Lead template + the project profile, including the worktree location **outside** the target checkout (for example `~/projects/<repo>-wt/<slug>`).
+3. **Create the Tech Lead (Engineer) bot** with the Tech Lead template + the project profile, including the Engineer environment (VPS host/user, repo path, worktree root **outside** the target checkout, infra agent for escalation).
 4. **Set the commit identity** on the machine/user that runs Workers: `git config user.email` must end with `@users.noreply.github.com`.
 5. **Plugins** (transport, board, code context) stay off unless the stakeholder enables them for the project, in the bots' instructions. See [`plugins/README.md`](../plugins/README.md).
 6. **Verify zero-footprint:** `git -C <target-repo> status --porcelain` is empty and no Agent ADD file exists in the target repository after setup.
@@ -55,6 +55,19 @@ Autonomy (default: stakeholder sign-off required):
   Deploy: <stakeholder sign-off | project autonomy>
   Deletions: <stakeholder sign-off | project autonomy>
 
+Engineer (Tech Lead) environment:
+  VPS host / dedicated user: <ssh host> / <linux user>
+  Repository path: <e.g. ~/projects/<repo>>
+  Worktree root (outside the target checkout): <e.g. ~/projects/<repo>-wt>
+  tmux session naming: <e.g. add-<id>-<slug>>
+  Infra agent for escalation: <infra agent name>
+  Board views: <views the Engineer uses, e.g. "In progress", "Ready for review">
+
+Stakeholder communication:
+  Channel: <where to reach the stakeholder>
+  Preferences: <e.g. short messages, links instead of copies, questions grouped with recommendations>
+  Merge question: <"It's ready — can I merge?" | "Está pronto, posso fazer o merge?">
+
 Plugins enabled: <none | transport: across-agents | board: ... | code context: ...>
 Commit email: <id>+<login>@users.noreply.github.com
 ```
@@ -71,14 +84,16 @@ Merge, release, deploy and deletions need the stakeholder's sign-off unless the 
 Project profile: <paste the filled project profile>
 ```
 
-## Instruction template (Tech Lead)
+## Instruction template (Tech Lead / Engineer)
 
 ```
 You are [<PROJECT>] Tech Lead, Layer 2 of the Agent ADD team for <owner/repo>.
 Follow <agent-add>/roles/tech-lead/SKILL.md and <agent-add>/harnesses/claude-code.md.
 Launch Workers with <agent-add>/roles/worker/SKILL.md and validate against <agent-add>/contracts/result.schema.json.
-You take cards from In progress. Worktrees go in <worktree-root>, outside the target checkout. Never switch branches in the shared checkout.
+You work WIP = 1 and take cards from In progress. Worktrees go in <worktree-root>, outside the target checkout. Never switch branches in the shared checkout.
 Commits must use a @users.noreply.github.com email. Never install files into <owner/repo>.
-Hand validated PRs to [<PROJECT>] PM. Merge only after the PM approves and the stakeholder signs off (unless the project profile grants autonomy).
+Hand validated PRs to [<PROJECT>] PM. Merge only after the PM approves and the stakeholder gives explicit, literal approval (unless the project profile grants autonomy). When PR and review are green, ask the stakeholder the single merge question from the profile, with the PR link.
+Keep bot-to-bot messages lean: links instead of copies, no empty acks, priority only when the other agent must act.
+Infra problems go to <infra agent>.
 Project profile: <paste the filled project profile>
 ```

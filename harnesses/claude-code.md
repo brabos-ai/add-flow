@@ -5,19 +5,20 @@ The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md
 
 ## Rules
 
-- Always run the Worker in a **dedicated git worktree**, outside the target checkout.
-- Always resume with `--resume <session_id>`, using the `session_id` from the JSON envelope the run returned.
+- Always run the Worker in a **dedicated git worktree**, outside the target checkout. One worktree per task.
+- One `session_id` per task. Always resume with `--resume <session_id>`, using the `session_id` from the JSON envelope the run returned.
 - **Never** use `claude -c` or `--continue`: they pick the most recent session in the directory, which may belong to another agent.
 - Never pick a session by the newest `.jsonl` file, for the same reason.
 - Never switch branches in a checkout shared with other agents.
+- Long sessions run in a **named `tmux` session**, one per task, so they survive disconnects and can be inspected without interfering with other tasks.
 - Never print or commit tokens. Use the machine's existing Claude Code login.
 
 ## 1. Create the worktree
 
 ```bash
 git -C <target-repo> fetch origin
-git -C <target-repo> worktree add -b feat/<slug> ../<target-repo>-wt/<slug> origin/main
-cd ../<target-repo>-wt/<slug>
+git -C <target-repo> worktree add -b feat/<id>-<slug> ../<target-repo>-wt/<id>-<slug> origin/main
+cd ../<target-repo>-wt/<id>-<slug>
 git config user.email   # must end with @users.noreply.github.com
 ```
 
@@ -46,6 +47,20 @@ CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" \
 - Grant only the permissions the Intent needs. Adjust `--allowedTools` to the project's toolchain. Do not default to `bypassPermissions`.
 - The Intent file lives outside the target repository (for example next to the worktree), so nothing is added to the target.
 
+### Long sessions: named tmux
+
+For a run that may take long, start it inside a tmux session named after the task, from the task's worktree:
+
+```bash
+cd ../<target-repo>-wt/<id>-<slug>
+tmux new-session -d -s "add-<id>-<slug>" \
+  'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" --output-format json --json-schema "$(cat <agent-add>/contracts/result.schema.json)" --permission-mode acceptEdits > result.json'
+tmux ls                      # find the task session
+tmux capture-pane -p -t "add-<id>-<slug>"   # inspect without attaching
+```
+
+When the session ends, read `result.json` as below. Keep the prompt in a file outside the target repository if quoting gets awkward.
+
 ## 3. Read the result
 
 Stdout is one JSON envelope. Save it to a file: you need its `session_id`.
@@ -53,10 +68,12 @@ Stdout is one JSON envelope. Save it to a file: you need its `session_id`.
 ```bash
 jq -r '.session_id' result.json
 jq '.structured_output' result.json > worker-result.json
-jq -e '.structured_output.status == "done"' result.json > /dev/null || echo "not done: $(jq -r '.structured_output.status + " — " + (.structured_output.reason // "")' result.json)"
+jq -e '.structured_output.status == "done"' result.json > /dev/null || echo "not done: $(jq -r '.structured_output.status + \" — \" + (.structured_output.reason // \"\")' result.json)"
 ```
 
 `claude -p` exits 0 whenever the model finishes, so judge by `structured_output.status` (`done`, `stopped`, `needs-approval`, `failed`), not by the exit code. With `--output-format stream-json`, the last result event is the run's result.
+
+Record the `session_id` with the task (`<id>-<slug>`) so later follow-ups resume the right session.
 
 ## 4. Resume
 
@@ -67,14 +84,15 @@ claude -p "<answer or follow-up>" --resume <session_id> \
   --permission-mode acceptEdits > result-2.json
 ```
 
-- `<session_id>` is `.session_id` from the envelope of the previous run.
+- `<session_id>` is `.session_id` from the envelope of the previous run of **this** task.
 - Pass `--json-schema` again on every call. It applies to one call, not to the session.
-- Run the resumed call from the same worktree.
+- Run the resumed call from the same worktree (and the same named tmux session if it is long).
 
 ## 5. Clean up
 
 After the PR is merged (or abandoned), from the target checkout:
 
 ```bash
-git -C <target-repo> worktree remove ../<target-repo>-wt/<slug>
+git -C <target-repo> worktree remove ../<target-repo>-wt/<id>-<slug>
+tmux kill-session -t "add-<id>-<slug>"   # only if it is still running and the task is closed
 ```

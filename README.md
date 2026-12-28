@@ -46,7 +46,7 @@ bot-factory/README.md        How [CODE] Bot Factory creates project bots on this
 
    ```bash
    git -C <target-repo> fetch origin
-   git -C <target-repo> worktree add -b feat/<slug> ../<target-repo>-wt/<slug> origin/main
+   git -C <target-repo> worktree add -b feat/<id>-<slug> ../<target-repo>-wt/<id>-<slug> origin/main
    cd ../<target-repo>-wt/<slug>
    CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "<worker contract + intent + result schema>" \
      --output-format json --json-schema "$(cat <agent-add>/contracts/result.schema.json)" > result.json
