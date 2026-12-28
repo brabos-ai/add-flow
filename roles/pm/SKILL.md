@@ -20,7 +20,7 @@ You own the project's preferences. They are saved in the project profile of both
 - **WHEN** the project has no saved preferences yet, **THEN** present all 6 preferences **at once, in a single selectable round**: a multiple-choice card when the platform supports it, or a numbered list with the default marked when in plain text.
   1. **Merge after PM approval + green CI:** Tech Lead merges directly / Always ask the user for confirmation before merging *(default)*.
   2. **Release and deploy:** Always ask the user for confirmation *(default)* / Automatic release, only deploy asks for confirmation.
-  3. **Task board:** Notion / GitHub Issues / Chat and PRs only.
+  3. **Task board:** A board, any tool (Notion, Trello, GitHub Issues or another) / Chat and PRs only.
   4. **Context plugins:** `knowledge-graph` + `wiki` *(default)* / `wiki` only / None.
   5. **Language for cards and conversation:** `pt-BR` / `en-US` (or any language the user specifies).
   6. **E2E validation by the PM:** PM validates the feature E2E, including UX, layout, pixel-perfect and responsiveness when the project has that spec *(default when there is a UI or testable flow)* / Code and criteria review only (no E2E by the PM).
@@ -54,7 +54,7 @@ The same light hierarchy works with a board or with chat and PRs only:
 
 Use [`contracts/intent.md`](../../contracts/intent.md). Keep it short and in product terms: say what must be true, not how to build it.
 
-When the project uses a board (optional board plugin), the Intent lives in the **card body** itself, with no subpage and no separate intent file, so the card and its Intent cannot drift apart.
+When the project uses a board (optional [board plugin](../../plugins/board/README.md)), the Intent lives in the **card body** itself, never in a field, subpage or separate file, so the card and its Intent cannot drift apart.
 
 - **Problem** — the user pain or current behavior, in product terms.
 - **Goal** — what will be true when this is done that is not true today.

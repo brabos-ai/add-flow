@@ -112,8 +112,8 @@ and fall back to `main` if no release tag has been published yet.
 
 ## Plugins
 
-Optional, off by default, and always outside the target repository. Three categories: **transport / communication** (`across-agents`, hook only), **board** (Notion / GitHub Issues, hook only) and **code context**, implemented in v0.2 as [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
+Optional, off by default, and always outside the target repository. Three categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues) and **code context**, implemented in v0.2 as [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
 
 ## Status
 
-v0.3 — internal MVP. Multi-provider user-level installers (`claude`, `codex`, `antigravity`, `cursor`, `opencode`, `zcode`), code context plugins, PM onboarding and the 3 core subagents implemented; transport and board plugins not yet.
+v0.3 — internal MVP. Multi-provider user-level installers (`claude`, `codex`, `antigravity`, `cursor`, `opencode`, `zcode`), code context plugins, PM onboarding, the 3 core subagents and the board plugin instructions implemented; transport plugin not yet.

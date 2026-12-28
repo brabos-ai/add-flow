@@ -23,7 +23,7 @@ Finish or explicitly park the current item before starting the next one.
 4. **Build and tests**: make sure the Worker ran the project's build and the **local unit tests** (strictly unit, isolated, no database or external services) covering the change when there is testable logic; check the results in `checks`.
 5. **Open the PR** (the Worker opens it; you confirm it targets the base branch).
 6. **Ensure CI is green** on the PR head SHA. If it is red, route the fix back to the Worker.
-7. **Update the card** with the PR link and the next step (in the project's "Next step" format and timezone).
+7. **Update the card** with the PR link and the next step (in the project's "Next step" format and timezone). On a board, follow [`plugins/board/README.md`](../../plugins/board/README.md): metadata goes in fields, and the Intent stays in the card body.
 8. **Hand back ready for review** to the PM (section 4).
 
 ## 1. Isolated worktree

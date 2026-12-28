@@ -1,0 +1,67 @@
+# Plugin: Board
+
+Instructions only, for any board tool (Notion, Trello, GitHub Issues or another). No tool-specific code or adapters. The plugin is optional and off by default; without it, the team works through chat and PRs.
+
+## 1. Connector
+
+- Manage the board **only through the connector** of the chosen tool (its MCP connector or official CLI/API integration).
+- **WHEN** no connector is available for the chosen tool, **THEN** the PM tells the user and asks how to proceed, instead of operating the board through the browser.
+- Never store tokens or credentials in rules, cards or the project profile.
+
+## 2. Columns
+
+Map each flow status to the equivalent column of the board. Status ownership stays as defined in [roles/pm/SKILL.md](../../roles/pm/SKILL.md), section "Card status ownership".
+
+| Flow status | Board column | Moved by |
+|---|---|---|
+| Backlog | Backlog (or the tool's equivalent) | PM |
+| Ready | Ready (e.g. "To do") | PM, when the Intent is closed |
+| In progress | In progress | Tech Lead, at start |
+| In review | In review, if the board has that column; otherwise the card stays In progress and the next step says "ready for review" | Tech Lead, when the PR is ready |
+| Waiting for stakeholder | Waiting for stakeholder | Whoever needs the decision |
+| Awaiting release | Awaiting release | PM, after merge |
+| Done | Done | PM, after release and E2E (per the E2E preference) |
+
+"In review" is the board column for the "Review → merge" step of the ownership table, not a new status.
+
+## 3. Labels and fields
+
+Use few, fixed labels:
+
+- **Type:** `Feature`, `Bug`, `Chore`.
+- **Priority:** e.g. `P0`, `P1`, `P2`.
+- **Release or epic:** e.g. `v0.2.0` or the epic name.
+
+If the tool has its own fields (select, priority, relation), use those fields instead of labels.
+
+## 4. Card body
+
+- The **Intent always goes in the card body** (the page content or issue description), in the shape of [contracts/intent.md](../../contracts/intent.md).
+- Fields and properties hold **only metadata**: status, priority, owner, release, next step, PR link.
+- **Never** write the Intent into a field, a subpage or a separate file. If a card already has the Intent in a field, move it to the body and clear the field.
+
+## 5. Lifecycle
+
+| Milestone | Update |
+|---|---|
+| Card created | PM writes the Intent in the body, sets type, priority and release/epic, status Backlog, then Ready when Open questions is `None` |
+| Start | Tech Lead moves the card to In progress and sets owner and next step |
+| PR opened | Tech Lead adds the PR link, moves to In review (or updates the next step), and sets the next step |
+| Review | PM approves or requests changes; on changes requested, the card returns to In progress with the next step naming the fix |
+| Merge | PM moves the card to Awaiting release |
+| Release | PM moves the card to Done after release and E2E validation (per the E2E preference) |
+
+Keep the next step in the project's "Next step" format and timezone.
+
+## 6. Saved rules
+
+At setup, the PM saves in its own rules:
+
+- the connector and the board tool;
+- the board ID (and URL);
+- the column IDs or names for each flow status;
+- the labels, or the fields used instead;
+- the metadata fields;
+- the "Next step" format and timezone.
+
+The PM passes the same set to the Tech Lead, who saves it in its own rules. Never tokens. If any of these changes, both update their rules.
