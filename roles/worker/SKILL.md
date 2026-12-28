@@ -54,8 +54,8 @@ Never commit or push with a personal email. Never put secrets, tokens or persona
 1. Read the Intent. If it is ambiguous in a way that changes acceptance criteria, stop with `status: "needs-approval"` and put the question in `reason`.
    When the project enables the code context plugins, consult them before editing ([`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md), [`plugins/wiki/README.md`](../../plugins/wiki/README.md)); set the optional `wiki_update_needed: true` if your change altered architecture, modules or conventions.
 2. Plan inline only if guardrail 2 applies.
-3. Implement, and add or update tests when the project has them.
-4. Run the project's checks (tests, lint, build) and record each command in `checks`.
+3. Implement. When the project or the change has testable logic, add or update **local unit tests** that cover the change: strictly unit tests, isolated, with **no database or external service connections**.
+4. Run the project's checks (tests, lint, build), including those local unit tests, and record each command and its outcome in `checks`.
 5. Check the commit email, commit, push the branch, open the PR against the base branch. **Never merge.**
 6. Check CI (`gh pr checks`) and fill `ci`.
 7. Return the result JSON. `status: "done"` only if the work is finished and every criterion is met; otherwise `stopped`, `needs-approval`, `blocked` or `failed`, with `reason`.

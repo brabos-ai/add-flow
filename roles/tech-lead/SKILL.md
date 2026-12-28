@@ -19,7 +19,7 @@ Finish or explicitly park the current item before starting the next one.
 1. **Assign the ID** `<id>-<slug>` to the item (branch, worktree and tmux session use it).
 2. **Move the card to `In progress`** (when the project uses a board).
 3. **Execute in an isolated worktree** (section 1) through a Worker (section 2).
-4. **Build and tests**: make sure the Worker ran the project's build and tests; check the results in `checks`.
+4. **Build and tests**: make sure the Worker ran the project's build and the **local unit tests** (strictly unit, isolated, no database or external services) covering the change when there is testable logic; check the results in `checks`.
 5. **Open the PR** (the Worker opens it; you confirm it targets the base branch).
 6. **Ensure CI is green** on the PR head SHA. If it is red, route the fix back to the Worker.
 7. **Update the card** with the PR link and the next step (in the project's "Next step" format and timezone).
@@ -68,6 +68,7 @@ Check all of these on the PR head SHA:
    Any other email: send it back to the Worker before handoff.
 4. **Zero-footprint**: the diff adds no Agent ADD files, no `.codeadd/`, and no docs-only branch was pushed.
 5. **Result JSON** matches `contracts/result.schema.json` and names the same branch and PR.
+6. **Local unit tests**: when the project or the change has testable logic, local unit tests covering the change exist, are isolated (no database or external services) and pass, with their evidence in `checks`. Leave E2E validation to the PM, per the project's E2E preference.
 
 ## 4. Hand off to the PM
 
@@ -80,7 +81,7 @@ Send the PM: PR URL, head SHA, CI status, the result JSON (or a link), and the a
   - **Tech Lead merges directly:** after PM approval and green CI, merge without asking the stakeholder for a new ok.
 - If new commits land after approval, go back to step 3 and get the required approval again.
 - Route PM rejections to a Worker in the same worktree (resume or start a new session), then repeat steps 3–4.
-- After merge, remove the worktree and delete the item's local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it.
+- After merge, remove the worktree and delete the item's local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it. Then notify the PM briefly (PR and merge) so the PM dispatches the next card in the queue.
 - When an item is **canceled or abandoned**, do the same cleanup: stop its tmux session if running, remove the worktree, and delete the item's local branch (`git branch -D feat/<id>-<slug>`, since it is not merged). Update the card accordingly.
 - Deleting a remote branch outside normal post-merge cleanup, and any other deletion, needs explicit approval.
 - **Deletions** happen only with explicit, literal approval from the stakeholder (unless project-level autonomy is configured). **Merge** follows the merge preference above. **Release and deploy** follow the project's release preference: by default both need the stakeholder's explicit confirmation; if the project chose automatic release, release proceeds and only deploy needs confirmation.
