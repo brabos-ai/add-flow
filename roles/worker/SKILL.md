@@ -57,7 +57,7 @@ Never commit or push with a personal email. Never put secrets, tokens or persona
 2. Plan inline only if guardrail 2 applies.
 3. Implement. When the project or the change has testable logic, add or update **local unit tests** that cover the change: strictly unit tests, isolated, with **no database or external service connections**.
 4. Run the project's checks (tests, lint, build), including those local unit tests, and record each command and its outcome in `checks`.
-5. Check the commit email, commit, push the branch, open the PR against the base branch. **Never merge.**
+5. Check the commit email, commit, push the branch, open the PR against the base branch. **Never merge.** When the change alters the UI and PM E2E validation is on, put before and after screenshots in the PR summary, plus phone size when the project is responsive. Keep screenshots outside the repository (or untracked) and attach or link them in the PR; never commit them. You may also cite their paths in the `evidence` of the matching criterion.
 6. Check CI (`gh pr checks`) and fill `ci`.
 7. Return the result JSON. `status: "done"` only if the work is finished and every criterion is met; otherwise `stopped`, `needs-approval`, `blocked` or `failed`, with `reason`.
 

@@ -42,8 +42,8 @@ contracts/result.schema.json Output schema: status, summary, evidence per criter
 harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
 harnesses/antigravity.md     Harness for Antigravity (agy -p)
 plugins/README.md            Extension points: transport, board, code context
-plugins/knowledge-graph/     Code context plugin: GitNexus index outside the target repo (v0.2)
-plugins/wiki/                Code context plugin: architectural wiki outside the target repo (v0.2)
+plugins/knowledge-graph/     Code context plugin: GitNexus index outside the target repo
+plugins/wiki/                Code context plugin: architectural wiki outside the target repo
 bot-factory/README.md        How [CODE] Bot Factory creates project bots on this model
 install.sh                   User-level installer for Linux/macOS
 install.ps1                  User-level installer for Windows (PowerShell)
@@ -112,8 +112,8 @@ and fall back to `main` if no release tag has been published yet.
 
 ## Plugins
 
-Optional, off by default, and always outside the target repository. Three categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues) and **code context**, implemented in v0.2 as [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
+Optional, off by default, and always outside the target repository. Three categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues) and **code context**, as [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
 
 ## Status
 
-v0.3 — internal MVP. Multi-provider user-level installers (`claude`, `codex`, `antigravity`, `cursor`, `opencode`, `zcode`), code context plugins, PM onboarding, the 3 core subagents and the board plugin instructions implemented; transport plugin not yet.
+Published releases: [GitHub Releases](https://github.com/brabos-ai/agent-add/releases). Multi-provider user-level installers (`claude`, `codex`, `antigravity`, `cursor`, `opencode`, `zcode`), code context plugins, PM onboarding, the 3 core subagents and the board plugin instructions implemented; transport plugin not yet.

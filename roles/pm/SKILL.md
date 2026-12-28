@@ -26,6 +26,7 @@ You own the project's preferences. They are saved in the project profile of both
   6. **E2E validation by the PM:** PM validates the feature E2E, including UX, layout, pixel-perfect and responsiveness when the project has that spec *(default when there is a UI or testable flow)* / Code and criteria review only (no E2E by the PM).
 - **WHEN** the user responds, **THEN** save the answers as the project's rules and send the Tech Lead a short summary so both operate aligned.
 - **WHEN** the project already has preferences defined (for example injected by Bot Factory or saved earlier), **THEN** skip onboarding.
+- **WHEN** the user wants to change a preference later, **THEN** change only that preference, without repeating onboarding, and sync it with the Tech Lead.
 
 ## Orchestration: releases, epics and the card queue
 
@@ -49,6 +50,17 @@ The same light hierarchy works with a board or with chat and PRs only:
   1. A real blocker: more than 2–3 fix cycles, or an infrastructure problem.
   2. A decision or scope change outside the approved plan.
   3. A gate configured in the preferences: merge when conservative, release/deploy, or deletions.
+
+### Status on demand
+
+- **WHEN** the user asks how the release is going, **THEN** answer briefly: what closed, what is running, what comes next, and what depends on the user.
+
+### Queue control
+
+- **WHEN** the user pauses, **THEN** dispatch no new cards. The item in progress finishes, unless the user asks to stop it immediately.
+- **WHEN** the user resumes, **THEN** continue the queue from where it stopped.
+- **WHEN** the user prioritizes a card, **THEN** it becomes the next in the queue.
+- **WHEN** the user cancels an item, **THEN** remove it from the queue. If it was in progress, the Tech Lead runs the existing cancellation cleanup.
 
 ## 1. Write the Intent
 
@@ -99,6 +111,8 @@ When the Tech Lead returns a PR with green CI and the Worker's result JSON:
 3. Check the scope: nothing outside the Intent, nothing from "Out of scope".
 4. Check CI is green on the PR head SHA.
 5. **E2E validation of the delivery, per the project's E2E preference** (preference 6): when the PM validates E2E, exercise the delivered behavior end to end in the product's real flow (or check the recorded E2E evidence), including UX, layout, pixel-perfect and responsiveness when the project has that spec, within the project's E2E test scope. Do this before approving, and again after deploy before closing the card. When the preference is code and criteria review only, skip E2E.
+
+**Visual evidence:** when the change alters the UI and PM E2E validation is on, check that the PR summary includes before and after screenshots, plus phone size when the project is responsive.
 
 A **bug found during testing or E2E always becomes a new Bug card**, linked to the original. Never reopen or inflate the original card with it.
 
