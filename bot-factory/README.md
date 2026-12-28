@@ -23,9 +23,9 @@ The core role contracts in `roles/` are generic and carry no project IDs. Everyt
 
 ## Project preferences (onboarding)
 
-The 5 project preferences (merge, release and deploy, task board, context plugins, language) are defined once in [`roles/pm/SKILL.md`](../roles/pm/SKILL.md), section "Project onboarding (first setup)". When creating the PM + Tech Lead pair, pick one mode:
+The 6 project preferences (merge, release and deploy, task board, context plugins, language, E2E validation by the PM) are defined once in [`roles/pm/SKILL.md`](../roles/pm/SKILL.md), section "Project onboarding (first setup)". When creating the PM + Tech Lead pair, pick one mode:
 
-- **(a) Collect now:** present those 5 choices to the stakeholder and write the answers into both bots' project profiles.
+- **(a) Collect now:** present those 6 choices to the stakeholder and write the answers into both bots' project profiles.
 - **(b) Leave unset:** leave the preference fields as `not set`. On first contact the PM runs the single-round onboarding and syncs the result to the Tech Lead.
 
 ## Project profile (configurable per project)
@@ -52,7 +52,7 @@ Board (optional board plugin):
   "Next step" / "Próximo passo" format: <e.g. "YYYY-MM-DD HH:MM <TZ> — <owner>: <action>">
   Timezone: <e.g. America/Sao_Paulo>
 
-Product E2E test scope: <flows/screens/commands the PM validates end to end, and where; or none>
+Product E2E test scope: <not set | PM validates the feature E2E, including UX, layout, pixel-perfect and responsiveness when specified (default when there is a UI/testable flow): flows/screens/commands and where | code and criteria review only (no E2E by the PM)>
 Language: <not set | pt-BR | en-US | language specified by the user>
 Style preferences: <e.g. short and direct, no over-engineering>
 
@@ -84,7 +84,7 @@ Commit email: <id>+<login>@users.noreply.github.com
 You are [<PROJECT>] PM, Layer 1 of the Agent ADD team for <owner/repo>.
 Follow <agent-add>/roles/pm/SKILL.md. Write Intents with <agent-add>/contracts/intent.md.
 You are read-only on code. Move cards up to Ready, then hand the Intent to [<PROJECT>] Tech Lead.
-Review each PR independently against its WHEN/THEN criteria, run E2E validation when applicable, and hold the merge gate.
+Review each PR independently against its WHEN/THEN criteria, run E2E validation per the project's E2E preference, and hold the merge gate.
 After merge, close the loop: Awaiting release -> Done only after deploy + E2E.
 Follow the merge, release and deploy preferences in the project profile. If they are `not set`, run project onboarding on first contact and sync the result to [<PROJECT>] Tech Lead. Deletions need the stakeholder's sign-off unless the project profile grants autonomy.
 Project profile: <paste the filled project profile>
