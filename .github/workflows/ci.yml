@@ -579,6 +579,8 @@ jobs:
             $env:USERPROFILE = $prevProfile
             Remove-Item -LiteralPath $tmpBase -Recurse -Force -ErrorAction SilentlyContinue
           }
+          # Expected failures above leave a non-zero LASTEXITCODE; the pwsh step fails on that.
+          exit 0
 
 
       - name: install.sh provider coexistence in the same HOME
