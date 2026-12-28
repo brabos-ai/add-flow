@@ -50,30 +50,47 @@ install.ps1                  User-level installer for Windows (PowerShell)
 
 ## Install (user-level, optional)
 
-The installers put the kit in `~/.agent-add/` (including `~/.agent-add/subagents/`) and expose the Worker
-contract as the user-level skill `agent-add-worker` and the 3 core subagents as
-`~/.claude/agents/agent-add-{explorer,reviewer,implementer}.md` in the provider (`claude` for now).
-Nothing is written to any target repository.
+The installers put the kit in `~/.agent-add/` (including `~/.agent-add/subagents/` and `~/.agent-add/VERSION`),
+expose the Worker contract as the user-level skill `agent-add-worker`, and install the 3 core subagents
+translated into the selected provider's native format. Nothing is written to any target repository.
+
+By default (without `--from` or `--ref`), the installers fetch the **latest GitHub Release tag** (`vX.Y.Z`)
+and fall back to `main` if no release tag has been published yet.
 
 ```bash
-# Linux/macOS, from a local checkout (private repo, CI, tests)
-./install.sh --from .
+# Linux/macOS: latest release tag (or main if no release exists yet), default provider: claude
+./install.sh
 
-# Linux/macOS, from the repository (needs read access; the repo is private during the MVP)
-./install.sh                       # or: ./install.sh --repo <url> --ref <branch-or-tag>
+# Linux/macOS: pin a specific release tag, branch or commit SHA
+./install.sh --ref v0.1.0
+./install.sh --ref main --provider codex
+
+# Linux/macOS: from a local checkout (private repo, CI, tests)
+./install.sh --from . --provider cursor
 ```
 
 ```powershell
 # Windows (PowerShell): junction, no Admin or Developer Mode needed; falls back to a copy
-.\install.ps1 -From .
 .\install.ps1
+.\install.ps1 -Ref v0.1.0 -Provider codex
+.\install.ps1 -From . -Provider opencode
 ```
 
-- `--provider claude` / `-Provider claude` is the default; other providers can be added later.
-- Re-running updates the kit files in place and keeps `~/.agent-add/cache/` and `~/.agent-add/wikis/`.
-- `--uninstall` / `-Uninstall` removes the provider link, the 3 installed subagents and the installed kit files, and keeps `cache/` and `wikis/`. Files in `~/.claude/agents/` not created by agent-add are left alone.
-- Claude Code finds the skill at `~/.claude/skills/agent-add-worker/SKILL.md` (a symlink, or a junction on Windows) and the subagents at `~/.claude/agents/agent-add-{explorer,reviewer,implementer}.md` (symlinks; on Windows, symlinks or copies marked with `agent-add-<name>.md.agent-add-managed`).
-- If `~/.claude/agents/agent-add-<name>.md` already exists and was not created by agent-add, the installer refuses to overwrite it and stops with "move it away and re-run".
+### Supported providers
+
+| Provider (`--provider`) | User-level Worker skill | User-level subagents | Subagent format | Notes |
+|---|---|---|---|---|
+| `claude` *(default)* | `~/.claude/skills/agent-add-worker` | `~/.claude/agents/agent-add-<name>.md` | Canonical Markdown | Read-only via `tools: Read, Grep, Glob` |
+| `codex` | `~/.agents/skills/agent-add-worker` | `~/.codex/agents/agent-add-<name>.toml` | Native TOML | Generated at install time (`name`, `description`, `developer_instructions`); inherits session sandbox |
+| `antigravity` | `~/.gemini/config/skills/agent-add-worker` | `~/.gemini/config/agents/agent-add-<name>.md` | Markdown | `name` and `description` only (`tools` omitted per Antigravity spec; read-only in prompt) |
+| `cursor` | `~/.cursor/skills/agent-add-worker` | `~/.cursor/agents/agent-add-<name>.md` | Markdown | Adds `readonly: true` for read-only subagents |
+| `opencode` | `~/.config/opencode/skills/agent-add-worker` | `~/.config/opencode/agents/agent-add-<name>.md` | Markdown | `mode: subagent` + `permission` (`edit: deny`, `bash: deny`, `webfetch: allow`) for read-only |
+| `zcode` | `~/.agents/skills/agent-add-worker` | `~/.zcode/agents/agent-add-<name>.md` | Markdown | `tools` + `disallowedTools: Write, Edit, NotebookEdit` for read-only |
+
+- **Version tracking:** each install writes `~/.agent-add/VERSION` (e.g. `v0.1.0 (abc1234)`, `main (abc1234)`, or `local (abc1234)` for `--from`).
+- **Idempotent updates:** re-running updates the kit files and rendered subagents in place while keeping `~/.agent-add/cache/` and `~/.agent-add/wikis/`.
+- **Atomic third-party protection:** before writing anything, the installer checks the skill path and all 3 subagent paths. If any target already exists and was not created by `agent-add`, it refuses to overwrite it, leaves it untouched, and aborts with `"move it away and re-run"`.
+- **Uninstall:** `--uninstall` / `-Uninstall` (with `--provider <name>` when not `claude`) removes that provider's managed skill link and 3 managed subagents. The skill shared by `codex` and `zcode` is kept while the other one is still installed, and the kit files and `~/.agent-add/VERSION` are removed only when no provider remains installed. Third-party files, `cache/` and `wikis/` are preserved. Installing a second provider keeps the first one's subagents working.
 
 ## Quickstart
 
@@ -90,7 +107,7 @@ Nothing is written to any target repository.
 
 3. **Worker** implements, commits with a `noreply` email, pushes, opens the PR and returns the result JSON.
 4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, then hands the PR to the PM.
-5. **PM** reviews the PR against the Intent and approves or rejects. The Tech Lead merges **only** after approval.
+5. **PM** reviews the PR against the Intent and approves or rejects. The Tech Lead merges **only** after approval (or directly after PM approval + green CI when configured in project onboarding).
 
 ## Plugins
 
@@ -98,4 +115,4 @@ Optional, off by default, and always outside the target repository. Three catego
 
 ## Status
 
-v0.3 — internal MVP. One harness (Claude Code). Code context plugins, user-level installers and the 3 core subagents implemented; transport and board plugins not yet.
+v0.3 — internal MVP. Multi-provider user-level installers (`claude`, `codex`, `antigravity`, `cursor`, `opencode`, `zcode`), code context plugins, PM onboarding and the 3 core subagents implemented; transport and board plugins not yet.
