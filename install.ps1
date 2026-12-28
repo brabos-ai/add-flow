@@ -1,5 +1,5 @@
-# Agent ADD user-level installer (Windows PowerShell).
-# Installs the kit into ~/.agent-add/ and links the Worker skill (junction) and the 3 core subagents into the provider.
+# Agent ADD user-level installer (Windows / PowerShell).
+# Installs the kit into ~/.agent-add/ and links the Worker skill and the 3 core subagents into the provider.
 # Never touches a target project repository. Never removes ~/.agent-add/cache or ~/.agent-add/wikis.
 [CmdletBinding()]
 param(
@@ -22,12 +22,12 @@ $FileMarkerSuffix = ".agent-add-managed"
 
 function Show-Usage {
   @"
-Usage: install.ps1 [-From <dir>] [-Repo <url>] [-Ref <ref>] [-Provider claude] [-Uninstall]
+Usage: install.ps1 [-From <dir>] [-Repo <url>] [-Ref <ref>] [-Provider <name>] [-Uninstall]
 
-  -From <dir>        Install from a local checkout (default: clone the repository)
+  -From <dir>        Install from a local checkout (default: clone latest release tag, fallback to main)
   -Repo <url>        Repository to clone (default: https://github.com/brabos-ai/agent-add.git, env AGENT_ADD_REPO)
-  -Ref <ref>         Branch or tag to clone (default: the repository default branch, env AGENT_ADD_REF)
-  -Provider <name>   Provider to expose the Worker skill and subagents to (default: claude)
+  -Ref <ref>         Tag, branch or commit SHA to install (default: latest vX.Y.Z release tag or main, env AGENT_ADD_REF)
+  -Provider <name>   Provider: claude, codex, antigravity, cursor, opencode, zcode (default: claude)
   -Uninstall         Remove the provider links and the installed kit files; keeps ~/.agent-add/cache and ~/.agent-add/wikis
   -Help              Show this help
 "@
@@ -44,28 +44,49 @@ if (-not $Ref -and $env:AGENT_ADD_REF) { $Ref = $env:AGENT_ADD_REF }
 
 $Dest = Join-Path $HomeDir ".agent-add"
 $Target = Join-Path (Join-Path $Dest "roles") "worker"
+$AgentExt = "md"
 
 switch ($Provider) {
   "claude" {
     $Link = Join-Path (Join-Path (Join-Path $HomeDir ".claude") "skills") $SkillName
     $AgentsDir = Join-Path (Join-Path $HomeDir ".claude") "agents"
   }
+  "codex" {
+    $Link = Join-Path (Join-Path (Join-Path $HomeDir ".agents") "skills") $SkillName
+    $AgentsDir = Join-Path (Join-Path $HomeDir ".codex") "agents"
+    $AgentExt = "toml"
+  }
+  "antigravity" {
+    $Link = Join-Path (Join-Path (Join-Path (Join-Path $HomeDir ".gemini") "config") "skills") $SkillName
+    $AgentsDir = Join-Path (Join-Path (Join-Path $HomeDir ".gemini") "config") "agents"
+  }
+  "cursor" {
+    $Link = Join-Path (Join-Path (Join-Path $HomeDir ".cursor") "skills") $SkillName
+    $AgentsDir = Join-Path (Join-Path $HomeDir ".cursor") "agents"
+  }
+  "opencode" {
+    $Link = Join-Path (Join-Path (Join-Path (Join-Path $HomeDir ".config") "opencode") "skills") $SkillName
+    $AgentsDir = Join-Path (Join-Path (Join-Path $HomeDir ".config") "opencode") "agents"
+  }
+  "zcode" {
+    $Link = Join-Path (Join-Path (Join-Path $HomeDir ".agents") "skills") $SkillName
+    $AgentsDir = Join-Path (Join-Path $HomeDir ".zcode") "agents"
+  }
   default {
-    Show-Usage
-    [Console]::Error.WriteLine("install.ps1: unknown provider '$Provider'. Supported providers: claude")
-    exit 1
+    throw "install.ps1: unknown provider '$Provider'. Supported providers: claude, codex, antigravity, cursor, opencode, zcode"
   }
 }
 
+# True for an existing file/directory AND for a broken symlink/junction (Test-Path alone is false on broken links).
 function Test-Exists([string]$Path) {
-  # True for files, directories, junctions and symlinks (including dangling ones).
-  return (Test-Path -LiteralPath $Path) -or ($null -ne (Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue))
+  if (Test-Path -LiteralPath $Path) { return $true }
+  try { $null = Get-Item -LiteralPath $Path -Force -ErrorAction Stop; return $true } catch { return $false }
 }
 
 function Test-ReparsePoint([string]$Path) {
-  $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
-  if ($null -eq $item) { return $false }
-  return [bool]($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
+  if (-not (Test-Exists $Path)) { return $false }
+  $item = Get-Item -LiteralPath $Path -Force
+  return (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)
 }
 
 function Get-LinkTarget([string]$Path) {
@@ -73,39 +94,46 @@ function Get-LinkTarget([string]$Path) {
   $t = $item.Target
   if ($t -is [array]) { $t = $t[0] }
   if (-not $t) { return "" }
-  return ([System.IO.Path]::GetFullPath([string]$t)).TrimEnd('\')
+  return ([System.IO.Path]::GetFullPath($t)).TrimEnd('\').TrimEnd('/')
 }
 
-function Remove-ProviderLink {
-  if (-not (Test-Exists $Link)) { return }
+function Test-ManagedLink {
+  if (-not (Test-Exists $Link)) { return $false }
   if (Test-ReparsePoint $Link) {
-    $current = Get-LinkTarget $Link
-    if ($current -ieq ([System.IO.Path]::GetFullPath($Target)).TrimEnd('\')) {
-      # Non-recursive delete removes the junction/symlink itself, never the files it points to.
+    return ((Get-LinkTarget $Link) -ieq ([System.IO.Path]::GetFullPath($Target)).TrimEnd('\').TrimEnd('/'))
+  }
+  return (Test-Path -LiteralPath (Join-Path $Link $CopyMarker))
+}
+
+function Remove-ManagedLink {
+  if (-not (Test-Exists $Link)) { return }
+  if (Test-ManagedLink) {
+    if (Test-ReparsePoint $Link) {
+      # Deletes the junction/symlink itself, never what it points to.
       [System.IO.Directory]::Delete($Link)
-      Write-Host "removed link $Link"
     } else {
-      Write-Host "kept ${Link}: link not created by agent-add (points to $current)"
+      Remove-Item -LiteralPath $Link -Recurse -Force
     }
-  } elseif (Test-Path -LiteralPath (Join-Path $Link $CopyMarker)) {
-    Remove-Item -LiteralPath $Link -Recurse -Force
-    Write-Host "removed copied skill $Link"
+    Write-Host "removed link $Link"
   } else {
     Write-Host "kept ${Link}: not created by agent-add"
   }
 }
 
+function Get-AgentLink([string]$Name) { Join-Path $AgentsDir "agent-add-$Name.$AgentExt" }
+function Get-AgentTarget([string]$Name) {
+  if ($Provider -eq "claude") {
+    return Join-Path (Join-Path $Dest "subagents") "$Name.md"
+  }
+  return Join-Path (Join-Path (Join-Path (Join-Path $Dest "subagents") ".rendered") $Provider) "agent-add-$Name.$AgentExt"
+}
+function Get-AgentMarker([string]$Name) { (Get-AgentLink $Name) + $FileMarkerSuffix }
 
-function Get-AgentLink([string]$Name) { return (Join-Path $AgentsDir "agent-add-$Name.md") }
-function Get-AgentTarget([string]$Name) { return (Join-Path (Join-Path $Dest "subagents") "$Name.md") }
-function Get-AgentMarker([string]$Name) { return ((Get-AgentLink $Name) + $FileMarkerSuffix) }
-
-# A subagent file is ours if it is a link to our installed file, or a copy with our marker beside it.
 function Test-ManagedAgent([string]$Name) {
   $link = Get-AgentLink $Name
   if (-not (Test-Exists $link)) { return $false }
   if (Test-ReparsePoint $link) {
-    return ((Get-LinkTarget $link) -ieq ([System.IO.Path]::GetFullPath((Get-AgentTarget $Name))).TrimEnd('\'))
+    return ((Get-LinkTarget $link) -ieq ([System.IO.Path]::GetFullPath((Get-AgentTarget $Name))).TrimEnd('\').TrimEnd('/'))
   }
   return (Test-Path -LiteralPath (Get-AgentMarker $Name))
 }
@@ -140,7 +168,97 @@ function Assert-AgentAvailable([string]$Name) {
   throw "install.ps1: $link exists and was not created by agent-add; move it away and re-run"
 }
 
+function Unquote-YamlScalar([string]$Value) {
+  $v = $Value.Trim()
+  if ($v.Length -ge 2 -and $v.StartsWith('"') -and $v.EndsWith('"')) {
+    $v = $v.Substring(1, $v.Length - 2)
+    $v = $v.Replace('\"', '"').Replace('\\', '\')
+  }
+  return $v
+}
+
+function Escape-DoubleQuoted([string]$Value) {
+  return $Value.Replace('\', '\\').Replace('"', '\"').Replace("`r", '').Replace("`n", ' ')
+}
+
+function Escape-TomlMultiline([string]$Value) {
+  $s = $Value.Replace('\', '\\').Replace('"""', '\"\"\"')
+  if ($s.EndsWith('"')) { $s = $s.Substring(0, $s.Length - 1) + '\"' }
+  return $s
+}
+
+function Render-Agent([string]$Name) {
+  $srcPath = Join-Path (Join-Path $Dest "subagents") "$Name.md"
+  $outPath = Get-AgentTarget $Name
+  $raw = (Get-Content -LiteralPath $srcPath -Raw -Encoding UTF8) -replace "`r`n", "`n"
+
+  $agentName = ""
+  $desc = ""
+  $tools = ""
+  $roField = ""
+  $body = $raw
+
+  $m = [regex]::Match($raw, '(?s)\A---\n(.*?)\n---\n?(.*)\z')
+  if ($m.Success) {
+    $fm = $m.Groups[1].Value
+    $body = $m.Groups[2].Value.TrimStart("`n").TrimEnd("`n")
+    foreach ($line in ($fm -split "`n")) {
+      if ($line -match '^name:\s*(.*)$') { $agentName = Unquote-YamlScalar $Matches[1] }
+      elseif ($line -match '^description:\s*(.*)$') { $desc = Unquote-YamlScalar $Matches[1] }
+      elseif ($line -match '^tools:\s*(.*)$') { $tools = $Matches[1].Trim() }
+      elseif ($line -match '^readonly:\s*(.*)$') { $roField = $Matches[1].Trim() }
+    }
+  } else {
+    $body = $raw.TrimEnd("`n")
+  }
+
+  $isRo = ($roField -eq "true") -or (($tools -ne "") -and ($tools -notmatch '(^|[ ,])(Write|Edit|NotebookEdit|Bash)([ ,]|$)'))
+  $declaresBash = ($tools -match '(^|[ ,])Bash([ ,]|$)')
+  $escDesc = Escape-DoubleQuoted $desc
+
+  $rendered = ""
+  switch ($Provider) {
+    "codex" {
+      $escName = Escape-DoubleQuoted $agentName
+      $escBody = Escape-TomlMultiline $body
+      $rendered = "name = `"$escName`"`ndescription = `"$escDesc`"`ndeveloper_instructions = `"`"`"`n$escBody`n`"`"`"`n"
+    }
+    "antigravity" {
+      $rendered = "---`nname: $agentName`ndescription: `"$escDesc`"`n---`n`n$body`n"
+    }
+    "cursor" {
+      $lines = @("---", "name: $agentName", "description: `"$escDesc`"")
+      if ($isRo) { $lines += "readonly: true" }
+      $lines += "---"
+      $rendered = ($lines -join "`n") + "`n`n$body`n"
+    }
+    "opencode" {
+      $lines = @("---", "description: `"$escDesc`"", "mode: subagent")
+      if ($isRo) {
+        $lines += "permission:"
+        $lines += "  edit: deny"
+        if (-not $declaresBash) { $lines += "  bash: deny" }
+        $lines += "  webfetch: allow"
+      }
+      $lines += "---"
+      $rendered = ($lines -join "`n") + "`n`n$body`n"
+    }
+    "zcode" {
+      $lines = @("---", "name: $agentName", "description: `"$escDesc`"")
+      if ($tools -ne "") { $lines += "tools: $tools" }
+      if ($isRo) { $lines += "disallowedTools: Write, Edit, NotebookEdit" }
+      $lines += "---"
+      $rendered = ($lines -join "`n") + "`n`n$body`n"
+    }
+  }
+
+  New-Item -ItemType Directory -Path (Split-Path -Parent $outPath) -Force | Out-Null
+  $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+  [System.IO.File]::WriteAllText($outPath, $rendered, $utf8NoBom)
+}
+
 function Install-Agent([string]$Name) {
+  if ($Provider -ne "claude") { Render-Agent $Name }
   $link = Get-AgentLink $Name
   $target = Get-AgentTarget $Name
   $marker = Get-AgentMarker $Name
@@ -152,7 +270,7 @@ function Install-Agent([string]$Name) {
     New-Item -ItemType SymbolicLink -Path $link -Target $target -ErrorAction Stop | Out-Null
     if ((Test-Exists $link) -and (Test-Path -LiteralPath $link)) { $linked = $true }
   } catch {
-    $linked = $false
+    if (Test-Exists $link) { Remove-AgentFile $link }
   }
   if ($linked) {
     Write-Host "symlink $link -> $target"
@@ -164,78 +282,126 @@ function Install-Agent([string]$Name) {
   }
 }
 
+function Resolve-LatestTag([string]$RepoUrl) {
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try {
+    $raw = & git ls-remote --tags --refs $RepoUrl "v*" 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $raw) { return "" }
+  } finally {
+    $ErrorActionPreference = $prevEap
+  }
+  $versions = @()
+  foreach ($line in $raw) {
+    $parts = ($line -split '\s+')
+    if ($parts.Length -ge 2 -and $parts[1] -match '^refs/tags/(v(\d+\.\d+\.\d+))$') {
+      $versions += [PSCustomObject]@{ Tag = $Matches[1]; Ver = [version]$Matches[2] }
+    }
+  }
+  if ($versions.Count -eq 0) { return "" }
+  return ($versions | Sort-Object -Property Ver -Descending | Select-Object -First 1).Tag
+}
+
+function Get-GitShortSha([string]$Dir) {
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try {
+    $sha = & git -C $Dir rev-parse --short HEAD 2>$null
+    if ($LASTEXITCODE -eq 0 -and $sha) { return ($sha | Select-Object -First 1).Trim() }
+    return ""
+  } finally {
+    $ErrorActionPreference = $prevEap
+  }
+}
+
 if ($Uninstall) {
-  Remove-ProviderLink
+  Remove-ManagedLink
   foreach ($name in $Subagents) { Remove-ManagedAgent $name }
   if (Test-Path -LiteralPath $Dest) {
     foreach ($item in $KitItems) {
       $p = Join-Path $Dest $item
       if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
     }
-    $left = @(Get-ChildItem -LiteralPath $Dest -Force)
-    if ($left.Count -eq 0) {
-      Remove-Item -LiteralPath $Dest -Force
-      Write-Host "removed empty $Dest"
-    } else {
-      Write-Host "kept $Dest (preserved: $(($left | ForEach-Object { $_.Name }) -join ' '))"
-    }
+    $verFile = Join-Path $Dest "VERSION"
+    if (Test-Path -LiteralPath $verFile) { Remove-Item -LiteralPath $verFile -Force }
+    Write-Host "removed kit files from $Dest (kept cache/ and wikis/ if present)"
   }
-  Write-Host "agent-add uninstalled"
   exit 0
 }
 
-# Resolve the source: local checkout or shallow clone.
+# Pre-flight: refuse before changing anything if any target path belongs to someone else.
+if ((Test-Exists $Link) -and (-not (Test-ManagedLink))) {
+  if (Test-ReparsePoint $Link) {
+    throw "install.ps1: $Link is a link to $(Get-LinkTarget $Link), not created by agent-add; move it away and re-run"
+  }
+  throw "install.ps1: $Link exists and was not created by agent-add; move it away and re-run"
+}
+foreach ($name in $Subagents) { Assert-AgentAvailable $name }
+
 $Tmp = $null
 try {
+  $VersionLabel = ""
   if ($From) {
-    if (-not (Test-Path -LiteralPath $From -PathType Container)) { throw "install.ps1: -From: directory not found: $From" }
-    $Src = (Resolve-Path -LiteralPath $From).Path
+    if (-not (Test-Path -LiteralPath $From -PathType Container)) {
+      throw "install.ps1: -From directory does not exist: $From"
+    }
+    $Src = $From
+    $sha = Get-GitShortSha $Src
+    if ($sha) { $VersionLabel = "local ($sha)" } else { $VersionLabel = "local" }
   } else {
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "install.ps1: git is required to clone $Repo (or use -From <dir>)" }
-    $Tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("agent-add-" + [guid]::NewGuid().ToString("N"))
-    New-Item -ItemType Directory -Path $Tmp | Out-Null
-    $Src = Join-Path $Tmp "src"
-    $gitArgs = @("clone", "--quiet", "--depth", "1")
-    if ($Ref) { $gitArgs += @("--branch", $Ref) }
-    $gitArgs += @($Repo, $Src)
-    if ($Ref) { Write-Host "cloning $Repo ($Ref)" } else { Write-Host "cloning $Repo" }
-    & git @gitArgs
-    if ($LASTEXITCODE -ne 0) { throw "install.ps1: clone failed (private repository? use -From <dir> with a local checkout)" }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+      throw "install.ps1: git is required to clone $Repo (or pass -From <dir>)"
+    }
+    $Tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("agent-add-" + [System.Guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $Tmp -Force | Out-Null
+    $Src = Join-Path $Tmp "repo"
+
+    $ResolvedRef = $Ref
+    if (-not $ResolvedRef) {
+      $ResolvedRef = Resolve-LatestTag $Repo
+      if (-not $ResolvedRef) { $ResolvedRef = "main" }
+    }
+
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & git clone --quiet --depth 1 --branch $ResolvedRef $Repo $Src 2>$null
+    $cloneCode = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+
+    if ($cloneCode -ne 0) {
+      if (Test-Path -LiteralPath $Src) { Remove-Item -LiteralPath $Src -Recurse -Force }
+      & git clone --quiet $Repo $Src
+      if ($LASTEXITCODE -ne 0) { throw "install.ps1: git clone failed (exit $LASTEXITCODE)" }
+      & git -C $Src checkout --quiet $ResolvedRef
+      if ($LASTEXITCODE -ne 0) { throw "install.ps1: git checkout '$ResolvedRef' failed (exit $LASTEXITCODE)" }
+    }
+
+    $sha = Get-GitShortSha $Src
+    if ($sha) { $VersionLabel = "$ResolvedRef ($sha)" } else { $VersionLabel = $ResolvedRef }
   }
 
-  if (-not (Test-Path -LiteralPath (Join-Path (Join-Path (Join-Path $Src "roles") "worker") "SKILL.md"))) {
-    throw "install.ps1: $Src does not look like an agent-add checkout (roles/worker/SKILL.md missing)"
+  $workerSkill = Join-Path (Join-Path (Join-Path $Src "roles") "worker") "SKILL.md"
+  if (-not (Test-Path -LiteralPath $workerSkill -PathType Leaf)) {
+    throw "install.ps1: $Src does not look like an agent-add checkout (missing roles/worker/SKILL.md)"
   }
   foreach ($name in $Subagents) {
-    if (-not (Test-Path -LiteralPath (Join-Path (Join-Path $Src "subagents") "$name.md"))) {
-      throw "install.ps1: $Src does not look like an agent-add checkout (subagents/$name.md missing)"
+    $subFile = Join-Path (Join-Path $Src "subagents") "$name.md"
+    if (-not (Test-Path -LiteralPath $subFile -PathType Leaf)) {
+      throw "install.ps1: $Src does not look like an agent-add checkout (missing subagents/$name.md)"
     }
   }
 
-  if (Test-Exists $Link) {
-    if (Test-ReparsePoint $Link) {
-      $current = Get-LinkTarget $Link
-      if ($current -ine ([System.IO.Path]::GetFullPath($Target)).TrimEnd('\')) {
-        throw "install.ps1: $Link is a link to $current, not created by agent-add; move it away and re-run"
-      }
-    } elseif (-not (Test-Path -LiteralPath (Join-Path $Link $CopyMarker))) {
-      throw "install.ps1: $Link exists and was not created by agent-add; move it away and re-run"
-    }
-  }
-  foreach ($name in $Subagents) { Assert-AgentAvailable $name }
-
-  # Copy kit files. Only kit items are replaced, so cache/ and wikis/ are never touched.
   New-Item -ItemType Directory -Path $Dest -Force | Out-Null
-  $sameDir = ([System.IO.Path]::GetFullPath($Src)).TrimEnd('\') -ieq ([System.IO.Path]::GetFullPath($Dest)).TrimEnd('\')
-  if (-not $sameDir) {
-    foreach ($item in $KitItems) {
-      $s = Join-Path $Src $item
-      if (-not (Test-Path -LiteralPath $s)) { continue }
+  foreach ($item in $KitItems) {
+    $s = Join-Path $Src $item
+    if (Test-Path -LiteralPath $s) {
       $d = Join-Path $Dest $item
       if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
       Copy-Item -LiteralPath $s -Destination $d -Recurse -Force
     }
   }
+  $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+  [System.IO.File]::WriteAllText((Join-Path $Dest "VERSION"), "$VersionLabel`n", $utf8NoBom)
 
   New-Item -ItemType Directory -Path (Split-Path -Parent $Link) -Force | Out-Null
   if (Test-Exists $Link) {
@@ -275,7 +441,7 @@ try {
   New-Item -ItemType Directory -Path $AgentsDir -Force | Out-Null
   foreach ($name in $Subagents) { Install-Agent $name }
 
-  Write-Host "installed agent-add in $Dest"
+  Write-Host "installed agent-add ($VersionLabel) in $Dest for provider $Provider"
 } finally {
   if ($Tmp -and (Test-Path -LiteralPath $Tmp)) { Remove-Item -LiteralPath $Tmp -Recurse -Force }
 }

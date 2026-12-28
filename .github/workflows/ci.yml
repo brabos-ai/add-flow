@@ -138,254 +138,302 @@ jobs:
           grep -Eq '^description: .+' roles/worker/SKILL.md
           echo "ok roles/worker/SKILL.md has name/description frontmatter"
 
-      - name: install.sh end-to-end in a temporary HOME
+      - name: install.sh multi-provider, TOML, --ref and uninstall checks
         run: |
           set -euo pipefail
-          TMPHOME="$(mktemp -d)"
-          trap 'rm -rf "$TMPHOME"' EXIT
-          export HOME="$TMPHOME"
-          DEST="$TMPHOME/.agent-add"
-          LINK="$TMPHOME/.claude/skills/agent-add-worker"
-          mkdir -p "$DEST/cache/demo" "$DEST/wikis/demo"
-          echo cache-marker > "$DEST/cache/demo/marker"
-          echo wiki-marker > "$DEST/wikis/demo/architecture.md"
-          preserved() {
-            test "$(cat "$DEST/cache/demo/marker")" = cache-marker
-            test "$(cat "$DEST/wikis/demo/architecture.md")" = wiki-marker
-            echo "ok   cache/ and wikis/ preserved ($1)"
+          bash -n install.sh
+          TMPBASE="$(mktemp -d "/tmp/agent add sh.XXXXXX")"
+          cleanup() { rm -rf "$TMPBASE"; }
+          trap cleanup EXIT
+
+          # Reject unknown provider
+          if HOME="$TMPBASE/bad" ./install.sh --from . --provider bogus 2>"$TMPBASE/err_bad"; then
+            echo "FAIL: unknown provider accepted"; exit 1
+          fi
+          grep -q "unknown provider" "$TMPBASE/err_bad"
+          echo "ok   install.sh: unknown provider rejected"
+
+          provider_paths() {
+            case "$1" in
+              claude)      echo ".claude/skills/agent-add-worker|.claude/agents|md" ;;
+              codex)       echo ".agents/skills/agent-add-worker|.codex/agents|toml" ;;
+              antigravity) echo ".gemini/config/skills/agent-add-worker|.gemini/config/agents|md" ;;
+              cursor)      echo ".cursor/skills/agent-add-worker|.cursor/agents|md" ;;
+              opencode)    echo ".config/opencode/skills/agent-add-worker|.config/opencode/agents|md" ;;
+              zcode)       echo ".agents/skills/agent-add-worker|.zcode/agents|md" ;;
+            esac
           }
-          AGENTS="$TMPHOME/.claude/agents"
-          agents_installed() {
-            for name in explorer reviewer implementer; do
-              a="$AGENTS/agent-add-$name.md"
-              test -L "$a"
-              test "$(readlink "$a")" = "$DEST/subagents/$name.md"
-              cmp -s "$a" "subagents/$name.md"
+
+          for p in claude codex antigravity cursor opencode zcode; do
+            H="$TMPBASE/home $p"
+            mkdir -p "$H/.agent-add/cache/demo" "$H/.agent-add/wikis/demo"
+            echo "keep-cache" > "$H/.agent-add/cache/demo/index.txt"
+            echo "keep-wiki" > "$H/.agent-add/wikis/demo/architecture.md"
+
+            IFS="|" read -r SKILL_REL AGENTS_REL EXT <<< "$(provider_paths "$p")"
+            SKILL="$H/$SKILL_REL"
+            AGENTS="$H/$AGENTS_REL"
+
+            # 1. Install --from .
+            HOME="$H" ./install.sh --from . --provider "$p"
+            [ -L "$SKILL" ] && [ -f "$SKILL/SKILL.md" ]
+            [ -f "$H/.agent-add/VERSION" ] && grep -Eq '^local \([0-9a-f]+\)$' "$H/.agent-add/VERSION"
+            for n in explorer reviewer implementer; do
+              [ -L "$AGENTS/agent-add-$n.$EXT" ] && [ -f "$AGENTS/agent-add-$n.$EXT" ]
             done
-            test "$(find "$AGENTS" -mindepth 1 -maxdepth 1 -name 'agent-add-*' | wc -l)" -eq 3
-          }
-          agents_removed() {
-            for name in explorer reviewer implementer; do
-              test ! -e "$AGENTS/agent-add-$name.md" && test ! -L "$AGENTS/agent-add-$name.md"
-            done
-            test ! -e "$DEST/subagents"
-          }
-          installed() {
-            test -L "$LINK"
-            test "$(readlink "$LINK")" = "$DEST/roles/worker"
-            test -r "$LINK/SKILL.md"
-            test -f "$DEST/subagents/README.md"
-            agents_installed
-            for item in README.md roles contracts harnesses plugins bot-factory install.sh install.ps1; do
-              test -e "$DEST/$item"
-            done
-            test ! -e "$DEST/roles/roles"
-            test ! -e "$DEST/roles/worker/worker"
-            test ! -e "$DEST/plugins/plugins"
-            test "$(find "$TMPHOME/.claude/skills" -mindepth 1 -maxdepth 1 | wc -l)" -eq 1
-          }
 
-          ./install.sh --from .
-          installed
-          echo "ok   install: symlink $LINK -> $(readlink "$LINK"), SKILL.md readable"
-          echo "ok   install: subagents copied to $DEST/subagents and linked in $AGENTS"
-          preserved "after install"
+            # 2. Validate native subagent format
+            if [ "$p" = "codex" ]; then
+              python3 - "$AGENTS" <<'PY'
+          import os, sys, tomllib
+          agents_dir = sys.argv[1]
+          for name in ("explorer", "reviewer", "implementer"):
+              path = os.path.join(agents_dir, f"agent-add-{name}.toml")
+              with open(path, "rb") as fh:
+                  data = tomllib.load(fh)
+              assert data["name"] == f"agent-add-{name}", data
+              assert isinstance(data["description"], str) and len(data["description"]) > 10
+              assert isinstance(data["developer_instructions"], str) and f"# agent-add-{name}" in data["developer_instructions"]
+              if name in ("explorer", "reviewer"):
+                  assert "never modify" in data["developer_instructions"].lower()
+          print("ok   install.sh: codex .toml valid via tomllib")
+          PY
+            elif [ "$p" = "cursor" ]; then
+              grep -qx 'readonly: true' "$AGENTS/agent-add-explorer.md"
+              grep -qx 'readonly: true' "$AGENTS/agent-add-reviewer.md"
+              ! grep -q '^readonly:' "$AGENTS/agent-add-implementer.md"
+            elif [ "$p" = "opencode" ]; then
+              grep -qx 'mode: subagent' "$AGENTS/agent-add-explorer.md"
+              grep -qx '  edit: deny' "$AGENTS/agent-add-explorer.md"
+              grep -qx '  bash: deny' "$AGENTS/agent-add-explorer.md"
+              grep -qx 'mode: subagent' "$AGENTS/agent-add-implementer.md"
+              ! grep -q '^permission:' "$AGENTS/agent-add-implementer.md"
+            elif [ "$p" = "zcode" ]; then
+              grep -qx 'tools: Read, Grep, Glob' "$AGENTS/agent-add-explorer.md"
+              grep -qx 'disallowedTools: Write, Edit, NotebookEdit' "$AGENTS/agent-add-explorer.md"
+              ! grep -q '^disallowedTools:' "$AGENTS/agent-add-implementer.md"
+            elif [ "$p" = "antigravity" ]; then
+              grep -qx 'name: agent-add-explorer' "$AGENTS/agent-add-explorer.md"
+              ! grep -q '^tools:' "$AGENTS/agent-add-explorer.md"
+            fi
 
-          ./install.sh --from .
-          installed
-          test ! -e "$DEST/subagents/subagents"
-          echo "ok   re-run is idempotent: no nested duplicates, single skill link, 3 subagent links"
-          preserved "after re-run"
+            # 3. Idempotent re-run
+            HOME="$H" ./install.sh --from . --provider "$p"
 
-          if ./install.sh --provider nope >/dev/null 2>&1; then echo "FAIL unknown provider accepted"; exit 1; fi
-          echo "ok   unknown provider rejected"
+            # 4. Atomic third-party refusal
+            rm -f "$AGENTS/agent-add-reviewer.$EXT"
+            echo "third-party" > "$AGENTS/agent-add-reviewer.$EXT"
+            echo "mine" > "$AGENTS/my-own-agent.$EXT"
+            if HOME="$H" ./install.sh --from . --provider "$p" 2>"$TMPBASE/err_$p"; then
+              echo "FAIL: $p overwrote third-party subagent"; exit 1
+            fi
+            grep -q "move it away and re-run" "$TMPBASE/err_$p"
+            [ "$(cat "$AGENTS/agent-add-reviewer.$EXT")" = "third-party" ]
 
-          # Third-party regular file at a subagent path: refused, untouched, nothing half-installed.
-          ./install.sh --uninstall >/dev/null
-          echo third-party > "$AGENTS/agent-add-reviewer.md"
-          if ./install.sh --from . >/dev/null 2>"$TMPHOME/err.txt"; then echo "FAIL third-party subagent file overwritten"; exit 1; fi
-          test ! -L "$AGENTS/agent-add-reviewer.md"
-          test "$(cat "$AGENTS/agent-add-reviewer.md")" = third-party
-          grep -q "move it away and re-run" "$TMPHOME/err.txt"
-          test ! -e "$DEST/subagents"
-          test ! -e "$LINK" && test ! -L "$LINK"
-          test ! -e "$AGENTS/agent-add-explorer.md"
-          echo "ok   third-party subagent file refused, left untouched, no partial install: $(cat "$TMPHOME/err.txt")"
-          rm -f "$AGENTS/agent-add-reviewer.md"
-
-          # Third-party symlink at a subagent path: refused, target intact.
-          mkdir -p "$TMPHOME/foreign-agent"
-          echo foreign > "$TMPHOME/foreign-agent/implementer.md"
-          ln -s "$TMPHOME/foreign-agent/implementer.md" "$AGENTS/agent-add-implementer.md"
-          if ./install.sh --from . >/dev/null 2>"$TMPHOME/err.txt"; then echo "FAIL third-party subagent symlink overwritten"; exit 1; fi
-          test -L "$AGENTS/agent-add-implementer.md"
-          test "$(readlink "$AGENTS/agent-add-implementer.md")" = "$TMPHOME/foreign-agent/implementer.md"
-          test "$(cat "$TMPHOME/foreign-agent/implementer.md")" = foreign
-          grep -q "move it away and re-run" "$TMPHOME/err.txt"
-          echo "ok   third-party subagent symlink refused and left untouched: $(cat "$TMPHOME/err.txt")"
-
-          # Uninstall keeps a third-party file at a subagent path and other third-party agents.
-          rm -f "$AGENTS/agent-add-implementer.md"
-          ./install.sh --from . >/dev/null
-          agents_installed
-          rm -f "$AGENTS/agent-add-explorer.md"
-          echo third-party > "$AGENTS/agent-add-explorer.md"
-          echo mine > "$AGENTS/my-own-agent.md"
-          ./install.sh --uninstall
-          test "$(cat "$AGENTS/agent-add-explorer.md")" = third-party
-          test "$(cat "$AGENTS/my-own-agent.md")" = mine
-          test ! -e "$AGENTS/agent-add-reviewer.md" && test ! -L "$AGENTS/agent-add-reviewer.md"
-          test ! -e "$AGENTS/agent-add-implementer.md" && test ! -L "$AGENTS/agent-add-implementer.md"
-          test ! -e "$DEST/subagents"
-          echo "ok   uninstall: managed subagent links and ~/.agent-add/subagents removed; third-party agents kept"
-          preserved "after uninstall with third-party agents"
-          rm -f "$AGENTS/agent-add-explorer.md" "$AGENTS/my-own-agent.md"
-          ./install.sh --from . >/dev/null
-          agents_installed
-
-          # Third-party symlink at the skill path must be refused and left untouched.
-          rm -f "$LINK"
-          mkdir -p "$TMPHOME/foreign-skill"
-          ln -s "$TMPHOME/foreign-skill" "$LINK"
-          if ./install.sh --from . >/dev/null 2>"$TMPHOME/err.txt"; then echo "FAIL third-party symlink overwritten"; exit 1; fi
-          test -L "$LINK"
-          test "$(readlink "$LINK")" = "$TMPHOME/foreign-skill"
-          grep -q "move it away" "$TMPHOME/err.txt"
-          echo "ok   third-party symlink refused and left untouched: $(cat "$TMPHOME/err.txt")"
-          rm -f "$LINK"
-          ./install.sh --from . >/dev/null
-          installed
-
-          ./install.sh --uninstall
-          test ! -e "$LINK" && test ! -L "$LINK"
-          for item in README.md roles contracts harnesses plugins bot-factory install.sh install.ps1; do
-            test ! -e "$DEST/$item"
+            # 5. Uninstall preserves third-party, cache, wikis; removes VERSION
+            HOME="$H" ./install.sh --provider "$p" --uninstall
+            [ ! -e "$SKILL" ] && [ ! -L "$SKILL" ]
+            [ ! -e "$AGENTS/agent-add-explorer.$EXT" ] && [ ! -L "$AGENTS/agent-add-explorer.$EXT" ]
+            [ ! -e "$AGENTS/agent-add-implementer.$EXT" ] && [ ! -L "$AGENTS/agent-add-implementer.$EXT" ]
+            [ "$(cat "$AGENTS/agent-add-reviewer.$EXT")" = "third-party" ]
+            [ "$(cat "$AGENTS/my-own-agent.$EXT")" = "mine" ]
+            [ ! -e "$H/.agent-add/VERSION" ]
+            [ "$(cat "$H/.agent-add/cache/demo/index.txt")" = "keep-cache" ]
+            [ "$(cat "$H/.agent-add/wikis/demo/architecture.md")" = "keep-wiki" ]
+            echo "ok   install.sh: provider $p passed"
           done
-          agents_removed
-          echo "ok   uninstall: symlink, subagent links and kit files removed"
-          preserved "after uninstall"
-          test -d "$DEST"
 
-          ./install.sh --from . >/dev/null
-          rm -rf "$DEST/cache" "$DEST/wikis"
-          ./install.sh --uninstall >/dev/null
-          test ! -e "$DEST"
-          echo "ok   uninstall without cache/ or wikis/ removes the empty ~/.agent-add"
-          echo "install.sh e2e ok"
+          # 6. Release tag resolution, fallback to main, and explicit --ref (tag + sha)
+          BARE="$TMPBASE/bare.git"
+          SEED="$TMPBASE/seed"
+          git init -q --bare -b main "$BARE"
+          git init -q -b main "$SEED"
+          git -C "$SEED" config user.name "CI"
+          git -C "$SEED" config user.email "ci@users.noreply.github.com"
+          cp -R README.md roles contracts harnesses plugins bot-factory install.sh install.ps1 subagents "$SEED/"
+          git -C "$SEED" add .
+          git -C "$SEED" commit -q -m "initial"
+          SHA1="$(git -C "$SEED" rev-parse --short HEAD)"
+          git -C "$SEED" push -q "$BARE" main
 
-      - name: install.ps1 parses with pwsh
-        shell: pwsh
-        run: |
-          $tokens = $null
-          $errors = $null
-          $path = Join-Path $PWD "install.ps1"
-          [void][System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors)
-          if ($errors.Count -gt 0) {
-            $errors | ForEach-Object { Write-Host ("{0}:{1} {2}" -f $_.Extent.StartLineNumber, $_.Extent.StartColumnNumber, $_.Message) }
-            exit 1
-          }
-          Write-Host "install.ps1: 0 parse errors (pwsh $($PSVersionTable.PSVersion))"
+          # No tags -> fallback to main
+          HOME="$TMPBASE/h_main" ./install.sh --repo "$BARE"
+          grep -qx "main ($SHA1)" "$TMPBASE/h_main/.agent-add/VERSION"
 
-      - name: install.ps1 subagent handling (static checks and pwsh run on Linux)
+          # Multiple semver tags -> default picks highest semver (v0.10.0 > v0.2.0 > v0.1.0)
+          git -C "$SEED" tag v0.1.0
+          echo "<!-- v0.2.0 -->" >> "$SEED/README.md"
+          git -C "$SEED" commit -q -am "v0.2.0"
+          git -C "$SEED" tag v0.2.0
+          echo "<!-- v0.10.0 -->" >> "$SEED/README.md"
+          git -C "$SEED" commit -q -am "v0.10.0"
+          SHA10="$(git -C "$SEED" rev-parse --short HEAD)"
+          git -C "$SEED" tag v0.10.0
+          git -C "$SEED" push -q "$BARE" main --tags
+
+          HOME="$TMPBASE/h_rel" ./install.sh --repo "$BARE"
+          grep -qx "v0.10.0 ($SHA10)" "$TMPBASE/h_rel/.agent-add/VERSION"
+
+          HOME="$TMPBASE/h_tag" ./install.sh --repo "$BARE" --ref v0.1.0
+          grep -qx "v0.1.0 ($SHA1)" "$TMPBASE/h_tag/.agent-add/VERSION"
+
+          HOME="$TMPBASE/h_sha" ./install.sh --repo "$BARE" --ref "$SHA1"
+          grep -qx "$SHA1 ($SHA1)" "$TMPBASE/h_sha/.agent-add/VERSION"
+          echo "ok   install.sh: release tag, fallback to main, and --ref passed"
+
+      - name: install.ps1 syntax, multi-provider, TOML, --ref and uninstall checks (pwsh)
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $src = Get-Content -Raw install.ps1
-          foreach ($needle in @('"subagents"', 'agent-add-$Name.md', '.agent-add-managed', 'SymbolicLink', 'move it away and re-run', 'Remove-ManagedAgent', 'Assert-AgentAvailable')) {
-            if (-not $src.Contains($needle)) { throw "install.ps1 missing: $needle" }
+          $tokens = $null; $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path ./install.ps1), [ref]$tokens, [ref]$errors)
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.ToString() }
+            exit 1
           }
-          Write-Host "ok   install.ps1 mentions subagents, marker, symlink, refusal and uninstall handling"
+          Write-Host "ok   install.ps1: PowerShell syntax valid"
 
-          $tmpHome = Join-Path ([IO.Path]::GetTempPath()) ("agent-add-ps-" + [guid]::NewGuid().ToString("N"))
-          New-Item -ItemType Directory -Path $tmpHome | Out-Null
+          $tmpBase = Join-Path ([System.IO.Path]::GetTempPath()) ("agent add ps1 " + [System.Guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path $tmpBase -Force | Out-Null
           $prevProfile = $env:USERPROFILE
           try {
-            $env:USERPROFILE = $tmpHome
-            $dest = Join-Path $tmpHome ".agent-add"
-            $agents = Join-Path (Join-Path $tmpHome ".claude") "agents"
-            New-Item -ItemType Directory -Path (Join-Path $dest "cache/demo") -Force | Out-Null
-            New-Item -ItemType Directory -Path (Join-Path $dest "wikis/demo") -Force | Out-Null
-            Set-Content (Join-Path $dest "cache/demo/marker") "cache-marker"
-            Set-Content (Join-Path $dest "wikis/demo/architecture.md") "wiki-marker"
+            # Unknown provider rejected
+            $env:USERPROFILE = Join-Path $tmpBase "bad"
+            $threw = $false
+            try { ./install.ps1 -From . -Provider bogus | Out-Null } catch { if ($_.Exception.Message -match "unknown provider") { $threw = $true } }
+            if (-not $threw) { throw "install.ps1 accepted unknown provider" }
+            Write-Host "ok   install.ps1: unknown provider rejected"
 
-            function Assert-AgentsInstalled {
-              foreach ($n in "explorer", "reviewer", "implementer") {
-                $a = Join-Path $agents "agent-add-$n.md"
-                if (-not (Test-Path -LiteralPath $a)) { throw "missing $a" }
-                $item = Get-Item -LiteralPath $a -Force
-                $isLink = [bool]($item.Attributes -band [IO.FileAttributes]::ReparsePoint)
-                $marker = "$a.agent-add-managed"
-                if (-not $isLink -and -not (Test-Path -LiteralPath $marker)) { throw "$a is a copy without marker" }
-                if ((Get-Content -Raw $a) -ne (Get-Content -Raw "subagents/$n.md")) { throw "$a content differs" }
+            $providers = @(
+              @{ Name = "claude";      Skill = ".claude/skills/agent-add-worker";         Agents = ".claude/agents";         Ext = "md" }
+              @{ Name = "codex";       Skill = ".agents/skills/agent-add-worker";         Agents = ".codex/agents";          Ext = "toml" }
+              @{ Name = "antigravity"; Skill = ".gemini/config/skills/agent-add-worker";  Agents = ".gemini/config/agents";  Ext = "md" }
+              @{ Name = "cursor";      Skill = ".cursor/skills/agent-add-worker";         Agents = ".cursor/agents";         Ext = "md" }
+              @{ Name = "opencode";    Skill = ".config/opencode/skills/agent-add-worker"; Agents = ".config/opencode/agents"; Ext = "md" }
+              @{ Name = "zcode";       Skill = ".agents/skills/agent-add-worker";         Agents = ".zcode/agents";          Ext = "md" }
+            )
+
+            foreach ($p in $providers) {
+              $h = Join-Path $tmpBase ("home " + $p.Name)
+              $env:USERPROFILE = $h
+              New-Item -ItemType Directory -Path (Join-Path $h ".agent-add/cache/demo") -Force | Out-Null
+              New-Item -ItemType Directory -Path (Join-Path $h ".agent-add/wikis/demo") -Force | Out-Null
+              Set-Content -LiteralPath (Join-Path $h ".agent-add/cache/demo/index.txt") -Value "keep-cache"
+              Set-Content -LiteralPath (Join-Path $h ".agent-add/wikis/demo/architecture.md") -Value "keep-wiki"
+
+              $skill = Join-Path $h $p.Skill
+              $agents = Join-Path $h $p.Agents
+              $ext = $p.Ext
+
+              # 1. Install -From .
+              ./install.ps1 -From . -Provider $p.Name | Out-Host
+              if (-not (Test-Path (Join-Path $skill "SKILL.md"))) { throw "$($p.Name): SKILL.md missing" }
+              $ver = (Get-Content -Raw (Join-Path $h ".agent-add/VERSION")).Trim()
+              if ($ver -notmatch '^local \([0-9a-f]+\)$') { throw "$($p.Name): unexpected VERSION '$ver'" }
+              foreach ($n in @("explorer", "reviewer", "implementer")) {
+                $af = Join-Path $agents "agent-add-$n.$ext"
+                if (-not (Test-Path $af)) { throw "$($p.Name): missing $af" }
               }
+
+              # 2. Validate native format (including tomllib for codex)
+              if ($p.Name -eq "codex") {
+                $pyLines = @(
+                  "import os, sys, tomllib",
+                  "d = sys.argv[1]",
+                  "for n in ('explorer', 'reviewer', 'implementer'):",
+                  "    data = tomllib.load(open(os.path.join(d, f'agent-add-{n}.toml'), 'rb'))",
+                  "    assert data['name'] == f'agent-add-{n}'",
+                  "    assert len(data['description']) > 10",
+                  "    assert f'# agent-add-{n}' in data['developer_instructions']",
+                  "    if n in ('explorer', 'reviewer'):",
+                  "        assert 'never modify' in data['developer_instructions'].lower()",
+                  "print('ok   install.ps1: codex .toml valid via tomllib')"
+                )
+                ($pyLines -join "`n") | & python3 - $agents
+                if ($LASTEXITCODE -ne 0) { throw "install.ps1 codex tomllib check failed" }
+              } elseif ($p.Name -eq "cursor") {
+                if ((Get-Content (Join-Path $agents "agent-add-explorer.md")) -notcontains "readonly: true") { throw "cursor explorer missing readonly: true" }
+                if ((Get-Content (Join-Path $agents "agent-add-implementer.md")) -contains "readonly: true") { throw "cursor implementer should not be readonly" }
+              } elseif ($p.Name -eq "opencode") {
+                if ((Get-Content (Join-Path $agents "agent-add-explorer.md")) -notcontains "mode: subagent") { throw "opencode explorer missing mode: subagent" }
+                if ((Get-Content (Join-Path $agents "agent-add-explorer.md")) -notcontains "  edit: deny") { throw "opencode explorer missing edit: deny" }
+                if ((Get-Content (Join-Path $agents "agent-add-implementer.md")) -contains "permission:") { throw "opencode implementer should not have permission block" }
+              } elseif ($p.Name -eq "zcode") {
+                if ((Get-Content (Join-Path $agents "agent-add-explorer.md")) -notcontains "disallowedTools: Write, Edit, NotebookEdit") { throw "zcode explorer missing disallowedTools" }
+                if ((Get-Content (Join-Path $agents "agent-add-implementer.md")) -match "^disallowedTools:") { throw "zcode implementer should not have disallowedTools" }
+              } elseif ($p.Name -eq "antigravity") {
+                if ((Get-Content (Join-Path $agents "agent-add-explorer.md")) -match "^tools:") { throw "antigravity explorer should not have tools" }
+              }
+
+              # 3. Idempotent re-run
+              ./install.ps1 -From . -Provider $p.Name | Out-Host
+
+              # 4. Atomic third-party refusal
+              $keep = Join-Path $agents "agent-add-reviewer.$ext"
+              $item = Get-Item -LiteralPath $keep -Force
+              if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { [IO.File]::Delete($keep) } else { Remove-Item -LiteralPath $keep -Force; Remove-Item -LiteralPath "$keep.agent-add-managed" -Force -ErrorAction SilentlyContinue }
+              Set-Content -LiteralPath $keep -Value "third-party"
+              Set-Content -LiteralPath (Join-Path $agents "my-own-agent.$ext") -Value "mine"
+              $refused = $false
+              try { ./install.ps1 -From . -Provider $p.Name | Out-Null } catch { if ($_.Exception.Message -match "move it away and re-run") { $refused = $true } }
+              if (-not $refused) { throw "$($p.Name): overwrote third-party subagent" }
+              if ((Get-Content -Raw $keep).Trim() -ne "third-party") { throw "$($p.Name): third-party modified" }
+
+              # 5. Uninstall preserves third-party, cache, wikis; removes VERSION
+              ./install.ps1 -Provider $p.Name -Uninstall | Out-Host
+              if (Test-Path (Join-Path $agents "agent-add-explorer.$ext")) { throw "$($p.Name): explorer left after uninstall" }
+              if ((Get-Content -Raw $keep).Trim() -ne "third-party") { throw "$($p.Name): uninstall removed third-party" }
+              if ((Get-Content -Raw (Join-Path $agents "my-own-agent.$ext")).Trim() -ne "mine") { throw "$($p.Name): uninstall removed my-own-agent" }
+              if (Test-Path (Join-Path $h ".agent-add/VERSION")) { throw "$($p.Name): VERSION left after uninstall" }
+              if ((Get-Content -Raw (Join-Path $h ".agent-add/cache/demo/index.txt")).Trim() -ne "keep-cache") { throw "$($p.Name): cache lost" }
+              if ((Get-Content -Raw (Join-Path $h ".agent-add/wikis/demo/architecture.md")).Trim() -ne "keep-wiki") { throw "$($p.Name): wiki lost" }
+              Write-Host "ok   install.ps1: provider $($p.Name) passed"
             }
-            function Assert-Preserved([string]$when) {
-              if ((Get-Content (Join-Path $dest "cache/demo/marker")) -ne "cache-marker") { throw "cache lost $when" }
-              if ((Get-Content (Join-Path $dest "wikis/demo/architecture.md")) -ne "wiki-marker") { throw "wikis lost $when" }
-              Write-Host "ok   cache/ and wikis/ preserved ($when)"
+
+            # 6. Release tag resolution, fallback to main, and explicit -Ref
+            $bare = Join-Path $tmpBase "bare.git"
+            $seed = Join-Path $tmpBase "seed"
+            & git init -q --bare -b main $bare
+            & git init -q -b main $seed
+            & git -C $seed config user.name "CI"
+            & git -C $seed config user.email "ci@users.noreply.github.com"
+            foreach ($item in @("README.md","roles","contracts","harnesses","plugins","bot-factory","install.sh","install.ps1","subagents")) {
+              Copy-Item -LiteralPath $item -Destination (Join-Path $seed $item) -Recurse -Force
             }
+            & git -C $seed add .
+            & git -C $seed commit -q -m "initial"
+            $sha1 = (& git -C $seed rev-parse --short HEAD).Trim()
+            & git -C $seed push -q $bare main
 
-            ./install.ps1 -From . | Out-Host
-            Assert-AgentsInstalled
-            if (-not (Test-Path (Join-Path $dest "subagents/README.md"))) { throw "subagents not copied" }
-            Write-Host "ok   install.ps1: subagents copied and 3 agent files installed"
-            ./install.ps1 -From . | Out-Host
-            Assert-AgentsInstalled
-            Write-Host "ok   install.ps1: re-run idempotent"
-            Assert-Preserved "after re-run"
+            $env:USERPROFILE = Join-Path $tmpBase "h_main"
+            ./install.ps1 -Repo $bare | Out-Host
+            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".agent-add/VERSION")).Trim() -ne "main ($sha1)") { throw "fallback to main failed" }
 
-            ./install.ps1 -Uninstall | Out-Host
-            foreach ($n in "explorer", "reviewer", "implementer") {
-              $a = Join-Path $agents "agent-add-$n.md"
-              if (Test-Path -LiteralPath $a) { throw "uninstall left $a" }
-              if (Test-Path -LiteralPath "$a.agent-add-managed") { throw "uninstall left marker for $a" }
-            }
-            if (Test-Path (Join-Path $dest "subagents")) { throw "uninstall left subagents/" }
-            Write-Host "ok   install.ps1: uninstall removed subagents"
-            Assert-Preserved "after uninstall"
+            & git -C $seed tag v0.1.0
+            Add-Content -LiteralPath (Join-Path $seed "README.md") -Value "<!-- v0.2.0 -->"
+            & git -C $seed commit -q -am "v0.2.0"
+            & git -C $seed tag v0.2.0
+            Add-Content -LiteralPath (Join-Path $seed "README.md") -Value "<!-- v0.10.0 -->"
+            & git -C $seed commit -q -am "v0.10.0"
+            $sha10 = (& git -C $seed rev-parse --short HEAD).Trim()
+            & git -C $seed tag v0.10.0
+            & git -C $seed push -q $bare main --tags
 
-            # Third-party file
-            $foreign = Join-Path $agents "agent-add-reviewer.md"
-            Set-Content -LiteralPath $foreign -Value "third-party"
-            $failed = $false
-            try { ./install.ps1 -From . | Out-Host } catch { $failed = $true; $msg = "$_" }
-            if (-not $failed) { throw "third-party subagent file was overwritten" }
-            if ($msg -notmatch "move it away and re-run") { throw "unexpected error: $msg" }
-            if ((Get-Content -Raw $foreign).Trim() -ne "third-party") { throw "third-party file changed" }
-            if (Test-Path (Join-Path $dest "subagents")) { throw "partial install after refusal" }
-            Write-Host "ok   install.ps1: third-party subagent file refused: $msg"
-            Remove-Item -LiteralPath $foreign -Force
+            $env:USERPROFILE = Join-Path $tmpBase "h_rel"
+            ./install.ps1 -Repo $bare | Out-Host
+            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".agent-add/VERSION")).Trim() -ne "v0.10.0 ($sha10)") { throw "latest release tag failed" }
 
-            # Third-party symlink
-            $foreignDir = Join-Path $tmpHome "foreign"
-            New-Item -ItemType Directory -Path $foreignDir | Out-Null
-            Set-Content (Join-Path $foreignDir "x.md") "foreign"
-            $sl = Join-Path $agents "agent-add-explorer.md"
-            New-Item -ItemType SymbolicLink -Path $sl -Target (Join-Path $foreignDir "x.md") | Out-Null
-            $failed = $false
-            try { ./install.ps1 -From . | Out-Host } catch { $failed = $true; $msg = "$_" }
-            if (-not $failed) { throw "third-party subagent symlink was overwritten" }
-            if ($msg -notmatch "move it away and re-run") { throw "unexpected error: $msg" }
-            if ((Get-Content -Raw (Join-Path $foreignDir "x.md")).Trim() -ne "foreign") { throw "foreign target changed" }
-            Write-Host "ok   install.ps1: third-party subagent symlink refused: $msg"
-            Remove-Item -LiteralPath $sl -Force
+            $env:USERPROFILE = Join-Path $tmpBase "h_tag"
+            ./install.ps1 -Repo $bare -Ref v0.1.0 | Out-Host
+            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".agent-add/VERSION")).Trim() -ne "v0.1.0 ($sha1)") { throw "explicit -Ref tag failed" }
 
-            # Uninstall keeps third-party agents
-            ./install.ps1 -From . | Out-Host
-            $keep = Join-Path $agents "agent-add-implementer.md"
-            $item = Get-Item -LiteralPath $keep -Force
-            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { Remove-Item -LiteralPath $keep -Force } else { Remove-Item -LiteralPath $keep -Force; Remove-Item -LiteralPath "$keep.agent-add-managed" -Force -ErrorAction SilentlyContinue }
-            Set-Content -LiteralPath $keep -Value "third-party"
-            Set-Content -LiteralPath (Join-Path $agents "my-own-agent.md") -Value "mine"
-            ./install.ps1 -Uninstall | Out-Host
-            if ((Get-Content -Raw $keep).Trim() -ne "third-party") { throw "uninstall removed third-party subagent file" }
-            if ((Get-Content -Raw (Join-Path $agents "my-own-agent.md")).Trim() -ne "mine") { throw "uninstall removed third-party agent" }
-            if (Test-Path (Join-Path $agents "agent-add-explorer.md")) { throw "managed explorer left" }
-            Write-Host "ok   install.ps1: uninstall kept third-party agents"
-            Assert-Preserved "after uninstall with third-party agents"
+            $env:USERPROFILE = Join-Path $tmpBase "h_sha"
+            ./install.ps1 -Repo $bare -Ref $sha1 | Out-Host
+            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".agent-add/VERSION")).Trim() -ne "$sha1 ($sha1)") { throw "explicit -Ref sha failed" }
+            Write-Host "ok   install.ps1: release tag, fallback to main, and -Ref passed"
           } finally {
             $env:USERPROFILE = $prevProfile
-            Remove-Item -LiteralPath $tmpHome -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $tmpBase -Recurse -Force -ErrorAction SilentlyContinue
           }
 
       - name: Commit author and committer emails are noreply

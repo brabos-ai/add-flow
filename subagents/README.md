@@ -29,9 +29,18 @@ System prompt.
 ```
 
 - `name` and `description` are required. `name` is `agent-add-<name>`, so providers discover the subagent by that name.
-- Read-only subagents use the `tools` allowlist `Read, Grep, Glob`. `Bash` is left out on purpose: a shell can still write files. `disallowedTools: Write, Edit` would keep `Bash` and other write-capable tools.
-- This directory is the single source. Other providers (PR #5) translate these files at install time, for example to `.toml` for Codex. The repository does not keep per-provider copies.
+- Read-only subagents use the `tools` allowlist `Read, Grep, Glob`. `Bash` is left out on purpose: a shell can still write files.
+- This directory is the **single canonical source**. The repository never duplicates files per provider: [`install.sh`](../install.sh) and [`install.ps1`](../install.ps1) translate these files into each provider's native format at install time (storing rendered outputs under `~/.agent-add/subagents/.rendered/<provider>/`).
 
-## Installation (Claude Code)
+## Provider translation & installation
 
-[`install.sh`](../install.sh) / [`install.ps1`](../install.ps1) copy this directory to `~/.agent-add/subagents/` and install `agent-add-explorer.md`, `agent-add-reviewer.md` and `agent-add-implementer.md` in `~/.claude/agents/`. See [harnesses/claude-code.md](../harnesses/claude-code.md).
+| Provider | Installed path | Native format | Read-only representation |
+|---|---|---|---|
+| `claude` | `~/.claude/agents/agent-add-<name>.md` | Canonical Markdown | `tools: Read, Grep, Glob` |
+| `codex` | `~/.codex/agents/agent-add-<name>.toml` | TOML (`name`, `description`, `developer_instructions`) | Enforced in prompt body (Codex subagents inherit session sandbox) |
+| `antigravity` | `~/.gemini/config/agents/agent-add-<name>.md` | Markdown (`name`, `description`) | Enforced in prompt body (`tools` omitted per Antigravity spec) |
+| `cursor` | `~/.cursor/agents/agent-add-<name>.md` | Markdown (`name`, `description`, `readonly`) | `readonly: true` |
+| `opencode` | `~/.config/opencode/agents/agent-add-<name>.md` | Markdown (`description`, `mode: subagent`, `permission`) | `permission: { edit: deny, bash: deny, webfetch: allow }` |
+| `zcode` | `~/.zcode/agents/agent-add-<name>.md` | Markdown (`name`, `description`, `tools`, `disallowedTools`) | `tools: Read, Grep, Glob` + `disallowedTools: Write, Edit, NotebookEdit` |
+
+Run `./install.sh --provider <name>` (or `.\install.ps1 -Provider <name>`) to install for any supported provider. For Claude Code harness details, see [harnesses/claude-code.md](../harnesses/claude-code.md).
