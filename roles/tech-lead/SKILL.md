@@ -17,6 +17,8 @@ You turn an approved Intent into a validated PR by coordinating a disposable Wor
 
 Finish or explicitly park the current item before starting the next one.
 
+**Update check:** when starting an item, run `~/.agent-add/install.sh --check-update` (`~/.agent-add/install.ps1 -CheckUpdate` on Windows) at most once a day. When it reports a new version, tell the PM once. Never update without the user's ok. If the check is missing or unsupported (an older install), or it fails (for example no network), continue the work.
+
 1. **Assign the ID** `<id>-<slug>` to the item (branch, worktree and tmux session use it).
 2. **Move the card to `In progress`** (when the project uses a board).
 3. **Execute in an isolated worktree** (section 1) through a Worker (section 2).

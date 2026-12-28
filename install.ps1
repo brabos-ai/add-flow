@@ -8,6 +8,8 @@ param(
   [string]$Ref = "",
   [string]$Provider = "claude",
   [switch]$Uninstall,
+  [switch]$CheckUpdate,
+  [switch]$Update,
   [switch]$Help
 )
 
@@ -22,13 +24,15 @@ $FileMarkerSuffix = ".agent-add-managed"
 
 function Show-Usage {
   @"
-Usage: install.ps1 [-From <dir>] [-Repo <url>] [-Ref <ref>] [-Provider <name>] [-Uninstall]
+Usage: install.ps1 [-From <dir>] [-Repo <url>] [-Ref <ref>] [-Provider <name>] [-Uninstall] [-CheckUpdate] [-Update]
 
   -From <dir>        Install from a local checkout (default: clone latest release tag, fallback to main)
   -Repo <url>        Repository to clone (default: https://github.com/brabos-ai/agent-add.git, env AGENT_ADD_REPO)
   -Ref <ref>         Tag, branch or commit SHA to install (default: latest vX.Y.Z release tag or main, env AGENT_ADD_REF)
   -Provider <name>   Provider: claude, codex, antigravity, cursor, opencode, zcode (default: claude)
   -Uninstall         Remove this provider's links (and the kit files if no other provider remains); keeps cache/ and wikis/
+  -CheckUpdate       Report whether a newer release exists (changes nothing)
+  -Update            Update the kit and every installed provider to the latest release
   -Help              Show this help
 "@
 }
@@ -39,7 +43,10 @@ $HomeDir = $env:USERPROFILE
 if (-not $HomeDir) { $HomeDir = $HOME }
 if (-not $HomeDir) { throw "install.ps1: USERPROFILE is not set" }
 
-if (-not $Repo) { if ($env:AGENT_ADD_REPO) { $Repo = $env:AGENT_ADD_REPO } else { $Repo = $DefaultRepo } }
+$RepoExplicit = $PSBoundParameters.ContainsKey("Repo") -and $Repo
+if (-not $Repo) {
+  if ($env:AGENT_ADD_REPO) { $Repo = $env:AGENT_ADD_REPO; $RepoExplicit = $true } else { $Repo = $DefaultRepo }
+}
 if (-not $Ref -and $env:AGENT_ADD_REF) { $Ref = $env:AGENT_ADD_REF }
 
 $Dest = Join-Path $HomeDir ".agent-add"
@@ -353,6 +360,217 @@ function Test-ProviderInstalled([string]$P) {
   return $false
 }
 
+
+
+# Local paths become absolute so a later check from another directory still finds them.
+# scheme:// and scp-like git@host:path are left unchanged.
+function ConvertTo-NormalizedRepo([string]$RepoUrl) {
+  if ($RepoUrl -match '://') { return $RepoUrl }
+  # Windows drive paths are local, not scp-like.
+  if ($RepoUrl -match '^[A-Za-z]:[\\/]') { return $RepoUrl }
+  # Git treats the URL as scp-like when a colon appears before the first slash.
+  $prefix = ($RepoUrl -split '/', 2)[0]
+  if ($prefix.Contains(':')) { return $RepoUrl }
+  if ([System.IO.Path]::IsPathRooted($RepoUrl)) { return $RepoUrl }
+  $base = (Get-Location).ProviderPath
+  return [System.IO.Path]::GetFullPath((Join-Path $base $RepoUrl))
+}
+
+# Drop user:password credentials from scheme:// URLs. Keep git@host and ssh://git@host.
+function ConvertTo-SafeRepo([string]$RepoUrl) {
+  if ($RepoUrl -notmatch '^([A-Za-z][A-Za-z0-9+.-]*)://([^/]*)(/.*)?$') { return $RepoUrl }
+  $scheme = $Matches[1]
+  $authority = $Matches[2]
+  $path = $Matches[3]
+  $at = $authority.LastIndexOf('@')
+  if ($at -lt 0) { return $RepoUrl }
+  $userinfo = $authority.Substring(0, $at)
+  $hostpart = $authority.Substring($at + 1)
+  $schemeLc = $scheme.ToLowerInvariant()
+  if (($schemeLc -eq 'ssh' -or $schemeLc -eq 'git+ssh') -and ($userinfo -notmatch ':')) {
+    return $RepoUrl
+  }
+  return "$scheme" + "://" + $hostpart + $path
+}
+
+function Get-StoredRepo {
+  $repoFile = Join-Path $Dest "REPO"
+  if (-not (Test-Path -LiteralPath $repoFile -PathType Leaf)) { return "" }
+  $line = ((Get-Content -LiteralPath $repoFile -TotalCount 1) | ForEach-Object { "$_".Trim() })
+  if (-not $line) { return "" }
+  return (ConvertTo-SafeRepo $line)
+}
+
+function Save-Repo {
+  $repoFile = Join-Path $Dest "REPO"
+  if ($From) {
+    if (Test-Path -LiteralPath $repoFile) { Remove-Item -LiteralPath $repoFile -Force }
+    return
+  }
+  $saved = ConvertTo-SafeRepo (ConvertTo-NormalizedRepo $Repo)
+  $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+  [System.IO.File]::WriteAllText($repoFile, "$saved`n", $utf8NoBom)
+}
+
+# ---- Update check and update -------------------------------------------------
+
+# Latest vX.Y.Z tag, or "" when none. Throws when the remote cannot be reached.
+function Get-LatestReleaseTag([string]$RepoUrl) {
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try {
+    $raw = & git ls-remote --tags --refs $RepoUrl "v*" 2>$null
+    $code = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $prevEap
+  }
+  if ($code -ne 0) { throw "install.ps1: could not reach $RepoUrl to check the latest release (network?)" }
+  $versions = @()
+  foreach ($line in @($raw)) {
+    $parts = ("$line" -split '\s+')
+    if ($parts.Length -ge 2 -and $parts[1] -match '^refs/tags/(v(\d+\.\d+\.\d+))$') {
+      $versions += [PSCustomObject]@{ Tag = $Matches[1]; Ver = [version]$Matches[2] }
+    }
+  }
+  if ($versions.Count -eq 0) { return "" }
+  return ($versions | Sort-Object -Property Ver -Descending | Select-Object -First 1).Tag
+}
+
+function Get-InstalledVersionLabel {
+  $verFile = Join-Path $Dest "VERSION"
+  if (-not (Test-Path -LiteralPath $verFile -PathType Leaf)) {
+    throw "install.ps1: no agent-add installation found ($verFile is missing)"
+  }
+  return ((Get-Content -LiteralPath $verFile -TotalCount 1) | ForEach-Object { "$_".Trim() })
+}
+
+# The installed release tag, or "" when the install is not from a release.
+function Get-InstalledRelease([string]$Label) {
+  $first = ($Label -split '\s+')[0]
+  if ($first -match '^v\d+\.\d+\.\d+$') { return $first }
+  return ""
+}
+
+function Get-InstalledProviders {
+  return @($AllProviders | Where-Object { Test-ProviderInstalled $_ })
+}
+
+function Set-ProviderPaths([string]$P) {
+  $script:Provider = $P
+  $script:AgentExt = "md"
+  switch ($P) {
+    "claude"      { $script:Link = Join-Path (Join-Path (Join-Path $HomeDir ".claude") "skills") $SkillName; $script:AgentsDir = Join-Path (Join-Path $HomeDir ".claude") "agents" }
+    "codex"       { $script:Link = Join-Path (Join-Path (Join-Path $HomeDir ".agents") "skills") $SkillName; $script:AgentsDir = Join-Path (Join-Path $HomeDir ".codex") "agents"; $script:AgentExt = "toml" }
+    "antigravity" { $script:Link = Join-Path (Join-Path (Join-Path (Join-Path $HomeDir ".gemini") "config") "skills") $SkillName; $script:AgentsDir = Join-Path (Join-Path (Join-Path $HomeDir ".gemini") "config") "agents" }
+    "cursor"      { $script:Link = Join-Path (Join-Path (Join-Path $HomeDir ".cursor") "skills") $SkillName; $script:AgentsDir = Join-Path (Join-Path $HomeDir ".cursor") "agents" }
+    "opencode"    { $script:Link = Join-Path (Join-Path (Join-Path (Join-Path $HomeDir ".config") "opencode") "skills") $SkillName; $script:AgentsDir = Join-Path (Join-Path (Join-Path $HomeDir ".config") "opencode") "agents" }
+    "zcode"       { $script:Link = Join-Path (Join-Path (Join-Path $HomeDir ".agents") "skills") $SkillName; $script:AgentsDir = Join-Path (Join-Path $HomeDir ".zcode") "agents" }
+  }
+}
+
+# Same third-party pre-check as install, for every installed provider, before changing anything.
+function Assert-ProvidersAvailable([string[]]$Providers) {
+  $saved = $Provider
+  foreach ($p in $Providers) {
+    Set-ProviderPaths $p
+    if ((Test-Exists $Link) -and (-not (Test-ManagedLink))) {
+      if (Test-ReparsePoint $Link) {
+        throw "install.ps1: $Link is a link to $(Get-LinkTarget $Link), not created by agent-add; move it away and re-run"
+      }
+      throw "install.ps1: $Link exists and was not created by agent-add; move it away and re-run"
+    }
+    foreach ($name in $Subagents) { Assert-AgentAvailable $name }
+  }
+  Set-ProviderPaths $saved
+}
+
+if ($CheckUpdate -or $Update) {
+  if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "install.ps1: git is required to check releases" }
+  if (-not $RepoExplicit) {
+    $savedRepo = Get-StoredRepo
+    if ($savedRepo) { $Repo = $savedRepo }
+  }
+  $Repo = ConvertTo-NormalizedRepo $Repo
+  $label = Get-InstalledVersionLabel
+  $current = Get-InstalledRelease $label
+  $latest = Get-LatestReleaseTag $Repo
+
+  if ($CheckUpdate) {
+    Write-Host "installed: $label"
+    if (-not $latest) {
+      Write-Host "no release published yet"
+    } elseif (-not $current) {
+      Write-Host "latest release: $latest"
+      Write-Host "installed from a non-release source; -Update will not switch automatically"
+    } elseif ([version]$latest.Substring(1) -gt [version]$current.Substring(1)) {
+      Write-Host "latest release: $latest"
+      Write-Host "update available: $current -> $latest (run: ~/.agent-add/install.ps1 -Update)"
+    } else {
+      Write-Host "latest release: $latest"
+      Write-Host "up to date"
+    }
+    exit 0
+  }
+
+  if (-not $current) {
+    throw "install.ps1: installed from a non-release source ($label); not updating automatically. Reinstall explicitly, e.g. .\install.ps1 -Ref <tag> or .\install.ps1 -From <dir>"
+  }
+  if ((-not $latest) -or (-not ([version]$latest.Substring(1) -gt [version]$current.Substring(1)))) {
+    Write-Host "already on the latest release ($label); nothing changed"
+    exit 0
+  }
+
+  $providers = @(Get-InstalledProviders)
+  if ($providers.Count -eq 0) { throw "install.ps1: no installed provider found in $Dest; reinstall explicitly" }
+  Assert-ProvidersAvailable $providers
+
+  # Fetch the latest release and run that release's own installer, so kit items
+  # or subagents added by the new release are installed. -Ref keeps VERSION as the tag.
+  # The fetched copy is outside ~/.agent-add, so replacing the kit cannot break this run.
+  $updateTmp = Join-Path ([System.IO.Path]::GetTempPath()) ("agent-add-update-" + [System.Guid]::NewGuid().ToString("N"))
+  New-Item -ItemType Directory -Path $updateTmp -Force | Out-Null
+  try {
+    $src = Join-Path $updateTmp "repo"
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+      $cloneErr = & git clone --quiet --depth 1 --branch $latest $Repo $src 2>&1
+      $cloneCode = $LASTEXITCODE
+    } finally {
+      $ErrorActionPreference = $prevEap
+    }
+    if ($cloneCode -ne 0) {
+      if ($cloneErr) { Write-Host ($cloneErr | Out-String) }
+      throw "install.ps1: could not fetch release $latest from $Repo"
+    }
+    $releaseInstaller = Join-Path $src "install.ps1"
+    if (-not (Test-Path -LiteralPath $releaseInstaller -PathType Leaf)) {
+      throw "install.ps1: release $latest does not contain install.ps1"
+    }
+    $exe = (Get-Process -Id $PID).Path
+    $policy = (Get-ExecutionPolicy).ToString()
+    foreach ($p in $providers) {
+      $prevEap = $ErrorActionPreference
+      $ErrorActionPreference = "Continue"
+      try {
+        $childOut = & $exe -NoProfile -ExecutionPolicy $policy -File $releaseInstaller -Repo $Repo -Ref $latest -Provider $p 2>&1
+        $childCode = $LASTEXITCODE
+      } finally {
+        $ErrorActionPreference = $prevEap
+      }
+      if ($childCode -ne 0) {
+        if ($childOut) { Write-Host ($childOut | Out-String) }
+        throw "install.ps1: update failed for provider $p (exit $childCode)"
+      }
+    }
+  } finally {
+    if (Test-Path -LiteralPath $updateTmp) { Remove-Item -LiteralPath $updateTmp -Recurse -Force -ErrorAction SilentlyContinue }
+  }
+  $newLabel = ((Get-Content -LiteralPath (Join-Path $Dest "VERSION") -TotalCount 1) | ForEach-Object { "$_".Trim() })
+  Write-Host "updated agent-add: $label -> $newLabel (providers: $($providers -join ' '))"
+  exit 0
+}
+
 if ($Uninstall) {
   # Provider-scoped: remove only this provider's managed links and rendered files.
   $sibling = ""
@@ -380,6 +598,8 @@ if ($Uninstall) {
     }
     $verFile = Join-Path $Dest "VERSION"
     if (Test-Path -LiteralPath $verFile) { Remove-Item -LiteralPath $verFile -Force }
+    $repoFile = Join-Path $Dest "REPO"
+    if (Test-Path -LiteralPath $repoFile) { Remove-Item -LiteralPath $repoFile -Force }
     Write-Host "removed kit files from $Dest (kept cache/ and wikis/ if present)"
   }
   exit 0
@@ -468,6 +688,7 @@ try {
   }
   $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
   [System.IO.File]::WriteAllText((Join-Path $Dest "VERSION"), "$VersionLabel`n", $utf8NoBom)
+  Save-Repo
 
   New-Item -ItemType Directory -Path (Split-Path -Parent $Link) -Force | Out-Null
   if (Test-Exists $Link) {

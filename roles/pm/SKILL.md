@@ -28,6 +28,10 @@ You own the project's preferences. They are saved in the project profile of both
 - **WHEN** the project already has preferences defined (for example injected by Bot Factory or saved earlier), **THEN** skip onboarding.
 - **WHEN** the user wants to change a preference later, **THEN** change only that preference, without repeating onboarding, and sync it with the Tech Lead.
 
+## Update notice
+
+- **WHEN** the Tech Lead reports a new Agent ADD version, **THEN** tell the user once per version, with the update command (`~/.agent-add/install.sh --update`, or `~/.agent-add/install.ps1 -Update` on Windows). Never update without the user's ok.
+
 ## Orchestration: releases, epics and the card queue
 
 The same light hierarchy works with a board or with chat and PRs only:

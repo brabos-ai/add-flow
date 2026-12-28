@@ -66,8 +66,12 @@ and fall back to `main` if no release tag has been published yet.
 ./install.sh --ref v0.1.0
 ./install.sh --ref main --provider codex
 
-# Linux/macOS: from a local checkout (private repo, CI, tests)
+# Linux/macOS: from a local checkout (CI, tests)
 ./install.sh --from . --provider cursor
+
+# Private repo: clone over SSH so --check-update and --update can reach it later.
+# AGENT_ADD_REPO is treated as an explicit --repo.
+./install.sh --repo git@github.com:brabos-ai/agent-add.git
 ```
 
 ```powershell
@@ -75,7 +79,24 @@ and fall back to `main` if no release tag has been published yet.
 .\install.ps1
 .\install.ps1 -Ref v0.1.0 -Provider codex
 .\install.ps1 -From . -Provider opencode
+.\install.ps1 -Repo git@github.com:brabos-ai/agent-add.git
 ```
+
+### Check for updates and update
+
+```bash
+~/.agent-add/install.sh --check-update   # report whether a newer release exists; changes nothing
+~/.agent-add/install.sh --update         # update the kit and every installed provider to the latest release
+```
+
+```powershell
+~/.agent-add/install.ps1 -CheckUpdate
+~/.agent-add/install.ps1 -Update
+```
+
+- The repository used at install time is saved in `~/.agent-add/REPO` and reused by `--check-update` / `-CheckUpdate` and `--update` / `-Update`. An explicit `--repo` / `-Repo`, or `AGENT_ADD_REPO`, takes priority. Credentials embedded in a URL are not saved. Installs without a saved repo use the default repository.
+- Installs of v0.1.0 do not have these flags. Reinstall once to get `--update` / `-Update`.
+- `--update` / `-Update` updates only an install that came from a release. If the install came from `--from` or from a `--ref` that is not a release tag, it warns and asks for an explicit reinstall. If already on the latest release, it says so and changes nothing. If there is no installation, it fails with a clear message. It keeps the third-party pre-check and preserves `cache/` and `wikis/`.
 
 ### Supported providers
 
