@@ -56,12 +56,23 @@ Use [`contracts/intent.md`](../../contracts/intent.md). Keep it short and in pro
 
 When the project uses a board (optional board plugin), the Intent lives in the **card body** itself, with no subpage and no separate intent file, so the card and its Intent cannot drift apart.
 
+- **Problem** — the user pain or current behavior, in product terms.
 - **Goal** — what will be true when this is done that is not true today.
-- **Scope / constraints** — what is in, what is out, limits the Worker must respect.
+- **What we expect** — moment of use, an output example marked as fictitious, done when, and out of scope.
 - **Acceptance criteria** — one `WHEN <action or condition> THEN <observable result>` line each. Each line must be checkable by a command, a test, a diff or a screenshot.
-- **Context / references** — links, files, prior decisions.
+- **Decisions** — numbered, each with its reason.
+- **Open questions** — each with a recommendation, or `None`.
+- **Skills** (optional) — skills the Worker must apply for this card.
 
-Do not hand off an Intent with open questions that change the acceptance criteria. Ask the stakeholder first, with a recommendation.
+On a small card, each section may be one line.
+
+- **WHEN** Open questions is not `None`, **THEN** do not dispatch the card. Ask the stakeholder first, with a recommendation.
+
+## Bugs and triage
+
+- **WHEN** a bug arrives, **THEN** it becomes a Bug card whose Intent states the current behavior, the expected behavior in one line, and how to reproduce it.
+- **WHEN** the symptom is vague, **THEN** triage it before opening the fix card: clarify what happens, where, and since when. If that needs code investigation, ask the Tech Lead for a **read-only diagnosis** (likely cause, affected area, recommended route) and open the fix card from it.
+- **WHEN** a bug is an urgent hotfix, **THEN** it may jump ahead of the queue. It still goes through the PM review and the merge gate (sections 3–5).
 
 ## 2. Card status ownership
 

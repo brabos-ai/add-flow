@@ -37,7 +37,7 @@ roles/pm/SKILL.md            Layer 1 contract
 roles/tech-lead/SKILL.md     Layer 2 contract
 roles/worker/SKILL.md        Layer 3 contract (installed as the agent-add-worker skill, or injected into the prompt)
 subagents/                   3 core subagents dispatched on demand by the Worker (explorer, reviewer, implementer)
-contracts/intent.md          Input template: goal, scope, WHEN/THEN criteria
+contracts/intent.md          Input template: problem, goal, what we expect, WHEN/THEN criteria, decisions, open questions, optional Skills
 contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
 harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
 harnesses/antigravity.md     Harness for Antigravity (agy -p)
