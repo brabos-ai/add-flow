@@ -16,12 +16,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Required MVP files exist
+      - name: Required files exist
         run: |
           missing=0
           for f in README.md roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/worker/SKILL.md \
                    contracts/intent.md contracts/result.schema.json harnesses/claude-code.md \
-                   plugins/README.md bot-factory/README.md .github/workflows/ci.yml .gitignore; do
+                   plugins/README.md bot-factory/README.md .github/workflows/ci.yml .gitignore \
+                   plugins/knowledge-graph/README.md plugins/wiki/README.md \
+                   plugins/wiki/templates/architecture.md plugins/wiki/templates/modules.md \
+                   plugins/wiki/templates/conventions.md plugins/wiki/templates/decisions.md; do
             if [ -f "$f" ]; then echo "ok      $f"; else echo "MISSING $f"; missing=1; fi
           done
           exit $missing
@@ -35,6 +38,43 @@ jobs:
           schema = json.load(open("contracts/result.schema.json"))
           validator_for(schema).check_schema(schema)
           print("contracts/result.schema.json: valid JSON, valid", schema.get("$schema"))
+          PY
+
+      - name: result.schema.json accepts v0.1 and v0.2 results
+        run: |
+          python3 - <<'PY'
+          import json
+          from jsonschema import Draft202012Validator
+          schema = json.load(open("contracts/result.schema.json"))
+          v = Draft202012Validator(schema)
+          assert "wiki_update_needed" not in schema["required"], "wiki_update_needed must stay optional"
+          base = {
+            "v": 1, "status": "done", "summary": "example", "branch": "feat/x-example",
+            "commits": ["abc1234"], "files_changed": ["src/a.ts"],
+            "checks": [{"command": "npm test", "exit_code": 0, "result": "1 passed"}],
+            "criteria": [{"criterion": "WHEN x THEN y", "met": True, "evidence": "npm test"}],
+            "pr": {"number": 1, "url": "https://example.invalid/pull/1"},
+            "ci": "success", "needs_approval": False, "reason": None,
+          }
+          blocked = dict(base, status="blocked", reason="fix-cycle cap reached: 3 cycles, tests still failing")
+          cases = [
+            ("v0.1 payload without wiki_update_needed", base, True),
+            ("v0.2 payload with wiki_update_needed=true", dict(base, wiki_update_needed=True), True),
+            ("v0.2 payload with wiki_update_needed=false", dict(base, wiki_update_needed=False), True),
+            ("blocked payload", blocked, True),
+            ("blocked payload with wiki_update_needed", dict(blocked, wiki_update_needed=False), True),
+            ("negative: unknown status", dict(base, status="merged"), False),
+            ("negative: missing required key", {k: val for k, val in base.items() if k != "criteria"}, False),
+            ("negative: wiki_update_needed not boolean", dict(base, wiki_update_needed="yes"), False),
+            ("negative: unknown extra key", dict(base, wiki_updated=True), False),
+          ]
+          failed = 0
+          for name, payload, expect_valid in cases:
+              errors = list(v.iter_errors(payload))
+              ok = (not errors) == expect_valid
+              failed += not ok
+              print(("ok   " if ok else "FAIL ") + name + (" (valid)" if not errors else " (invalid: " + errors[0].message + ")"))
+          raise SystemExit(1 if failed else 0)
           PY
 
       - name: Commit author and committer emails are noreply

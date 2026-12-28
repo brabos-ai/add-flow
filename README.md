@@ -34,8 +34,10 @@ roles/tech-lead/SKILL.md     Layer 2 contract
 roles/worker/SKILL.md        Layer 3 contract (injected into the worker session)
 contracts/intent.md          Input template: goal, scope, WHEN/THEN criteria
 contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
-harnesses/claude-code.md     The only harness in v0.1 (claude -p)
-plugins/README.md            Extension points: transport, board, code context (v0.2+)
+harnesses/claude-code.md     The only harness so far (claude -p)
+plugins/README.md            Extension points: transport, board, code context
+plugins/knowledge-graph/     Code context plugin: GitNexus index outside the target repo (v0.2)
+plugins/wiki/                Code context plugin: architectural wiki outside the target repo (v0.2)
 bot-factory/README.md        How [CODE] Bot Factory creates project bots on this model
 ```
 
@@ -58,8 +60,8 @@ bot-factory/README.md        How [CODE] Bot Factory creates project bots on this
 
 ## Plugins
 
-Optional, off by default, and always outside the target repository. Three categories are reserved in v0.1 and implemented from v0.2: **transport / communication** (`across-agents`), **board** (Notion / GitHub Issues) and **code context** (`knowledge-graph`, `wiki`). See [`plugins/README.md`](plugins/README.md).
+Optional, off by default, and always outside the target repository. Three categories: **transport / communication** (`across-agents`, hook only), **board** (Notion / GitHub Issues, hook only) and **code context**, implemented in v0.2 as [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
 
 ## Status
 
-v0.1 — internal MVP. One harness (Claude Code).
+v0.2 — internal MVP. One harness (Claude Code). Code context plugins implemented; transport and board plugins not yet.

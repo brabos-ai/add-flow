@@ -1,6 +1,6 @@
 # Plugins
 
-Agent ADD v0.1 works with **no plugins**. This file reserves the extension points so plugins can be added from v0.2 without changing the role contracts.
+Agent ADD works with **no plugins**. This file defines the extension points and lists the plugins. v0.2 implements the **code context** plugins; transport and board stay reserved.
 
 ## Contract
 
@@ -14,9 +14,9 @@ Agent ADD v0.1 works with **no plugins**. This file reserves the extension point
 
 | # | Category | Purpose | Planned implementations | Version |
 |---|---|---|---|---|
-| 1 | **Transport / communication** | How PM, Tech Lead and Worker exchange Intents, results and review verdicts, including across providers | `across-agents` — multi-provider agent-to-agent communication | hook in v0.1, implementation v0.2 |
-| 2 | **Board** | Optional tracking of Intents, status and PR links | Notion, GitHub Issues | hook in v0.1, implementation v0.2+ |
-| 3 | **Code context** | Optional knowledge about the target codebase, kept outside it | `knowledge-graph` (GitNexus-style), `wiki` (OpenWiki-style) | hook in v0.1, implementation v0.2+ |
+| 1 | **Transport / communication** | How PM, Tech Lead and Worker exchange Intents, results and review verdicts, including across providers | `across-agents` — multi-provider agent-to-agent communication | hook only, not implemented yet |
+| 2 | **Board** | Optional tracking of Intents, status and PR links | Notion, GitHub Issues | hook only, not implemented yet |
+| 3 | **Code context** | Optional knowledge about the target codebase, kept outside it | [`knowledge-graph`](knowledge-graph/README.md) (GitNexus), [`wiki`](wiki/README.md) (OpenWiki-style) | implemented in v0.2 |
 
 ### 1. Transport / communication
 
@@ -28,9 +28,9 @@ Default in v0.1: none; the Intent is passed as a message. A board adapter (Notio
 
 ### 3. Code context
 
-Default in v0.1: none; roles read the real code directly. Two kinds of context, both kept **outside the target repository**:
+Default: none; roles read the real code directly. Two plugins, both implemented in v0.2 and both kept **outside the target repository**:
 
-- **`knowledge-graph`** (GitNexus-style): indexes the target codebase (symbols, dependencies, call graph) and answers structural questions for the PM, Tech Lead and Worker. It runs and stores its index outside the target repo.
-- **`wiki`** (OpenWiki-style): an architectural wiki that records architecture patterns and decisions for the target project, stored in external storage.
+- **[`knowledge-graph`](knowledge-graph/README.md)** (engine: GitNexus): indexes the target codebase (symbols, dependencies, call graph) into `~/.agent-add/cache/<repo>/` and answers dependency and impact questions for the Tech Lead and the Worker. Falls back cleanly when GitNexus is not installed.
+- **[`wiki`](wiki/README.md)** (OpenWiki-style): architectural memory in `~/.agent-add/wikis/<repo>/` with four fixed files (`architecture.md`, `modules.md`, `conventions.md`, `decisions.md`). Generated at onboarding and updated after merge only when a PR changed architecture, modules or conventions. The optional result field `wiki_update_needed` signals that update.
 
 Context from these plugins is a hint. Acceptance is still judged against the real code and diff.
