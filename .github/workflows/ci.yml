@@ -593,10 +593,14 @@ jobs:
           fi
           echo "Checking commits in: $range"
           git log "$range" --format="%H %an <%ae> | committer %cn <%ce>"
-          bad=$(git log "$range" --format="%ae%n%ce" | grep -v '@users\.noreply\.github\.com$' || true)
+          # Authors must use @users.noreply.github.com. Committers may also be
+          # GitHub's merge committer, exactly noreply@github.com.
+          bad_author=$(git log "$range" --format="%ae" | grep -v '@users\.noreply\.github\.com$' || true)
+          bad_committer=$(git log "$range" --format="%ce" | grep -v '@users\.noreply\.github\.com$' | grep -vxF 'noreply@github.com' || true)
+          bad=$(printf '%s\n%s' "$bad_author" "$bad_committer" | grep -v '^$' || true)
           if [ -n "$bad" ]; then
             echo "Non-noreply email(s) found:"
             echo "$bad"
             exit 1
           fi
-          echo "All author and committer emails use @users.noreply.github.com"
+          echo "All author emails use @users.noreply.github.com; committer emails are noreply"
