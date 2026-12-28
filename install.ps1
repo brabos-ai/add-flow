@@ -28,7 +28,7 @@ Usage: install.ps1 [-From <dir>] [-Repo <url>] [-Ref <ref>] [-Provider <name>] [
   -Repo <url>        Repository to clone (default: https://github.com/brabos-ai/agent-add.git, env AGENT_ADD_REPO)
   -Ref <ref>         Tag, branch or commit SHA to install (default: latest vX.Y.Z release tag or main, env AGENT_ADD_REF)
   -Provider <name>   Provider: claude, codex, antigravity, cursor, opencode, zcode (default: claude)
-  -Uninstall         Remove the provider links and the installed kit files; keeps ~/.agent-add/cache and ~/.agent-add/wikis
+  -Uninstall         Remove this provider's links (and the kit files if no other provider remains); keeps cache/ and wikis/
   -Help              Show this help
 "@
 }
@@ -187,9 +187,10 @@ function Escape-TomlMultiline([string]$Value) {
   return $s
 }
 
-function Render-Agent([string]$Name) {
+function Render-Agent([string]$Name, [string]$ForProvider = "") {
+  if (-not $ForProvider) { $ForProvider = $Provider }
   $srcPath = Join-Path (Join-Path $Dest "subagents") "$Name.md"
-  $outPath = Get-AgentTarget $Name
+  $outPath = Get-ProviderAgentTarget $ForProvider $Name
   $raw = (Get-Content -LiteralPath $srcPath -Raw -Encoding UTF8) -replace "`r`n", "`n"
 
   $agentName = ""
@@ -217,7 +218,7 @@ function Render-Agent([string]$Name) {
   $escDesc = Escape-DoubleQuoted $desc
 
   $rendered = ""
-  switch ($Provider) {
+  switch ($ForProvider) {
     "codex" {
       $escName = Escape-DoubleQuoted $agentName
       $escBody = Escape-TomlMultiline $body
@@ -314,9 +315,64 @@ function Get-GitShortSha([string]$Dir) {
   }
 }
 
+
+$AllProviders = @("claude", "codex", "antigravity", "cursor", "opencode", "zcode")
+
+function Get-ProviderAgentsDir([string]$P) {
+  switch ($P) {
+    "claude"      { return Join-Path (Join-Path $HomeDir ".claude") "agents" }
+    "codex"       { return Join-Path (Join-Path $HomeDir ".codex") "agents" }
+    "antigravity" { return Join-Path (Join-Path (Join-Path $HomeDir ".gemini") "config") "agents" }
+    "cursor"      { return Join-Path (Join-Path $HomeDir ".cursor") "agents" }
+    "opencode"    { return Join-Path (Join-Path (Join-Path $HomeDir ".config") "opencode") "agents" }
+    "zcode"       { return Join-Path (Join-Path $HomeDir ".zcode") "agents" }
+  }
+}
+
+function Get-ProviderAgentExt([string]$P) { if ($P -eq "codex") { return "toml" } return "md" }
+
+function Get-ProviderAgentTarget([string]$P, [string]$Name) {
+  if ($P -eq "claude") { return Join-Path (Join-Path $Dest "subagents") "$Name.md" }
+  return Join-Path (Join-Path (Join-Path (Join-Path $Dest "subagents") ".rendered") $P) ("agent-add-$Name." + (Get-ProviderAgentExt $P))
+}
+
+# True if provider $P still has at least one subagent (symlink or marked copy) created by agent-add.
+function Test-ProviderInstalled([string]$P) {
+  $dir = Get-ProviderAgentsDir $P
+  $ext = Get-ProviderAgentExt $P
+  foreach ($name in $Subagents) {
+    $link = Join-Path $dir "agent-add-$name.$ext"
+    if (-not (Test-Exists $link)) { continue }
+    if (Test-ReparsePoint $link) {
+      $want = ([System.IO.Path]::GetFullPath((Get-ProviderAgentTarget $P $name))).TrimEnd('\').TrimEnd('/')
+      if ((Get-LinkTarget $link) -ieq $want) { return $true }
+    } elseif (Test-Path -LiteralPath ($link + $FileMarkerSuffix)) {
+      return $true
+    }
+  }
+  return $false
+}
+
 if ($Uninstall) {
-  Remove-ManagedLink
+  # Provider-scoped: remove only this provider's managed links and rendered files.
+  $sibling = ""
+  if ($Provider -eq "codex") { $sibling = "zcode" } elseif ($Provider -eq "zcode") { $sibling = "codex" }
+  if ($sibling -and (Test-ProviderInstalled $sibling)) {
+    Write-Host "kept ${Link}: still used by $sibling"
+  } else {
+    Remove-ManagedLink
+  }
   foreach ($name in $Subagents) { Remove-ManagedAgent $name }
+  $renderedDir = Join-Path (Join-Path (Join-Path $Dest "subagents") ".rendered") $Provider
+  if ($Provider -ne "claude" -and (Test-Path -LiteralPath $renderedDir)) {
+    Remove-Item -LiteralPath $renderedDir -Recurse -Force
+    Write-Host "removed $renderedDir"
+  }
+  $remaining = @($AllProviders | Where-Object { $_ -ne $Provider -and (Test-ProviderInstalled $_) })
+  if ($remaining.Count -gt 0) {
+    Write-Host "kept kit files in ${Dest}: still used by $($remaining -join ', ')"
+    exit 0
+  }
   if (Test-Path -LiteralPath $Dest) {
     foreach ($item in $KitItems) {
       $p = Join-Path $Dest $item
@@ -396,8 +452,18 @@ try {
     $s = Join-Path $Src $item
     if (Test-Path -LiteralPath $s) {
       $d = Join-Path $Dest $item
-      if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
-      Copy-Item -LiteralPath $s -Destination $d -Recurse -Force
+      if ($item -eq "subagents" -and (Test-Path -LiteralPath $d -PathType Container)) {
+        # Keep subagents/.rendered/<other-provider>/ so other installed providers keep working.
+        Get-ChildItem -LiteralPath $d -Force | Where-Object { $_.Name -ne ".rendered" } | ForEach-Object {
+          Remove-Item -LiteralPath $_.FullName -Recurse -Force
+        }
+        Get-ChildItem -LiteralPath $s -Force | ForEach-Object {
+          Copy-Item -LiteralPath $_.FullName -Destination $d -Recurse -Force
+        }
+      } else {
+        if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
+        Copy-Item -LiteralPath $s -Destination $d -Recurse -Force
+      }
     }
   }
   $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -440,6 +506,16 @@ try {
 
   New-Item -ItemType Directory -Path $AgentsDir -Force | Out-Null
   foreach ($name in $Subagents) { Install-Agent $name }
+
+  # Refresh other providers' rendered files from the updated canonical subagents.
+  $renderedRoot = Join-Path (Join-Path $Dest "subagents") ".rendered"
+  if (Test-Path -LiteralPath $renderedRoot -PathType Container) {
+    foreach ($p in $AllProviders) {
+      if ($p -ne $Provider -and $p -ne "claude" -and (Test-Path -LiteralPath (Join-Path $renderedRoot $p) -PathType Container)) {
+        foreach ($name in $Subagents) { Render-Agent $name $p }
+      }
+    }
+  }
 
   Write-Host "installed agent-add ($VersionLabel) in $Dest for provider $Provider"
 } finally {

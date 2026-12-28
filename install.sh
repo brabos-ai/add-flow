@@ -25,7 +25,7 @@ Usage: install.sh [--from <dir>] [--repo <url>] [--ref <ref>] [--provider <name>
   --repo <url>        Repository to clone (default: https://github.com/brabos-ai/agent-add.git, env AGENT_ADD_REPO)
   --ref <ref>         Tag, branch or commit SHA to install (default: latest vX.Y.Z release tag or main, env AGENT_ADD_REF)
   --provider <name>   Provider: claude, codex, antigravity, cursor, opencode, zcode (default: claude)
-  --uninstall         Remove the provider links and the installed kit files; keeps ~/.agent-add/cache and ~/.agent-add/wikis
+  --uninstall         Remove this provider's links (and the kit files if no other provider remains); keeps cache/ and wikis/
   -h, --help          Show this help
 EOF
 }
@@ -146,11 +146,12 @@ check_agent() {
 # Translate canonical subagents/<name>.md into the native format for non-claude providers.
 render_agent() {
   local name="$1"
+  local provider="${2:-$PROVIDER}"
   local src="$DEST/subagents/$name.md"
   local out
-  out="$(agent_target "$name")"
+  out="$(provider_agent_target "$provider" "$name")"
   mkdir -p "$(dirname "$out")"
-  awk -v provider="$PROVIDER" '
+  awk -v provider="$provider" '
     function unquote(s) {
       if (length(s) >= 2 && substr(s, 1, 1) == "\"" && substr(s, length(s), 1) == "\"") {
         s = substr(s, 2, length(s) - 2)
@@ -242,12 +243,77 @@ resolve_latest_tag() {
   fi
 }
 
+
+ALL_PROVIDERS=(claude codex antigravity cursor opencode zcode)
+
+provider_agents_dir() {
+  case "$1" in
+    claude) printf '%s' "$HOME/.claude/agents" ;;
+    codex) printf '%s' "$HOME/.codex/agents" ;;
+    antigravity) printf '%s' "$HOME/.gemini/config/agents" ;;
+    cursor) printf '%s' "$HOME/.cursor/agents" ;;
+    opencode) printf '%s' "$HOME/.config/opencode/agents" ;;
+    zcode) printf '%s' "$HOME/.zcode/agents" ;;
+  esac
+}
+
+provider_agent_ext() { if [ "$1" = "codex" ]; then printf 'toml'; else printf 'md'; fi; }
+
+provider_agent_target() {
+  if [ "$1" = "claude" ]; then
+    printf '%s' "$DEST/subagents/$2.md"
+  else
+    printf '%s' "$DEST/subagents/.rendered/$1/agent-add-$2.$(provider_agent_ext "$1")"
+  fi
+}
+
+# True if provider $1 still has at least one subagent link created by agent-add.
+provider_installed() {
+  local dir ext name link
+  dir="$(provider_agents_dir "$1")"
+  ext="$(provider_agent_ext "$1")"
+  for name in "${SUBAGENTS[@]}"; do
+    link="$dir/agent-add-$name.$ext"
+    if [ -L "$link" ] && [ "$(readlink "$link")" = "$(provider_agent_target "$1" "$name")" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# codex and zcode share ~/.agents/skills/agent-add-worker.
+shared_skill_sibling() {
+  case "$1" in
+    codex) printf 'zcode' ;;
+    zcode) printf 'codex' ;;
+    *) printf '' ;;
+  esac
+}
+
 if [ "$UNINSTALL" -eq 1 ]; then
-  remove_link
+  # Provider-scoped: remove only this provider's managed links and rendered files.
+  sibling="$(shared_skill_sibling "$PROVIDER")"
+  if [ -n "$sibling" ] && provider_installed "$sibling"; then
+    echo "kept $LINK: still used by $sibling"
+  else
+    remove_link
+  fi
   for name in "${SUBAGENTS[@]}"; do
     remove_agent "$name"
   done
-  if [ -d "$DEST" ]; then
+  if [ "$PROVIDER" != "claude" ] && [ -d "$DEST/subagents/.rendered/$PROVIDER" ]; then
+    rm -rf "$DEST/subagents/.rendered/$PROVIDER"
+    echo "removed $DEST/subagents/.rendered/$PROVIDER"
+  fi
+  remaining=""
+  for p in "${ALL_PROVIDERS[@]}"; do
+    if [ "$p" != "$PROVIDER" ] && provider_installed "$p"; then
+      remaining="$remaining $p"
+    fi
+  done
+  if [ -n "$remaining" ]; then
+    echo "kept kit files in $DEST: still used by$remaining"
+  elif [ -d "$DEST" ]; then
     for item in "${KIT_ITEMS[@]}"; do
       rm -rf "$DEST/$item"
     done
@@ -311,8 +377,20 @@ done
 mkdir -p "$DEST"
 for item in "${KIT_ITEMS[@]}"; do
   if [ -e "$SRC/$item" ]; then
-    rm -rf "$DEST/$item"
-    cp -R "$SRC/$item" "$DEST/$item"
+    if [ "$item" = "subagents" ] && [ -d "$DEST/subagents" ]; then
+      # Keep subagents/.rendered/<other-provider>/ so other installed providers keep working.
+      for entry in "$DEST/subagents"/* "$DEST/subagents"/.[!.]*; do
+        if [ -e "$entry" ] || [ -L "$entry" ]; then
+          if [ "$(basename "$entry")" != ".rendered" ]; then rm -rf "$entry"; fi
+        fi
+      done
+      for entry in "$SRC/subagents"/* "$SRC/subagents"/.[!.]*; do
+        if [ -e "$entry" ] || [ -L "$entry" ]; then cp -R "$entry" "$DEST/subagents/"; fi
+      done
+    else
+      rm -rf "$DEST/$item"
+      cp -R "$SRC/$item" "$DEST/$item"
+    fi
   fi
 done
 printf '%s\n' "$VERSION_LABEL" > "$DEST/VERSION"
@@ -331,5 +409,16 @@ for name in "${SUBAGENTS[@]}"; do
   ln -sfn "$target" "$link"
   echo "linked $link -> $target"
 done
+
+# Refresh other providers' rendered files from the updated canonical subagents.
+if [ -d "$DEST/subagents/.rendered" ]; then
+  for p in "${ALL_PROVIDERS[@]}"; do
+    if [ "$p" != "$PROVIDER" ] && [ "$p" != "claude" ] && [ -d "$DEST/subagents/.rendered/$p" ]; then
+      for name in "${SUBAGENTS[@]}"; do
+        render_agent "$name" "$p"
+      done
+    fi
+  done
+fi
 
 echo "installed agent-add ($VERSION_LABEL) in $DEST for provider $PROVIDER"

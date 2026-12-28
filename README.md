@@ -90,7 +90,7 @@ and fall back to `main` if no release tag has been published yet.
 - **Version tracking:** each install writes `~/.agent-add/VERSION` (e.g. `v0.1.0 (abc1234)`, `main (abc1234)`, or `local (abc1234)` for `--from`).
 - **Idempotent updates:** re-running updates the kit files and rendered subagents in place while keeping `~/.agent-add/cache/` and `~/.agent-add/wikis/`.
 - **Atomic third-party protection:** before writing anything, the installer checks the skill path and all 3 subagent paths. If any target already exists and was not created by `agent-add`, it refuses to overwrite it, leaves it untouched, and aborts with `"move it away and re-run"`.
-- **Uninstall:** `--uninstall` / `-Uninstall` (with `--provider <name>` when not `claude`) removes the managed skill link, the 3 managed subagents, the kit files and `~/.agent-add/VERSION`, while preserving third-party files, `cache/` and `wikis/`.
+- **Uninstall:** `--uninstall` / `-Uninstall` (with `--provider <name>` when not `claude`) removes that provider's managed skill link and 3 managed subagents. The skill shared by `codex` and `zcode` is kept while the other one is still installed, and the kit files and `~/.agent-add/VERSION` are removed only when no provider remains installed. Third-party files, `cache/` and `wikis/` are preserved. Installing a second provider keeps the first one's subagents working.
 
 ## Quickstart
 

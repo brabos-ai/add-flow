@@ -436,6 +436,151 @@ jobs:
             Remove-Item -LiteralPath $tmpBase -Recurse -Force -ErrorAction SilentlyContinue
           }
 
+
+      - name: install.sh provider coexistence in the same HOME
+        run: |
+          set -euo pipefail
+          B="$(mktemp -d "/tmp/coex sh.XXXXXX")"
+          trap 'rm -rf "$B"' EXIT
+          fail() { echo "FAIL: $*"; exit 1; }
+          valid() { [ -e "$1" ] || fail "missing or dangling: $1"; }
+
+          # codex + zcode share ~/.agents/skills/agent-add-worker
+          H="$B/home cz"; mkdir -p "$H/.agent-add/cache" "$H/.agent-add/wikis"
+          echo c > "$H/.agent-add/cache/c"; echo w > "$H/.agent-add/wikis/w"
+          HOME="$H" ./install.sh --from . --provider codex >/dev/null
+          HOME="$H" ./install.sh --from . --provider zcode >/dev/null
+          for n in explorer reviewer implementer; do
+            valid "$H/.codex/agents/agent-add-$n.toml"
+            valid "$H/.zcode/agents/agent-add-$n.md"
+          done
+          valid "$H/.agents/skills/agent-add-worker/SKILL.md"
+          python3 -c 'import sys,tomllib; [tomllib.load(open(sys.argv[1]+"/agent-add-"+n+".toml","rb")) for n in ("explorer","reviewer","implementer")]' "$H/.codex/agents"
+          echo "ok   install.sh: codex+zcode installed, codex .toml still valid after zcode install"
+          HOME="$H" ./install.sh --provider zcode --uninstall
+          valid "$H/.agents/skills/agent-add-worker/SKILL.md"
+          for n in explorer reviewer implementer; do valid "$H/.codex/agents/agent-add-$n.toml"; done
+          [ ! -e "$H/.zcode/agents/agent-add-explorer.md" ] || fail "zcode agent left"
+          [ -f "$H/.agent-add/VERSION" ] || fail "VERSION removed while codex installed"
+          [ ! -e "$H/.agent-add/subagents/.rendered/zcode" ] || fail "rendered zcode left"
+          echo "ok   install.sh: uninstall zcode kept shared skill, codex agents, VERSION"
+          HOME="$H" ./install.sh --provider codex --uninstall
+          [ ! -e "$H/.agents/skills/agent-add-worker" ] || fail "shared skill left"
+          [ ! -e "$H/.codex/agents/agent-add-explorer.toml" ] || fail "codex agent left"
+          [ ! -e "$H/.agent-add/VERSION" ] || fail "VERSION left"
+          [ ! -e "$H/.agent-add/roles" ] || fail "roles left"
+          [ "$(cat "$H/.agent-add/cache/c")" = c ] && [ "$(cat "$H/.agent-add/wikis/w")" = w ] || fail "cache/wikis lost"
+          echo "ok   install.sh: uninstall codex cleaned kit, kept cache/wikis"
+
+          # claude + cursor
+          H="$B/home cc"; mkdir -p "$H/.agent-add/cache" "$H/.agent-add/wikis"
+          echo c > "$H/.agent-add/cache/c"; echo w > "$H/.agent-add/wikis/w"
+          HOME="$H" ./install.sh --from . --provider claude >/dev/null
+          HOME="$H" ./install.sh --from . --provider cursor >/dev/null
+          for n in explorer reviewer implementer; do valid "$H/.claude/agents/agent-add-$n.md"; valid "$H/.cursor/agents/agent-add-$n.md"; done
+          echo "ok   install.sh: claude+cursor installed, claude agents valid after cursor install"
+          HOME="$H" ./install.sh --provider claude --uninstall
+          valid "$H/.cursor/skills/agent-add-worker/SKILL.md"
+          for n in explorer reviewer implementer; do valid "$H/.cursor/agents/agent-add-$n.md"; done
+          [ ! -e "$H/.claude/agents/agent-add-explorer.md" ] || fail "claude agent left"
+          [ ! -e "$H/.claude/skills/agent-add-worker" ] || fail "claude skill left"
+          [ -f "$H/.agent-add/VERSION" ] || fail "VERSION removed while cursor installed"
+          echo "ok   install.sh: uninstall claude kept cursor skill, agents, VERSION"
+          HOME="$H" ./install.sh --provider cursor --uninstall
+          [ ! -e "$H/.cursor/skills/agent-add-worker" ] || fail "cursor skill left"
+          [ ! -e "$H/.agent-add/VERSION" ] || fail "VERSION left"
+          [ "$(cat "$H/.agent-add/cache/c")" = c ] && [ "$(cat "$H/.agent-add/wikis/w")" = w ] || fail "cache/wikis lost"
+          echo "ok   install.sh: uninstall cursor cleaned kit, kept cache/wikis"
+
+      - name: install.ps1 provider coexistence in the same HOME (pwsh)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tmpBase = Join-Path ([System.IO.Path]::GetTempPath()) ("coex ps1 " + [System.Guid]::NewGuid().ToString("N"))
+          $prevProfile = $env:USERPROFILE
+          function Assert-Valid([string]$Path) {
+            if (-not (Test-Path -LiteralPath $Path)) { throw "missing or dangling: $Path" }
+          }
+          function Assert-CodexToml([string]$Dir) {
+            $py = @(
+              "import os, sys, tomllib",
+              "for n in ('explorer', 'reviewer', 'implementer'):",
+              "    tomllib.load(open(os.path.join(sys.argv[1], f'agent-add-{n}.toml'), 'rb'))"
+            )
+            ($py -join "`n") | & python3 - $Dir
+            if ($LASTEXITCODE -ne 0) { throw "codex tomllib check failed" }
+          }
+          try {
+            $names = @("explorer", "reviewer", "implementer")
+
+            # codex + zcode share ~/.agents/skills/agent-add-worker
+            $h = Join-Path $tmpBase "home cz"
+            $env:USERPROFILE = $h
+            New-Item -ItemType Directory -Path (Join-Path $h ".agent-add/cache") -Force | Out-Null
+            New-Item -ItemType Directory -Path (Join-Path $h ".agent-add/wikis") -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $h ".agent-add/cache/c") -Value "c"
+            Set-Content -LiteralPath (Join-Path $h ".agent-add/wikis/w") -Value "w"
+            ./install.ps1 -From . -Provider codex | Out-Host
+            ./install.ps1 -From . -Provider zcode | Out-Host
+            foreach ($n in $names) {
+              Assert-Valid (Join-Path $h ".codex/agents/agent-add-$n.toml")
+              Assert-Valid (Join-Path $h ".zcode/agents/agent-add-$n.md")
+            }
+            Assert-Valid (Join-Path $h ".agents/skills/agent-add-worker/SKILL.md")
+            Assert-CodexToml (Join-Path $h ".codex/agents")
+            Write-Host "ok   install.ps1: codex+zcode installed, codex .toml still valid after zcode install"
+
+            ./install.ps1 -Provider zcode -Uninstall | Out-Host
+            Assert-Valid (Join-Path $h ".agents/skills/agent-add-worker/SKILL.md")
+            foreach ($n in $names) { Assert-Valid (Join-Path $h ".codex/agents/agent-add-$n.toml") }
+            if (Test-Path (Join-Path $h ".zcode/agents/agent-add-explorer.md")) { throw "zcode agent left" }
+            if (-not (Test-Path (Join-Path $h ".agent-add/VERSION"))) { throw "VERSION removed while codex installed" }
+            if (Test-Path (Join-Path $h ".agent-add/subagents/.rendered/zcode")) { throw "rendered zcode left" }
+            Write-Host "ok   install.ps1: uninstall zcode kept shared skill, codex agents, VERSION"
+
+            ./install.ps1 -Provider codex -Uninstall | Out-Host
+            if (Test-Path (Join-Path $h ".agents/skills/agent-add-worker")) { throw "shared skill left" }
+            if (Test-Path (Join-Path $h ".codex/agents/agent-add-explorer.toml")) { throw "codex agent left" }
+            if (Test-Path (Join-Path $h ".agent-add/VERSION")) { throw "VERSION left" }
+            if (Test-Path (Join-Path $h ".agent-add/roles")) { throw "roles left" }
+            if ((Get-Content -Raw (Join-Path $h ".agent-add/cache/c")).Trim() -ne "c") { throw "cache lost" }
+            if ((Get-Content -Raw (Join-Path $h ".agent-add/wikis/w")).Trim() -ne "w") { throw "wiki lost" }
+            Write-Host "ok   install.ps1: uninstall codex cleaned kit, kept cache/wikis"
+
+            # claude + cursor
+            $h = Join-Path $tmpBase "home cc"
+            $env:USERPROFILE = $h
+            New-Item -ItemType Directory -Path (Join-Path $h ".agent-add/cache") -Force | Out-Null
+            New-Item -ItemType Directory -Path (Join-Path $h ".agent-add/wikis") -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $h ".agent-add/cache/c") -Value "c"
+            Set-Content -LiteralPath (Join-Path $h ".agent-add/wikis/w") -Value "w"
+            ./install.ps1 -From . -Provider claude | Out-Host
+            ./install.ps1 -From . -Provider cursor | Out-Host
+            foreach ($n in $names) {
+              Assert-Valid (Join-Path $h ".claude/agents/agent-add-$n.md")
+              Assert-Valid (Join-Path $h ".cursor/agents/agent-add-$n.md")
+            }
+            Write-Host "ok   install.ps1: claude+cursor installed, claude agents valid after cursor install"
+
+            ./install.ps1 -Provider claude -Uninstall | Out-Host
+            Assert-Valid (Join-Path $h ".cursor/skills/agent-add-worker/SKILL.md")
+            foreach ($n in $names) { Assert-Valid (Join-Path $h ".cursor/agents/agent-add-$n.md") }
+            if (Test-Path (Join-Path $h ".claude/agents/agent-add-explorer.md")) { throw "claude agent left" }
+            if (Test-Path (Join-Path $h ".claude/skills/agent-add-worker")) { throw "claude skill left" }
+            if (-not (Test-Path (Join-Path $h ".agent-add/VERSION"))) { throw "VERSION removed while cursor installed" }
+            Write-Host "ok   install.ps1: uninstall claude kept cursor skill, agents, VERSION"
+
+            ./install.ps1 -Provider cursor -Uninstall | Out-Host
+            if (Test-Path (Join-Path $h ".cursor/skills/agent-add-worker")) { throw "cursor skill left" }
+            if (Test-Path (Join-Path $h ".agent-add/VERSION")) { throw "VERSION left" }
+            if ((Get-Content -Raw (Join-Path $h ".agent-add/cache/c")).Trim() -ne "c") { throw "cache lost" }
+            if ((Get-Content -Raw (Join-Path $h ".agent-add/wikis/w")).Trim() -ne "w") { throw "wiki lost" }
+            Write-Host "ok   install.ps1: uninstall cursor cleaned kit, kept cache/wikis"
+          } finally {
+            $env:USERPROFILE = $prevProfile
+            Remove-Item -LiteralPath $tmpBase -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
       - name: Commit author and committer emails are noreply
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
