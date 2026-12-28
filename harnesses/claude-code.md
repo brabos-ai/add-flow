@@ -24,7 +24,32 @@ git config user.email   # must end with @users.noreply.github.com
 
 ## 2. Start the Worker
 
-Put the Worker contract, the Intent and the result schema in the prompt. Pass the schema as **JSON text**, not as a path (`--json-schema` with a path fails with `--json-schema is not valid JSON`).
+Pass the schema as **JSON text**, not as a path (`--json-schema` with a path fails with `--json-schema is not valid JSON`).
+
+### With the installed skill (default)
+
+After [`install.sh`](../install.sh) / [`install.ps1`](../install.ps1), Claude Code loads the Worker contract as the user-level skill `agent-add-worker` from `~/.claude/skills/agent-add-worker/SKILL.md`. The prompt only tells the Worker to use that skill, followed by the Intent and the result schema. `<agent-add>` below is `~/.agent-add`.
+
+```bash
+PROMPT="Use the agent-add-worker skill: follow it as your Worker contract for this task.
+
+---
+$(cat intent.md)
+
+---
+Return your final result as structured output matching this JSON Schema:
+$(cat <agent-add>/contracts/result.schema.json)"
+
+CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" \
+  --output-format json \
+  --json-schema "$(cat <agent-add>/contracts/result.schema.json)" \
+  --permission-mode acceptEdits \
+  --allowedTools "Bash(git:*)" "Bash(gh:*)" "Bash(npm:*)" > result.json
+```
+
+### Fallback: inject the contract into the prompt
+
+For providers or machines without user-level skills, or when the skill is not installed, put the Worker contract itself in the prompt:
 
 ```bash
 PROMPT="$(cat <agent-add>/roles/worker/SKILL.md)
@@ -55,7 +80,7 @@ Write the prompt to a file **outside** the target repository and the worktree (f
 
 ```bash
 PROMPT_FILE="/tmp/add-<id>-prompt.md"
-{ cat <agent-add>/roles/worker/SKILL.md; printf '\n---\n'; cat intent.md; printf '\n---\nReturn your final result as structured output matching this JSON Schema:\n'; cat <agent-add>/contracts/result.schema.json; } > "$PROMPT_FILE"
+{ printf 'Use the agent-add-worker skill: follow it as your Worker contract for this task.\n'; printf '\n---\n'; cat intent.md; printf '\n---\nReturn your final result as structured output matching this JSON Schema:\n'; cat <agent-add>/contracts/result.schema.json; } > "$PROMPT_FILE"
 
 cd ../<target-repo>-wt/<id>-<slug>
 tmux new-session -d -s "add-<id>-<slug>" \
@@ -64,6 +89,7 @@ tmux ls                      # find the task session
 tmux capture-pane -p -t "add-<id>-<slug>"   # inspect without attaching
 ```
 
+- The example uses the installed skill. Without it, replace the `printf 'Use the agent-add-worker skill...'` part with `cat <agent-add>/roles/worker/SKILL.md`.
 - The single quotes keep `$(cat /tmp/add-<id>-prompt.md)` for the shell inside the tmux session, which expands it there.
 - The envelope goes to `/tmp/add-<id>-result.json`, outside the worktree, so no prompt or result file is left in the target repository (zero-footprint).
 - When the session ends, read `/tmp/add-<id>-result.json` as below, then delete the prompt and result files from `/tmp`.

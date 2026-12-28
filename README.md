@@ -1,8 +1,8 @@
 # Agent ADD
 
 A lean protocol/kit for **24/7 autonomous agent teams** that ship code through pull requests.
-It is a set of role contracts, two small data contracts, and one harness guide. There is no CLI,
-no runtime and nothing to install.
+It is a set of role contracts, two small data contracts, one harness guide, and optional user-level
+installers. There is no CLI and no runtime, and nothing is ever installed into a target repository.
 
 ## The 3 layers
 
@@ -31,7 +31,7 @@ Agent ADD lives in **this** repository and in the bots' own instructions. On a t
 ```
 roles/pm/SKILL.md            Layer 1 contract
 roles/tech-lead/SKILL.md     Layer 2 contract
-roles/worker/SKILL.md        Layer 3 contract (injected into the worker session)
+roles/worker/SKILL.md        Layer 3 contract (installed as the agent-add-worker skill, or injected into the prompt)
 contracts/intent.md          Input template: goal, scope, WHEN/THEN criteria
 contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
 harnesses/claude-code.md     The only harness so far (claude -p)
@@ -39,18 +39,44 @@ plugins/README.md            Extension points: transport, board, code context
 plugins/knowledge-graph/     Code context plugin: GitNexus index outside the target repo (v0.2)
 plugins/wiki/                Code context plugin: architectural wiki outside the target repo (v0.2)
 bot-factory/README.md        How [CODE] Bot Factory creates project bots on this model
+install.sh                   User-level installer for Linux/macOS
+install.ps1                  User-level installer for Windows (PowerShell)
 ```
+
+## Install (user-level, optional)
+
+The installers put the kit in `~/.agent-add/` and expose the Worker contract as the user-level skill
+`agent-add-worker` in the provider (`claude` for now). Nothing is written to any target repository.
+
+```bash
+# Linux/macOS, from a local checkout (private repo, CI, tests)
+./install.sh --from .
+
+# Linux/macOS, from the repository (needs read access; the repo is private during the MVP)
+./install.sh                       # or: ./install.sh --repo <url> --ref <branch-or-tag>
+```
+
+```powershell
+# Windows (PowerShell): junction, no Admin or Developer Mode needed; falls back to a copy
+.\install.ps1 -From .
+.\install.ps1
+```
+
+- `--provider claude` / `-Provider claude` is the default; other providers can be added later.
+- Re-running updates the kit files in place and keeps `~/.agent-add/cache/` and `~/.agent-add/wikis/`.
+- `--uninstall` / `-Uninstall` removes the provider link and the installed kit files, and keeps `cache/` and `wikis/`.
+- Claude Code finds the skill at `~/.claude/skills/agent-add-worker/SKILL.md` (a symlink, or a junction on Windows).
 
 ## Quickstart
 
 1. **PM** writes an Intent from [`contracts/intent.md`](contracts/intent.md) and sends it to the Tech Lead.
-2. **Tech Lead** creates a worktree outside the target checkout and starts the Worker with the Worker contract, the Intent and the result schema (exact commands in [`harnesses/claude-code.md`](harnesses/claude-code.md)):
+2. **Tech Lead** creates a worktree outside the target checkout and starts the Worker with the Worker contract, the Intent and the result schema (exact commands in [`harnesses/claude-code.md`](harnesses/claude-code.md)). With the skill installed, the prompt only names it; otherwise the contract file is injected into the prompt:
 
    ```bash
    git -C <target-repo> fetch origin
    git -C <target-repo> worktree add -b feat/<id>-<slug> ../<target-repo>-wt/<id>-<slug> origin/main
    cd ../<target-repo>-wt/<id>-<slug>
-   CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "<worker contract + intent + result schema>" \
+   CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "Use the agent-add-worker skill. <intent + result schema>" \
      --output-format json --json-schema "$(cat <agent-add>/contracts/result.schema.json)" > result.json
    ```
 
@@ -64,4 +90,4 @@ Optional, off by default, and always outside the target repository. Three catego
 
 ## Status
 
-v0.2 — internal MVP. One harness (Claude Code). Code context plugins implemented; transport and board plugins not yet.
+v0.3 — internal MVP. One harness (Claude Code). Code context plugins and user-level installers implemented; transport and board plugins not yet.

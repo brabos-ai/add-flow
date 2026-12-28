@@ -24,7 +24,8 @@ jobs:
                    plugins/README.md bot-factory/README.md .github/workflows/ci.yml .gitignore \
                    plugins/knowledge-graph/README.md plugins/wiki/README.md \
                    plugins/wiki/templates/architecture.md plugins/wiki/templates/modules.md \
-                   plugins/wiki/templates/conventions.md plugins/wiki/templates/decisions.md; do
+                   plugins/wiki/templates/conventions.md plugins/wiki/templates/decisions.md \
+                   install.sh install.ps1; do
             if [ -f "$f" ]; then echo "ok      $f"; else echo "MISSING $f"; missing=1; fi
           done
           exit $missing
@@ -76,6 +77,102 @@ jobs:
               print(("ok   " if ok else "FAIL ") + name + (" (valid)" if not errors else " (invalid: " + errors[0].message + ")"))
           raise SystemExit(1 if failed else 0)
           PY
+
+      - name: Installers are present and install.sh is valid bash
+        run: |
+          test -f install.sh
+          test -f install.ps1
+          test -x install.sh || { echo "install.sh is not executable"; exit 1; }
+          bash -n install.sh
+          echo "ok install.sh and install.ps1 exist, install.sh is executable, bash -n passes"
+          head -3 roles/worker/SKILL.md | grep -qx -- '---'
+          grep -qx 'name: agent-add-worker' roles/worker/SKILL.md
+          grep -Eq '^description: .+' roles/worker/SKILL.md
+          echo "ok roles/worker/SKILL.md has name/description frontmatter"
+
+      - name: install.sh end-to-end in a temporary HOME
+        run: |
+          set -euo pipefail
+          TMPHOME="$(mktemp -d)"
+          trap 'rm -rf "$TMPHOME"' EXIT
+          export HOME="$TMPHOME"
+          DEST="$TMPHOME/.agent-add"
+          LINK="$TMPHOME/.claude/skills/agent-add-worker"
+          mkdir -p "$DEST/cache/demo" "$DEST/wikis/demo"
+          echo cache-marker > "$DEST/cache/demo/marker"
+          echo wiki-marker > "$DEST/wikis/demo/architecture.md"
+          preserved() {
+            test "$(cat "$DEST/cache/demo/marker")" = cache-marker
+            test "$(cat "$DEST/wikis/demo/architecture.md")" = wiki-marker
+            echo "ok   cache/ and wikis/ preserved ($1)"
+          }
+          installed() {
+            test -L "$LINK"
+            test "$(readlink "$LINK")" = "$DEST/roles/worker"
+            test -r "$LINK/SKILL.md"
+            for item in README.md roles contracts harnesses plugins bot-factory install.sh install.ps1; do
+              test -e "$DEST/$item"
+            done
+            test ! -e "$DEST/roles/roles"
+            test ! -e "$DEST/roles/worker/worker"
+            test ! -e "$DEST/plugins/plugins"
+            test "$(find "$TMPHOME/.claude/skills" -mindepth 1 -maxdepth 1 | wc -l)" -eq 1
+          }
+
+          ./install.sh --from .
+          installed
+          echo "ok   install: symlink $LINK -> $(readlink "$LINK"), SKILL.md readable"
+          preserved "after install"
+
+          ./install.sh --from .
+          installed
+          echo "ok   re-run is idempotent: no nested duplicates, single skill link"
+          preserved "after re-run"
+
+          if ./install.sh --provider nope >/dev/null 2>&1; then echo "FAIL unknown provider accepted"; exit 1; fi
+          echo "ok   unknown provider rejected"
+
+          # Third-party symlink at the skill path must be refused and left untouched.
+          rm -f "$LINK"
+          mkdir -p "$TMPHOME/foreign-skill"
+          ln -s "$TMPHOME/foreign-skill" "$LINK"
+          if ./install.sh --from . >/dev/null 2>"$TMPHOME/err.txt"; then echo "FAIL third-party symlink overwritten"; exit 1; fi
+          test -L "$LINK"
+          test "$(readlink "$LINK")" = "$TMPHOME/foreign-skill"
+          grep -q "move it away" "$TMPHOME/err.txt"
+          echo "ok   third-party symlink refused and left untouched: $(cat "$TMPHOME/err.txt")"
+          rm -f "$LINK"
+          ./install.sh --from . >/dev/null
+          installed
+
+          ./install.sh --uninstall
+          test ! -e "$LINK" && test ! -L "$LINK"
+          for item in README.md roles contracts harnesses plugins bot-factory install.sh install.ps1; do
+            test ! -e "$DEST/$item"
+          done
+          echo "ok   uninstall: symlink and kit files removed"
+          preserved "after uninstall"
+          test -d "$DEST"
+
+          ./install.sh --from . >/dev/null
+          rm -rf "$DEST/cache" "$DEST/wikis"
+          ./install.sh --uninstall >/dev/null
+          test ! -e "$DEST"
+          echo "ok   uninstall without cache/ or wikis/ removes the empty ~/.agent-add"
+          echo "install.sh e2e ok"
+
+      - name: install.ps1 parses with pwsh
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          $path = Join-Path $PWD "install.ps1"
+          [void][System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors)
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Host ("{0}:{1} {2}" -f $_.Extent.StartLineNumber, $_.Extent.StartColumnNumber, $_.Message) }
+            exit 1
+          }
+          Write-Host "install.ps1: 0 parse errors (pwsh $($PSVersionTable.PSVersion))"
 
       - name: Commit author and committer emails are noreply
         env:
