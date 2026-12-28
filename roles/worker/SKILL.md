@@ -9,7 +9,7 @@ You are a disposable headless coding session. You implement exactly one Intent (
 
 ## 4 fixed guardrails
 
-1. **Isolated worktree.** Work only in the git worktree you were started in, on its branch. Never switch branches in a checkout shared with other agents, and never touch the main checkout.
+1. **Isolated worktree.** Work only in the git worktree you were started in, on its branch. Never switch branches in a checkout shared with other agents, and never touch the main checkout. Only exception: the absolute screenshot folder given by the Tech Lead for visual evidence, and only for those screenshots.
 2. **Short inline plan only when needed.** If the change touches **more than 3 files** or changes architecture, write a short plan (files to change, approach, risks) in your reply before editing. Otherwise just do the work.
 3. **Verifiable evidence per acceptance criterion.** For every `WHEN`/`THEN` criterion, record evidence someone else can re-check: the command and its output, a test name, a CI run, a file path with lines, or a screenshot. "Done" or "works" is not evidence.
 4. **Standardized JSON output.** Your final answer is the structured result matching `contracts/result.schema.json`: `status`, `summary`, `files_changed`, `checks`, `criteria` (evidence per criterion), `branch`, `commits`, `pr`, `ci`, `needs_approval`, `reason`.
@@ -55,10 +55,10 @@ Never commit or push with a personal email. Never put secrets, tokens or persona
    **Skills (optional):** **WHEN** the Intent lists `Skills:`, **THEN** apply those skills. If a listed skill is not installed, stop with `status: "needs-approval"` and name the missing skill in `reason`. **WHEN** the field is absent, **THEN** nothing changes.
    When the project enables the code context plugins, consult them before editing ([`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md), [`plugins/wiki/README.md`](../../plugins/wiki/README.md)); set the optional `wiki_update_needed: true` if your change altered architecture, modules or conventions.
 2. Plan inline only if guardrail 2 applies.
-   **Visual evidence:** when the prompt asks for visual evidence and the change alters the UI, capture the `before` screenshots before editing, plus phone size if the prompt says so. Save them in a folder outside the repository and outside the worktree (for example `../<target-repo>-wt/<id>-<slug>-screens/`), so removing the worktree does not delete them.
+   **Visual evidence:** when the prompt asks for visual evidence and the change alters the UI, capture the `before` screenshots before editing, plus phone size if the prompt says so. Save them in the absolute screenshot folder given in the prompt (`<worktree-root>/<id>-<slug>-screens/`), which is outside the repository and the worktree, so removing the worktree does not delete them.
 3. Implement. When the project or the change has testable logic, add or update **local unit tests** that cover the change: strictly unit tests, isolated, with **no database or external service connections**.
 4. Run the project's checks (tests, lint, build), including those local unit tests, and record each command and its outcome in `checks`.
-5. Check the commit email, commit, push the branch, open the PR against the base branch. **Never merge.** When the prompt asked for visual evidence and the change alters the UI, capture the `after` screenshots (plus phone size if requested) in the same folder outside the repository, and list every screenshot path in the `evidence` of the matching criterion, labeled `before`, `after` and `phone`. Do not attach them to the GitHub PR, and never commit them.
+5. Check the commit email, commit, push the branch, open the PR against the base branch. **Never merge.** When the prompt asked for visual evidence and the change alters the UI, capture the `after` screenshots (plus phone size if requested) in the same screenshot folder, and list every screenshot as an absolute path in the `evidence` of the matching criterion, labeled `before`, `after` and `phone`. Do not attach them to the GitHub PR, and never commit them.
 6. Check CI (`gh pr checks`) and fill `ci`.
 7. Return the result JSON. `status: "done"` only if the work is finished and every criterion is met; otherwise `stopped`, `needs-approval`, `blocked` or `failed`, with `reason`.
 
