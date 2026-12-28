@@ -16,6 +16,10 @@ installers. There is no CLI and no runtime, and nothing is ever installed into a
 PM ──intent──▶ Tech Lead ──worktree + claude -p──▶ Worker ──PR + result JSON──▶ Tech Lead ──validated PR──▶ PM ──approve──▶ Tech Lead merges
 ```
 
+## Core subagents (on demand)
+
+The Worker can dispatch three subagents ([subagents/README.md](subagents/README.md)): [`explorer`](subagents/explorer.md) and [`reviewer`](subagents/reviewer.md) (read-only), and [`implementer`](subagents/implementer.md) (read-write, one per independent parallel track). A trivial item (1–2 obvious files) is done by the Worker alone; subagents are used only when the item needs broad exploration, parallel tracks or a non-trivial review.
+
 ## Zero-footprint
 
 Agent ADD lives in **this** repository and in the bots' own instructions. On a target project it leaves nothing behind:
@@ -32,6 +36,7 @@ Agent ADD lives in **this** repository and in the bots' own instructions. On a t
 roles/pm/SKILL.md            Layer 1 contract
 roles/tech-lead/SKILL.md     Layer 2 contract
 roles/worker/SKILL.md        Layer 3 contract (installed as the agent-add-worker skill, or injected into the prompt)
+subagents/                   3 core subagents dispatched on demand by the Worker (explorer, reviewer, implementer)
 contracts/intent.md          Input template: goal, scope, WHEN/THEN criteria
 contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
 harnesses/claude-code.md     The only harness so far (claude -p)
@@ -45,8 +50,10 @@ install.ps1                  User-level installer for Windows (PowerShell)
 
 ## Install (user-level, optional)
 
-The installers put the kit in `~/.agent-add/` and expose the Worker contract as the user-level skill
-`agent-add-worker` in the provider (`claude` for now). Nothing is written to any target repository.
+The installers put the kit in `~/.agent-add/` (including `~/.agent-add/subagents/`) and expose the Worker
+contract as the user-level skill `agent-add-worker` and the 3 core subagents as
+`~/.claude/agents/agent-add-{explorer,reviewer,implementer}.md` in the provider (`claude` for now).
+Nothing is written to any target repository.
 
 ```bash
 # Linux/macOS, from a local checkout (private repo, CI, tests)
@@ -64,8 +71,9 @@ The installers put the kit in `~/.agent-add/` and expose the Worker contract as 
 
 - `--provider claude` / `-Provider claude` is the default; other providers can be added later.
 - Re-running updates the kit files in place and keeps `~/.agent-add/cache/` and `~/.agent-add/wikis/`.
-- `--uninstall` / `-Uninstall` removes the provider link and the installed kit files, and keeps `cache/` and `wikis/`.
-- Claude Code finds the skill at `~/.claude/skills/agent-add-worker/SKILL.md` (a symlink, or a junction on Windows).
+- `--uninstall` / `-Uninstall` removes the provider link, the 3 installed subagents and the installed kit files, and keeps `cache/` and `wikis/`. Files in `~/.claude/agents/` not created by agent-add are left alone.
+- Claude Code finds the skill at `~/.claude/skills/agent-add-worker/SKILL.md` (a symlink, or a junction on Windows) and the subagents at `~/.claude/agents/agent-add-{explorer,reviewer,implementer}.md` (symlinks; on Windows, symlinks or copies marked with `agent-add-<name>.md.agent-add-managed`).
+- If `~/.claude/agents/agent-add-<name>.md` already exists and was not created by agent-add, the installer refuses to overwrite it and stops with "move it away and re-run".
 
 ## Quickstart
 
@@ -90,4 +98,4 @@ Optional, off by default, and always outside the target repository. Three catego
 
 ## Status
 
-v0.3 — internal MVP. One harness (Claude Code). Code context plugins and user-level installers implemented; transport and board plugins not yet.
+v0.3 — internal MVP. One harness (Claude Code). Code context plugins, user-level installers and the 3 core subagents implemented; transport and board plugins not yet.

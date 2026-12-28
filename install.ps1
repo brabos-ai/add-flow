@@ -1,5 +1,5 @@
 # Agent ADD user-level installer (Windows PowerShell).
-# Installs the kit into ~/.agent-add/ and links the Worker skill into the provider with a junction.
+# Installs the kit into ~/.agent-add/ and links the Worker skill (junction) and the 3 core subagents into the provider.
 # Never touches a target project repository. Never removes ~/.agent-add/cache or ~/.agent-add/wikis.
 [CmdletBinding()]
 param(
@@ -14,9 +14,11 @@ param(
 $ErrorActionPreference = "Stop"
 
 $DefaultRepo = "https://github.com/brabos-ai/agent-add.git"
-$KitItems = @("README.md", "roles", "contracts", "harnesses", "plugins", "bot-factory", "install.sh", "install.ps1")
+$KitItems = @("README.md", "roles", "contracts", "harnesses", "plugins", "bot-factory", "install.sh", "install.ps1", "subagents")
+$Subagents = @("explorer", "reviewer", "implementer")
 $SkillName = "agent-add-worker"
 $CopyMarker = ".agent-add-copy"
+$FileMarkerSuffix = ".agent-add-managed"
 
 function Show-Usage {
   @"
@@ -25,8 +27,8 @@ Usage: install.ps1 [-From <dir>] [-Repo <url>] [-Ref <ref>] [-Provider claude] [
   -From <dir>        Install from a local checkout (default: clone the repository)
   -Repo <url>        Repository to clone (default: https://github.com/brabos-ai/agent-add.git, env AGENT_ADD_REPO)
   -Ref <ref>         Branch or tag to clone (default: the repository default branch, env AGENT_ADD_REF)
-  -Provider <name>   Provider to expose the Worker skill to (default: claude)
-  -Uninstall         Remove the provider link and the installed kit files; keeps ~/.agent-add/cache and ~/.agent-add/wikis
+  -Provider <name>   Provider to expose the Worker skill and subagents to (default: claude)
+  -Uninstall         Remove the provider links and the installed kit files; keeps ~/.agent-add/cache and ~/.agent-add/wikis
   -Help              Show this help
 "@
 }
@@ -44,7 +46,10 @@ $Dest = Join-Path $HomeDir ".agent-add"
 $Target = Join-Path (Join-Path $Dest "roles") "worker"
 
 switch ($Provider) {
-  "claude" { $Link = Join-Path (Join-Path (Join-Path $HomeDir ".claude") "skills") $SkillName }
+  "claude" {
+    $Link = Join-Path (Join-Path (Join-Path $HomeDir ".claude") "skills") $SkillName
+    $AgentsDir = Join-Path (Join-Path $HomeDir ".claude") "agents"
+  }
   default {
     Show-Usage
     [Console]::Error.WriteLine("install.ps1: unknown provider '$Provider'. Supported providers: claude")
@@ -90,8 +95,78 @@ function Remove-ProviderLink {
   }
 }
 
+
+function Get-AgentLink([string]$Name) { return (Join-Path $AgentsDir "agent-add-$Name.md") }
+function Get-AgentTarget([string]$Name) { return (Join-Path (Join-Path $Dest "subagents") "$Name.md") }
+function Get-AgentMarker([string]$Name) { return ((Get-AgentLink $Name) + $FileMarkerSuffix) }
+
+# A subagent file is ours if it is a link to our installed file, or a copy with our marker beside it.
+function Test-ManagedAgent([string]$Name) {
+  $link = Get-AgentLink $Name
+  if (-not (Test-Exists $link)) { return $false }
+  if (Test-ReparsePoint $link) {
+    return ((Get-LinkTarget $link) -ieq ([System.IO.Path]::GetFullPath((Get-AgentTarget $Name))).TrimEnd('\'))
+  }
+  return (Test-Path -LiteralPath (Get-AgentMarker $Name))
+}
+
+function Remove-AgentFile([string]$Path) {
+  # Deletes the link itself or the copied file, never what a link points to.
+  if (Test-ReparsePoint $Path) { [System.IO.File]::Delete($Path) } else { Remove-Item -LiteralPath $Path -Force }
+}
+
+function Remove-ManagedAgent([string]$Name) {
+  $link = Get-AgentLink $Name
+  if (-not (Test-Exists $link)) {
+    if (Test-Path -LiteralPath (Get-AgentMarker $Name)) { Remove-Item -LiteralPath (Get-AgentMarker $Name) -Force }
+    return
+  }
+  if (Test-ManagedAgent $Name) {
+    Remove-AgentFile $link
+    if (Test-Path -LiteralPath (Get-AgentMarker $Name)) { Remove-Item -LiteralPath (Get-AgentMarker $Name) -Force }
+    Write-Host "removed subagent $link"
+  } else {
+    Write-Host "kept ${link}: not created by agent-add"
+  }
+}
+
+function Assert-AgentAvailable([string]$Name) {
+  $link = Get-AgentLink $Name
+  if (-not (Test-Exists $link)) { return }
+  if (Test-ManagedAgent $Name) { return }
+  if (Test-ReparsePoint $link) {
+    throw "install.ps1: $link is a link to $(Get-LinkTarget $link), not created by agent-add; move it away and re-run"
+  }
+  throw "install.ps1: $link exists and was not created by agent-add; move it away and re-run"
+}
+
+function Install-Agent([string]$Name) {
+  $link = Get-AgentLink $Name
+  $target = Get-AgentTarget $Name
+  $marker = Get-AgentMarker $Name
+  if (Test-Exists $link) { Remove-AgentFile $link }
+  if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker -Force }
+  $linked = $false
+  try {
+    # File symlinks need Developer Mode or Admin on Windows; fall back to a marked copy otherwise.
+    New-Item -ItemType SymbolicLink -Path $link -Target $target -ErrorAction Stop | Out-Null
+    if ((Test-Exists $link) -and (Test-Path -LiteralPath $link)) { $linked = $true }
+  } catch {
+    $linked = $false
+  }
+  if ($linked) {
+    Write-Host "symlink $link -> $target"
+  } else {
+    if (Test-Exists $link) { Remove-AgentFile $link }
+    Copy-Item -LiteralPath $target -Destination $link -Force
+    Set-Content -LiteralPath $marker -Value "copied by install.ps1; re-run the installer to refresh"
+    Write-Host "copied $target -> $link"
+  }
+}
+
 if ($Uninstall) {
   Remove-ProviderLink
+  foreach ($name in $Subagents) { Remove-ManagedAgent $name }
   if (Test-Path -LiteralPath $Dest) {
     foreach ($item in $KitItems) {
       $p = Join-Path $Dest $item
@@ -131,6 +206,11 @@ try {
   if (-not (Test-Path -LiteralPath (Join-Path (Join-Path (Join-Path $Src "roles") "worker") "SKILL.md"))) {
     throw "install.ps1: $Src does not look like an agent-add checkout (roles/worker/SKILL.md missing)"
   }
+  foreach ($name in $Subagents) {
+    if (-not (Test-Path -LiteralPath (Join-Path (Join-Path $Src "subagents") "$name.md"))) {
+      throw "install.ps1: $Src does not look like an agent-add checkout (subagents/$name.md missing)"
+    }
+  }
 
   if (Test-Exists $Link) {
     if (Test-ReparsePoint $Link) {
@@ -142,6 +222,7 @@ try {
       throw "install.ps1: $Link exists and was not created by agent-add; move it away and re-run"
     }
   }
+  foreach ($name in $Subagents) { Assert-AgentAvailable $name }
 
   # Copy kit files. Only kit items are replaced, so cache/ and wikis/ are never touched.
   New-Item -ItemType Directory -Path $Dest -Force | Out-Null
@@ -190,6 +271,9 @@ try {
     Set-Content -LiteralPath (Join-Path $Link $CopyMarker) -Value "copied by install.ps1; re-run the installer to refresh"
     Write-Host "copied $Target -> $Link"
   }
+
+  New-Item -ItemType Directory -Path $AgentsDir -Force | Out-Null
+  foreach ($name in $Subagents) { Install-Agent $name }
 
   Write-Host "installed agent-add in $Dest"
 } finally {

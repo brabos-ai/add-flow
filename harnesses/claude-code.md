@@ -94,6 +94,26 @@ tmux capture-pane -p -t "add-<id>-<slug>"   # inspect without attaching
 - The envelope goes to `/tmp/add-<id>-result.json`, outside the worktree, so no prompt or result file is left in the target repository (zero-footprint).
 - When the session ends, read `/tmp/add-<id>-result.json` as below, then delete the prompt and result files from `/tmp`.
 
+## Subagents
+
+The Worker dispatches the core subagents on demand, following [roles/worker/SKILL.md](../roles/worker/SKILL.md#subagents-on-demand): none for a trivial item (1–2 obvious files); `agent-add-explorer`, `agent-add-implementer` and/or `agent-add-reviewer` when the item needs broad exploration, independent parallel tracks or a non-trivial review.
+
+### After install (default)
+
+[`install.sh`](../install.sh) / [`install.ps1`](../install.ps1) copy `subagents/` to `~/.agent-add/subagents/` and install the three definitions as user-level subagents, so Claude Code loads them in every project:
+
+```
+~/.claude/agents/agent-add-explorer.md     -> ~/.agent-add/subagents/explorer.md
+~/.claude/agents/agent-add-reviewer.md     -> ~/.agent-add/subagents/reviewer.md
+~/.claude/agents/agent-add-implementer.md  -> ~/.agent-add/subagents/implementer.md
+```
+
+On Linux/macOS they are symlinks. On Windows they are file symlinks, or copies with a marker file `agent-add-<name>.md.agent-add-managed` beside them when symlinks are not allowed. Nothing is written to the target repository.
+
+### Fallback: subagents not installed
+
+Without the install, Claude Code does not know these subagents. The Worker then explores, implements and reviews itself. Do not copy the definitions into the target repository's `.claude/agents/` (zero-footprint). If subagents are still wanted, the Tech Lead can define them for that one session with `--agents`, built from the canonical files in `<agent-add>/subagents/`, without writing anything to disk in the target.
+
 ## 3. Read the result
 
 Stdout is one JSON envelope. Save it to a file: you need its `session_id`.
