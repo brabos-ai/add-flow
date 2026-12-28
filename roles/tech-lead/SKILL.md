@@ -36,6 +36,8 @@ git -C <target-repo> worktree add -b feat/<id>-<slug> ../<target-repo>-wt/<id>-<
 
 Never switch branches in a checkout other agents share. Never reuse a worktree that has another item's uncommitted work.
 
+When the project enables the code context plugins, refresh the knowledge graph before launching the Worker and update the wiki after merge only when architecture, modules or conventions changed: [`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md), [`plugins/wiki/README.md`](../../plugins/wiki/README.md).
+
 ## 2. Launch and resume the Worker
 
 Follow [`harnesses/claude-code.md`](../../harnesses/claude-code.md). Build the prompt from [`roles/worker/SKILL.md`](../worker/SKILL.md) + the Intent + [`contracts/result.schema.json`](../../contracts/result.schema.json), run it inside the worktree, and save the JSON envelope.

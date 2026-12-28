@@ -52,6 +52,7 @@ Never commit or push with a personal email. Never put secrets, tokens or persona
 ## Flow
 
 1. Read the Intent. If it is ambiguous in a way that changes acceptance criteria, stop with `status: "needs-approval"` and put the question in `reason`.
+   When the project enables the code context plugins, consult them before editing ([`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md), [`plugins/wiki/README.md`](../../plugins/wiki/README.md)); set the optional `wiki_update_needed: true` if your change altered architecture, modules or conventions.
 2. Plan inline only if guardrail 2 applies.
 3. Implement, and add or update tests when the project has them.
 4. Run the project's checks (tests, lint, build) and record each command in `checks`.
