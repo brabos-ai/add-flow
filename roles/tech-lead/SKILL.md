@@ -43,6 +43,8 @@ When the project enables the code context plugins, refresh the knowledge graph b
 
 Follow the harness of the project's provider: `harnesses/<provider>.md`, where `<provider>` is the **Worker harness** field in the project profile (see [`bot-factory/README.md`](../../bot-factory/README.md)). The default is [`harnesses/claude-code.md`](../../harnesses/claude-code.md); [`harnesses/antigravity.md`](../../harnesses/antigravity.md) covers Antigravity. Build the prompt from [`roles/worker/SKILL.md`](../worker/SKILL.md) + the Intent + [`contracts/result.schema.json`](../../contracts/result.schema.json), run it inside the worktree, and save the JSON envelope.
 
+- **Visual evidence:** when the Intent may alter the UI and PM E2E validation is on, tell the Worker in the prompt that visual evidence is needed, and whether phone-size screenshots apply (responsive project). The Worker cannot see the project's E2E preference otherwise.
+
 - Read the session id from the envelope (`session_id` for Claude Code, `conversation_id` for Antigravity). Resume **only** by that id, as the harness describes. Never use `-c` / `--continue`, never the newest session file.
 - The Worker CLI exits 0 whenever the model finishes (and `agy -p` can exit 0 even when an action was denied; check `stderr`). Judge by `structured_output.status`, not the exit code.
 - **WHEN** the project's provider has no `harnesses/<provider>.md` yet, **THEN** do not invent commands: notify the PM and stop.

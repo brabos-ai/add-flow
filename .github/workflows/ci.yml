@@ -90,7 +90,7 @@ jobs:
           print("contracts/result.schema.json: valid JSON, valid", schema.get("$schema"))
           PY
 
-      - name: result.schema.json accepts v0.1 and v0.2 results
+      - name: result.schema.json accepts results with and without wiki_update_needed
         run: |
           python3 - <<'PY'
           import json
@@ -108,9 +108,9 @@ jobs:
           }
           blocked = dict(base, status="blocked", reason="fix-cycle cap reached: 3 cycles, tests still failing")
           cases = [
-            ("v0.1 payload without wiki_update_needed", base, True),
-            ("v0.2 payload with wiki_update_needed=true", dict(base, wiki_update_needed=True), True),
-            ("v0.2 payload with wiki_update_needed=false", dict(base, wiki_update_needed=False), True),
+            ("payload without wiki_update_needed", base, True),
+            ("payload with wiki_update_needed=true", dict(base, wiki_update_needed=True), True),
+            ("payload with wiki_update_needed=false", dict(base, wiki_update_needed=False), True),
             ("blocked payload", blocked, True),
             ("blocked payload with wiki_update_needed", dict(blocked, wiki_update_needed=False), True),
             ("negative: unknown status", dict(base, status="merged"), False),
