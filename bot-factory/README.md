@@ -39,7 +39,9 @@ Base branch: <main>
 Worker harness: <claude-code (default) | antigravity | codex | cursor | opencode | zcode>  # harnesses/<provider>.md
 
 Board (optional board plugin):
-  Board type: <not set | Notion | GitHub Issues | chat and PRs only>
+  Board type: <not set | any board: Notion | Trello | GitHub Issues | other | chat and PRs only>
+  Connector: <the chosen tool's connector; if none is available, the PM tells the user>
+  Board rules: <see plugins/board/README.md; saved by the PM and copied to the Tech Lead>
   Board / database ID: <id>
   Project URL: <url>
   Status columns (project names mapped to generic statuses):

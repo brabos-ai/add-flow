@@ -1,6 +1,6 @@
 # Plugins
 
-Agent ADD works with **no plugins**. This file defines the extension points and lists the plugins. v0.2 implements the **code context** plugins; transport and board stay reserved.
+Agent ADD works with **no plugins**. This file defines the extension points and lists the plugins. v0.2 implements the **code context** plugins and the **board** plugin is a set of tool-agnostic instructions; transport stays reserved.
 
 ## Contract
 
@@ -15,7 +15,7 @@ Agent ADD works with **no plugins**. This file defines the extension points and 
 | # | Category | Purpose | Planned implementations | Version |
 |---|---|---|---|---|
 | 1 | **Transport / communication** | How PM, Tech Lead and Worker exchange Intents, results and review verdicts, including across providers | `across-agents` — multi-provider agent-to-agent communication | hook only, not implemented yet |
-| 2 | **Board** | Optional tracking of Intents, status and PR links | Notion, GitHub Issues | hook only, not implemented yet |
+| 2 | **Board** | Optional tracking of Intents, status and PR links | Any board: Notion, Trello, GitHub Issues or another ([`board`](board/README.md)) | instructions in v0.3 |
 | 3 | **Code context** | Optional knowledge about the target codebase, kept outside it | [`knowledge-graph`](knowledge-graph/README.md) (GitNexus), [`wiki`](wiki/README.md) (OpenWiki-style) | implemented in v0.2 |
 
 ### 1. Transport / communication
@@ -24,7 +24,7 @@ Default in v0.1: the bots' native messaging. The `across-agents` plugin will car
 
 ### 2. Board
 
-Default in v0.1: none; the Intent is passed as a message. A board adapter (Notion or GitHub Issues) may store the Intent, the status and the PR link. The board is a mirror, not a second source of truth for acceptance criteria: the Intent handed to the Tech Lead wins.
+Default: none; the Intent is passed as a message. When a board is used, the **card body is the Intent** ([`contracts/intent.md`](../contracts/intent.md)), and fields hold only metadata (status, priority, owner, release, next step, PR link). See [`board/README.md`](board/README.md).
 
 ### 3. Code context
 
