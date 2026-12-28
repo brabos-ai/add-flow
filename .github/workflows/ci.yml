@@ -132,6 +132,19 @@ jobs:
           if ./install.sh --provider nope >/dev/null 2>&1; then echo "FAIL unknown provider accepted"; exit 1; fi
           echo "ok   unknown provider rejected"
 
+          # Third-party symlink at the skill path must be refused and left untouched.
+          rm -f "$LINK"
+          mkdir -p "$TMPHOME/foreign-skill"
+          ln -s "$TMPHOME/foreign-skill" "$LINK"
+          if ./install.sh --from . >/dev/null 2>"$TMPHOME/err.txt"; then echo "FAIL third-party symlink overwritten"; exit 1; fi
+          test -L "$LINK"
+          test "$(readlink "$LINK")" = "$TMPHOME/foreign-skill"
+          grep -q "move it away" "$TMPHOME/err.txt"
+          echo "ok   third-party symlink refused and left untouched: $(cat "$TMPHOME/err.txt")"
+          rm -f "$LINK"
+          ./install.sh --from . >/dev/null
+          installed
+
           ./install.sh --uninstall
           test ! -e "$LINK" && test ! -L "$LINK"
           for item in README.md roles contracts harnesses plugins bot-factory install.sh install.ps1; do

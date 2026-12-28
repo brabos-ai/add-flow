@@ -113,7 +113,9 @@ fi
 [ -f "$SRC/roles/worker/SKILL.md" ] || die "$SRC does not look like an agent-add checkout (roles/worker/SKILL.md missing)"
 
 if [ -L "$LINK" ]; then
-  :
+  if [ "$(readlink "$LINK")" != "$TARGET" ]; then
+    die "$LINK is a symlink to $(readlink "$LINK"), not created by agent-add; move it away and re-run"
+  fi
 elif [ -e "$LINK" ]; then
   die "$LINK exists and is not a symlink; move it away and re-run"
 fi

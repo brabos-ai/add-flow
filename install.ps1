@@ -132,8 +132,15 @@ try {
     throw "install.ps1: $Src does not look like an agent-add checkout (roles/worker/SKILL.md missing)"
   }
 
-  if ((Test-Exists $Link) -and -not (Test-ReparsePoint $Link) -and -not (Test-Path -LiteralPath (Join-Path $Link $CopyMarker))) {
-    throw "install.ps1: $Link exists and was not created by agent-add; move it away and re-run"
+  if (Test-Exists $Link) {
+    if (Test-ReparsePoint $Link) {
+      $current = Get-LinkTarget $Link
+      if ($current -ine ([System.IO.Path]::GetFullPath($Target)).TrimEnd('\')) {
+        throw "install.ps1: $Link is a link to $current, not created by agent-add; move it away and re-run"
+      }
+    } elseif (-not (Test-Path -LiteralPath (Join-Path $Link $CopyMarker))) {
+      throw "install.ps1: $Link exists and was not created by agent-add; move it away and re-run"
+    }
   }
 
   # Copy kit files. Only kit items are replaced, so cache/ and wikis/ are never touched.
@@ -175,6 +182,10 @@ try {
     }
   }
   if (-not $linked) {
+    # Drop anything the failed junction attempt left behind, so the copy does not nest worker/worker.
+    if (Test-Exists $Link) {
+      if (Test-ReparsePoint $Link) { [System.IO.Directory]::Delete($Link) } else { Remove-Item -LiteralPath $Link -Recurse -Force }
+    }
     Copy-Item -LiteralPath $Target -Destination $Link -Recurse -Force
     Set-Content -LiteralPath (Join-Path $Link $CopyMarker) -Value "copied by install.ps1; re-run the installer to refresh"
     Write-Host "copied $Target -> $Link"

@@ -26,7 +26,6 @@ git config user.email   # must end with @users.noreply.github.com
 
 Pass the schema as **JSON text**, not as a path (`--json-schema` with a path fails with `--json-schema is not valid JSON`).
 
-```bash
 ### With the installed skill (default)
 
 After [`install.sh`](../install.sh) / [`install.ps1`](../install.ps1), Claude Code loads the Worker contract as the user-level skill `agent-add-worker` from `~/.claude/skills/agent-add-worker/SKILL.md`. The prompt only tells the Worker to use that skill, followed by the Intent and the result schema. `<agent-add>` below is `~/.agent-add`.
@@ -52,6 +51,7 @@ CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" \
 
 For providers or machines without user-level skills, or when the skill is not installed, put the Worker contract itself in the prompt:
 
+```bash
 PROMPT="$(cat <agent-add>/roles/worker/SKILL.md)
 
 ---
