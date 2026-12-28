@@ -17,7 +17,8 @@
 - **Moment of use:** <when and why the user meets this>
 - **Output example (fictitious):** <one concrete example of the output: a screen, a file or a CLI run, marked as fictitious. For a bug: the expected correct behavior, in one line>
 - **Done when:** <a result the user can check>
-- **Out of scope:** <what this card leaves out, plus constraints such as stack, compatibility or things not to touch>
+- **Out of scope:** <what this card does not do>
+- **Constraints (optional):** <limits the work must respect, such as stack, compatibility, performance or privacy>
 
 ## Acceptance criteria
 
@@ -40,7 +41,7 @@ Each open question with a recommendation, or `None` when everything is closed. *
 
 ## Skills (optional)
 
-`Skills: <skill>`, `<skill>` — skills the Worker must apply for this card. Omit this section when no skill applies; then nothing changes.
+`Skills: <skill>, <skill>` — skills the Worker must apply for this card. Omit this section when no skill applies; then nothing changes.
 
 ## Context / references
 

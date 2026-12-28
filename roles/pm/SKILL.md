@@ -58,7 +58,7 @@ When the project uses a board (optional board plugin), the Intent lives in the *
 
 - **Problem** — the user pain or current behavior, in product terms.
 - **Goal** — what will be true when this is done that is not true today.
-- **What we expect** — moment of use, an output example marked as fictitious, done when, and out of scope.
+- **What we expect** — moment of use, an output example marked as fictitious, done when, out of scope, and optional constraints.
 - **Acceptance criteria** — one `WHEN <action or condition> THEN <observable result>` line each. Each line must be checkable by a command, a test, a diff or a screenshot.
 - **Decisions** — numbered, each with its reason.
 - **Open questions** — each with a recommendation, or `None`.
