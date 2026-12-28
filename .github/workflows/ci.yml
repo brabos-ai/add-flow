@@ -87,7 +87,7 @@ jobs:
           echo "ok install.sh and install.ps1 exist, install.sh is executable, bash -n passes"
           head -3 roles/worker/SKILL.md | grep -qx -- '---'
           grep -qx 'name: agent-add-worker' roles/worker/SKILL.md
-          grep -q '^description: .+' roles/worker/SKILL.md
+          grep -Eq '^description: .+' roles/worker/SKILL.md
           echo "ok roles/worker/SKILL.md has name/description frontmatter"
 
       - name: install.sh end-to-end in a temporary HOME
