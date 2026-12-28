@@ -18,7 +18,6 @@ UNINSTALL=0
 CHECK_UPDATE=0
 UPDATE=0
 TMP=""
-SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 
 usage() {
   cat <<'EOF'
@@ -328,13 +327,6 @@ installed_release() {
   if printf '%s' "$first" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
     printf '%s' "$first"
   fi
-}
-
-installed_providers() {
-  local p
-  for p in "${ALL_PROVIDERS[@]}"; do
-    if provider_installed "$p"; then printf '%s\n' "$p"; fi
-  done
 }
 
 set_provider_paths() {

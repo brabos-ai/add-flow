@@ -491,10 +491,17 @@ if ($CheckUpdate -or $Update) {
     $exe = (Get-Process -Id $PID).Path
     $policy = (Get-ExecutionPolicy).ToString()
     foreach ($p in $providers) {
-      $childOut = & $exe -NoProfile -ExecutionPolicy $policy -File $releaseInstaller -Repo $Repo -Ref $latest -Provider $p 2>&1
-      if ($LASTEXITCODE -ne 0) {
+      $prevEap = $ErrorActionPreference
+      $ErrorActionPreference = "Continue"
+      try {
+        $childOut = & $exe -NoProfile -ExecutionPolicy $policy -File $releaseInstaller -Repo $Repo -Ref $latest -Provider $p 2>&1
+        $childCode = $LASTEXITCODE
+      } finally {
+        $ErrorActionPreference = $prevEap
+      }
+      if ($childCode -ne 0) {
         if ($childOut) { Write-Host ($childOut | Out-String) }
-        throw "install.ps1: update failed for provider $p (exit $LASTEXITCODE)"
+        throw "install.ps1: update failed for provider $p (exit $childCode)"
       }
     }
   } finally {
