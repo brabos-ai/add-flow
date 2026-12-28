@@ -25,10 +25,58 @@ jobs:
                    plugins/knowledge-graph/README.md plugins/wiki/README.md \
                    plugins/wiki/templates/architecture.md plugins/wiki/templates/modules.md \
                    plugins/wiki/templates/conventions.md plugins/wiki/templates/decisions.md \
-                   install.sh install.ps1; do
+                   install.sh install.ps1 \
+                   subagents/README.md subagents/explorer.md subagents/reviewer.md subagents/implementer.md; do
             if [ -f "$f" ]; then echo "ok      $f"; else echo "MISSING $f"; missing=1; fi
           done
           exit $missing
+
+      - name: Subagent frontmatter and relative Markdown links
+        run: |
+          set -euo pipefail
+          for name in explorer reviewer implementer; do
+            f="subagents/$name.md"
+            head -1 "$f" | grep -qx -- '---'
+            grep -qx "name: agent-add-$name" "$f"
+            grep -Eq '^description: .+' "$f"
+            echo "ok   $f: name agent-add-$name, description present"
+          done
+          grep -qx 'tools: Read, Grep, Glob' subagents/explorer.md
+          grep -qx 'tools: Read, Grep, Glob' subagents/reviewer.md
+          ! grep -q '^tools:' subagents/implementer.md
+          echo "ok   explorer/reviewer allowlist Read, Grep, Glob; implementer unrestricted"
+          python3 - <<'PY'
+          import os, re, sys
+          bad = 0
+          link = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+          for root, dirs, files in os.walk("."):
+              dirs[:] = [d for d in dirs if d != ".git"]
+              for fn in files:
+                  if not fn.endswith(".md"):
+                      continue
+                  path = os.path.join(root, fn)
+                  text = open(path, encoding="utf-8").read()
+                  # ignore fenced code blocks
+                  text = re.sub(r"```.*?^```", "", text, flags=re.S | re.M)
+                  for target in link.findall(text):
+                      if re.match(r"^[a-z]+:", target) or target.startswith("#"):
+                          continue
+                      target = target.split("#", 1)[0]
+                      if not target:
+                          continue
+                      full = os.path.normpath(os.path.join(root, target))
+                      if not os.path.exists(full):
+                          print(f"BROKEN {path}: {target}")
+                          bad += 1
+          print("relative Markdown links ok" if not bad else f"{bad} broken link(s)")
+          sys.exit(1 if bad else 0)
+          PY
+          # Balanced code fences in every Markdown file.
+          for f in $(git ls-files '*.md'); do
+            n=$(grep -c '^```' "$f" || true)
+            if [ $((n % 2)) -ne 0 ]; then echo "UNBALANCED fences in $f ($n)"; exit 1; fi
+          done
+          echo "ok   code fences balanced"
 
       - name: result.schema.json is valid JSON and a valid JSON Schema
         run: |
@@ -106,10 +154,28 @@ jobs:
             test "$(cat "$DEST/wikis/demo/architecture.md")" = wiki-marker
             echo "ok   cache/ and wikis/ preserved ($1)"
           }
+          AGENTS="$TMPHOME/.claude/agents"
+          agents_installed() {
+            for name in explorer reviewer implementer; do
+              a="$AGENTS/agent-add-$name.md"
+              test -L "$a"
+              test "$(readlink "$a")" = "$DEST/subagents/$name.md"
+              cmp -s "$a" "subagents/$name.md"
+            done
+            test "$(find "$AGENTS" -mindepth 1 -maxdepth 1 -name 'agent-add-*' | wc -l)" -eq 3
+          }
+          agents_removed() {
+            for name in explorer reviewer implementer; do
+              test ! -e "$AGENTS/agent-add-$name.md" && test ! -L "$AGENTS/agent-add-$name.md"
+            done
+            test ! -e "$DEST/subagents"
+          }
           installed() {
             test -L "$LINK"
             test "$(readlink "$LINK")" = "$DEST/roles/worker"
             test -r "$LINK/SKILL.md"
+            test -f "$DEST/subagents/README.md"
+            agents_installed
             for item in README.md roles contracts harnesses plugins bot-factory install.sh install.ps1; do
               test -e "$DEST/$item"
             done
@@ -122,15 +188,60 @@ jobs:
           ./install.sh --from .
           installed
           echo "ok   install: symlink $LINK -> $(readlink "$LINK"), SKILL.md readable"
+          echo "ok   install: subagents copied to $DEST/subagents and linked in $AGENTS"
           preserved "after install"
 
           ./install.sh --from .
           installed
-          echo "ok   re-run is idempotent: no nested duplicates, single skill link"
+          test ! -e "$DEST/subagents/subagents"
+          echo "ok   re-run is idempotent: no nested duplicates, single skill link, 3 subagent links"
           preserved "after re-run"
 
           if ./install.sh --provider nope >/dev/null 2>&1; then echo "FAIL unknown provider accepted"; exit 1; fi
           echo "ok   unknown provider rejected"
+
+          # Third-party regular file at a subagent path: refused, untouched, nothing half-installed.
+          ./install.sh --uninstall >/dev/null
+          echo third-party > "$AGENTS/agent-add-reviewer.md"
+          if ./install.sh --from . >/dev/null 2>"$TMPHOME/err.txt"; then echo "FAIL third-party subagent file overwritten"; exit 1; fi
+          test ! -L "$AGENTS/agent-add-reviewer.md"
+          test "$(cat "$AGENTS/agent-add-reviewer.md")" = third-party
+          grep -q "move it away and re-run" "$TMPHOME/err.txt"
+          test ! -e "$DEST/subagents"
+          test ! -e "$LINK" && test ! -L "$LINK"
+          test ! -e "$AGENTS/agent-add-explorer.md"
+          echo "ok   third-party subagent file refused, left untouched, no partial install: $(cat "$TMPHOME/err.txt")"
+          rm -f "$AGENTS/agent-add-reviewer.md"
+
+          # Third-party symlink at a subagent path: refused, target intact.
+          mkdir -p "$TMPHOME/foreign-agent"
+          echo foreign > "$TMPHOME/foreign-agent/implementer.md"
+          ln -s "$TMPHOME/foreign-agent/implementer.md" "$AGENTS/agent-add-implementer.md"
+          if ./install.sh --from . >/dev/null 2>"$TMPHOME/err.txt"; then echo "FAIL third-party subagent symlink overwritten"; exit 1; fi
+          test -L "$AGENTS/agent-add-implementer.md"
+          test "$(readlink "$AGENTS/agent-add-implementer.md")" = "$TMPHOME/foreign-agent/implementer.md"
+          test "$(cat "$TMPHOME/foreign-agent/implementer.md")" = foreign
+          grep -q "move it away and re-run" "$TMPHOME/err.txt"
+          echo "ok   third-party subagent symlink refused and left untouched: $(cat "$TMPHOME/err.txt")"
+
+          # Uninstall keeps a third-party file at a subagent path and other third-party agents.
+          rm -f "$AGENTS/agent-add-implementer.md"
+          ./install.sh --from . >/dev/null
+          agents_installed
+          rm -f "$AGENTS/agent-add-explorer.md"
+          echo third-party > "$AGENTS/agent-add-explorer.md"
+          echo mine > "$AGENTS/my-own-agent.md"
+          ./install.sh --uninstall
+          test "$(cat "$AGENTS/agent-add-explorer.md")" = third-party
+          test "$(cat "$AGENTS/my-own-agent.md")" = mine
+          test ! -e "$AGENTS/agent-add-reviewer.md" && test ! -L "$AGENTS/agent-add-reviewer.md"
+          test ! -e "$AGENTS/agent-add-implementer.md" && test ! -L "$AGENTS/agent-add-implementer.md"
+          test ! -e "$DEST/subagents"
+          echo "ok   uninstall: managed subagent links and ~/.agent-add/subagents removed; third-party agents kept"
+          preserved "after uninstall with third-party agents"
+          rm -f "$AGENTS/agent-add-explorer.md" "$AGENTS/my-own-agent.md"
+          ./install.sh --from . >/dev/null
+          agents_installed
 
           # Third-party symlink at the skill path must be refused and left untouched.
           rm -f "$LINK"
@@ -150,7 +261,8 @@ jobs:
           for item in README.md roles contracts harnesses plugins bot-factory install.sh install.ps1; do
             test ! -e "$DEST/$item"
           done
-          echo "ok   uninstall: symlink and kit files removed"
+          agents_removed
+          echo "ok   uninstall: symlink, subagent links and kit files removed"
           preserved "after uninstall"
           test -d "$DEST"
 
@@ -173,6 +285,108 @@ jobs:
             exit 1
           }
           Write-Host "install.ps1: 0 parse errors (pwsh $($PSVersionTable.PSVersion))"
+
+      - name: install.ps1 subagent handling (static checks and pwsh run on Linux)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $src = Get-Content -Raw install.ps1
+          foreach ($needle in @('"subagents"', 'agent-add-$Name.md', '.agent-add-managed', 'SymbolicLink', 'move it away and re-run', 'Remove-ManagedAgent', 'Assert-AgentAvailable')) {
+            if (-not $src.Contains($needle)) { throw "install.ps1 missing: $needle" }
+          }
+          Write-Host "ok   install.ps1 mentions subagents, marker, symlink, refusal and uninstall handling"
+
+          $tmpHome = Join-Path ([IO.Path]::GetTempPath()) ("agent-add-ps-" + [guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path $tmpHome | Out-Null
+          $prevProfile = $env:USERPROFILE
+          try {
+            $env:USERPROFILE = $tmpHome
+            $dest = Join-Path $tmpHome ".agent-add"
+            $agents = Join-Path (Join-Path $tmpHome ".claude") "agents"
+            New-Item -ItemType Directory -Path (Join-Path $dest "cache/demo") -Force | Out-Null
+            New-Item -ItemType Directory -Path (Join-Path $dest "wikis/demo") -Force | Out-Null
+            Set-Content (Join-Path $dest "cache/demo/marker") "cache-marker"
+            Set-Content (Join-Path $dest "wikis/demo/architecture.md") "wiki-marker"
+
+            function Assert-AgentsInstalled {
+              foreach ($n in "explorer", "reviewer", "implementer") {
+                $a = Join-Path $agents "agent-add-$n.md"
+                if (-not (Test-Path -LiteralPath $a)) { throw "missing $a" }
+                $item = Get-Item -LiteralPath $a -Force
+                $isLink = [bool]($item.Attributes -band [IO.FileAttributes]::ReparsePoint)
+                $marker = "$a.agent-add-managed"
+                if (-not $isLink -and -not (Test-Path -LiteralPath $marker)) { throw "$a is a copy without marker" }
+                if ((Get-Content -Raw $a) -ne (Get-Content -Raw "subagents/$n.md")) { throw "$a content differs" }
+              }
+            }
+            function Assert-Preserved([string]$when) {
+              if ((Get-Content (Join-Path $dest "cache/demo/marker")) -ne "cache-marker") { throw "cache lost $when" }
+              if ((Get-Content (Join-Path $dest "wikis/demo/architecture.md")) -ne "wiki-marker") { throw "wikis lost $when" }
+              Write-Host "ok   cache/ and wikis/ preserved ($when)"
+            }
+
+            ./install.ps1 -From . | Out-Host
+            Assert-AgentsInstalled
+            if (-not (Test-Path (Join-Path $dest "subagents/README.md"))) { throw "subagents not copied" }
+            Write-Host "ok   install.ps1: subagents copied and 3 agent files installed"
+            ./install.ps1 -From . | Out-Host
+            Assert-AgentsInstalled
+            Write-Host "ok   install.ps1: re-run idempotent"
+            Assert-Preserved "after re-run"
+
+            ./install.ps1 -Uninstall | Out-Host
+            foreach ($n in "explorer", "reviewer", "implementer") {
+              $a = Join-Path $agents "agent-add-$n.md"
+              if (Test-Path -LiteralPath $a) { throw "uninstall left $a" }
+              if (Test-Path -LiteralPath "$a.agent-add-managed") { throw "uninstall left marker for $a" }
+            }
+            if (Test-Path (Join-Path $dest "subagents")) { throw "uninstall left subagents/" }
+            Write-Host "ok   install.ps1: uninstall removed subagents"
+            Assert-Preserved "after uninstall"
+
+            # Third-party file
+            $foreign = Join-Path $agents "agent-add-reviewer.md"
+            Set-Content -LiteralPath $foreign -Value "third-party"
+            $failed = $false
+            try { ./install.ps1 -From . | Out-Host } catch { $failed = $true; $msg = "$_" }
+            if (-not $failed) { throw "third-party subagent file was overwritten" }
+            if ($msg -notmatch "move it away and re-run") { throw "unexpected error: $msg" }
+            if ((Get-Content -Raw $foreign).Trim() -ne "third-party") { throw "third-party file changed" }
+            if (Test-Path (Join-Path $dest "subagents")) { throw "partial install after refusal" }
+            Write-Host "ok   install.ps1: third-party subagent file refused: $msg"
+            Remove-Item -LiteralPath $foreign -Force
+
+            # Third-party symlink
+            $foreignDir = Join-Path $tmpHome "foreign"
+            New-Item -ItemType Directory -Path $foreignDir | Out-Null
+            Set-Content (Join-Path $foreignDir "x.md") "foreign"
+            $sl = Join-Path $agents "agent-add-explorer.md"
+            New-Item -ItemType SymbolicLink -Path $sl -Target (Join-Path $foreignDir "x.md") | Out-Null
+            $failed = $false
+            try { ./install.ps1 -From . | Out-Host } catch { $failed = $true; $msg = "$_" }
+            if (-not $failed) { throw "third-party subagent symlink was overwritten" }
+            if ($msg -notmatch "move it away and re-run") { throw "unexpected error: $msg" }
+            if ((Get-Content -Raw (Join-Path $foreignDir "x.md")).Trim() -ne "foreign") { throw "foreign target changed" }
+            Write-Host "ok   install.ps1: third-party subagent symlink refused: $msg"
+            Remove-Item -LiteralPath $sl -Force
+
+            # Uninstall keeps third-party agents
+            ./install.ps1 -From . | Out-Host
+            $keep = Join-Path $agents "agent-add-implementer.md"
+            $item = Get-Item -LiteralPath $keep -Force
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { Remove-Item -LiteralPath $keep -Force } else { Remove-Item -LiteralPath $keep -Force; Remove-Item -LiteralPath "$keep.agent-add-managed" -Force -ErrorAction SilentlyContinue }
+            Set-Content -LiteralPath $keep -Value "third-party"
+            Set-Content -LiteralPath (Join-Path $agents "my-own-agent.md") -Value "mine"
+            ./install.ps1 -Uninstall | Out-Host
+            if ((Get-Content -Raw $keep).Trim() -ne "third-party") { throw "uninstall removed third-party subagent file" }
+            if ((Get-Content -Raw (Join-Path $agents "my-own-agent.md")).Trim() -ne "mine") { throw "uninstall removed third-party agent" }
+            if (Test-Path (Join-Path $agents "agent-add-explorer.md")) { throw "managed explorer left" }
+            Write-Host "ok   install.ps1: uninstall kept third-party agents"
+            Assert-Preserved "after uninstall with third-party agents"
+          } finally {
+            $env:USERPROFILE = $prevProfile
+            Remove-Item -LiteralPath $tmpHome -Recurse -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Commit author and committer emails are noreply
         env:

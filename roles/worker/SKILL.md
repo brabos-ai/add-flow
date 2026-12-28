@@ -60,6 +60,17 @@ Never commit or push with a personal email. Never put secrets, tokens or persona
 6. Check CI (`gh pr checks`) and fill `ci`.
 7. Return the result JSON. `status: "done"` only if the work is finished and every criterion is met; otherwise `stopped`, `needs-approval`, `blocked` or `failed`, with `reason`.
 
+## Subagents on demand
+
+Three core subagents are available ([subagents/README.md](../../subagents/README.md)): `agent-add-explorer` and `agent-add-reviewer` (read-only), and `agent-add-implementer` (read-write). Dispatch them only when they help:
+
+- **WHEN** the item is trivial (1–2 obvious files), **THEN** do the exploration, implementation and review yourself, without dispatching subagents.
+- **WHEN** the item needs broad exploration, **THEN** dispatch `agent-add-explorer` and use its summary (real paths) before editing.
+- **WHEN** the item splits into independent parallel tracks (files or modules that do not overlap), **THEN** dispatch one `agent-add-implementer` per track, tell each one exactly which files it owns, and integrate their changes yourself.
+- **WHEN** the review is non-trivial, **THEN** dispatch `agent-add-reviewer` with the Intent and the diff, and fix blocking findings before opening or updating the PR.
+
+You stay responsible for the result: check the subagents' output against the code, and you alone commit, push and open the PR. If the subagents are not available, do that work yourself.
+
 ## Anti-loop cap
 
 A fix cycle is one attempt to fix a failing check, a red CI or a review rejection.

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Agent ADD user-level installer (Linux/macOS).
-# Installs the kit into ~/.agent-add/ and links the Worker skill into the provider.
+# Installs the kit into ~/.agent-add/ and links the Worker skill and the 3 core subagents into the provider.
 # Never touches a target project repository. Never removes ~/.agent-add/cache or ~/.agent-add/wikis.
 set -euo pipefail
 
 DEFAULT_REPO="https://github.com/brabos-ai/agent-add.git"
-KIT_ITEMS=(README.md roles contracts harnesses plugins bot-factory install.sh install.ps1)
+KIT_ITEMS=(README.md roles contracts harnesses plugins bot-factory install.sh install.ps1 subagents)
+SUBAGENTS=(explorer reviewer implementer)
 SKILL_NAME="agent-add-worker"
 
 DEST="$HOME/.agent-add"
@@ -23,8 +24,8 @@ Usage: install.sh [--from <dir>] [--repo <url>] [--ref <ref>] [--provider claude
   --from <dir>        Install from a local checkout (default: clone the repository)
   --repo <url>        Repository to clone (default: https://github.com/brabos-ai/agent-add.git, env AGENT_ADD_REPO)
   --ref <ref>         Branch or tag to clone (default: the repository default branch, env AGENT_ADD_REF)
-  --provider <name>   Provider to expose the Worker skill to (default: claude)
-  --uninstall         Remove the provider link and the installed kit files; keeps ~/.agent-add/cache and ~/.agent-add/wikis
+  --provider <name>   Provider to expose the Worker skill and subagents to (default: claude)
+  --uninstall         Remove the provider links and the installed kit files; keeps ~/.agent-add/cache and ~/.agent-add/wikis
   -h, --help          Show this help
 EOF
 }
@@ -52,7 +53,10 @@ done
 [ -n "$HOME" ] || die "HOME is not set"
 
 case "$PROVIDER" in
-  claude) LINK="$HOME/.claude/skills/$SKILL_NAME" ;;
+  claude)
+    LINK="$HOME/.claude/skills/$SKILL_NAME"
+    AGENTS_DIR="$HOME/.claude/agents"
+    ;;
   *) die "unknown provider '$PROVIDER'. Supported providers: claude" ;;
 esac
 
@@ -75,8 +79,46 @@ remove_link() {
   fi
 }
 
+# Subagent files: ~/.claude/agents/agent-add-<name>.md -> ~/.agent-add/subagents/<name>.md
+agent_link() { printf '%s' "$AGENTS_DIR/agent-add-$1.md"; }
+agent_target() { printf '%s' "$DEST/subagents/$1.md"; }
+
+# Remove a subagent file only if agent-add created it (a symlink to our subagents dir).
+remove_agent() {
+  local link target
+  link="$(agent_link "$1")"
+  target="$(agent_target "$1")"
+  if [ -L "$link" ]; then
+    if [ "$(readlink "$link")" = "$target" ]; then
+      rm -f "$link"
+      echo "removed link $link"
+    else
+      echo "kept $link: symlink not created by agent-add (points to $(readlink "$link"))"
+    fi
+  elif [ -e "$link" ]; then
+    echo "kept $link: not a symlink created by agent-add"
+  fi
+}
+
+# Refuse before changing anything if a subagent path belongs to someone else.
+check_agent() {
+  local link target
+  link="$(agent_link "$1")"
+  target="$(agent_target "$1")"
+  if [ -L "$link" ]; then
+    if [ "$(readlink "$link")" != "$target" ]; then
+      die "$link is a symlink to $(readlink "$link"), not created by agent-add; move it away and re-run"
+    fi
+  elif [ -e "$link" ]; then
+    die "$link exists and is not a symlink; move it away and re-run"
+  fi
+}
+
 if [ "$UNINSTALL" -eq 1 ]; then
   remove_link
+  for name in "${SUBAGENTS[@]}"; do
+    remove_agent "$name"
+  done
   if [ -d "$DEST" ]; then
     for item in "${KIT_ITEMS[@]}"; do
       rm -rf "${DEST:?}/$item"
@@ -111,6 +153,9 @@ else
 fi
 
 [ -f "$SRC/roles/worker/SKILL.md" ] || die "$SRC does not look like an agent-add checkout (roles/worker/SKILL.md missing)"
+for name in "${SUBAGENTS[@]}"; do
+  [ -f "$SRC/subagents/$name.md" ] || die "$SRC does not look like an agent-add checkout (subagents/$name.md missing)"
+done
 
 if [ -L "$LINK" ]; then
   if [ "$(readlink "$LINK")" != "$TARGET" ]; then
@@ -119,6 +164,9 @@ if [ -L "$LINK" ]; then
 elif [ -e "$LINK" ]; then
   die "$LINK exists and is not a symlink; move it away and re-run"
 fi
+for name in "${SUBAGENTS[@]}"; do
+  check_agent "$name"
+done
 
 # Copy kit files. Only kit items are replaced, so cache/ and wikis/ are never touched.
 mkdir -p "$DEST"
@@ -133,5 +181,15 @@ mkdir -p "$(dirname "$LINK")"
 [ -L "$LINK" ] && rm -f "$LINK"
 ln -s "$TARGET" "$LINK"
 
+mkdir -p "$AGENTS_DIR"
+for name in "${SUBAGENTS[@]}"; do
+  link="$(agent_link "$name")"
+  [ -L "$link" ] && rm -f "$link"
+  ln -s "$(agent_target "$name")" "$link"
+done
+
 echo "installed agent-add in $DEST"
 echo "linked $LINK -> $TARGET"
+for name in "${SUBAGENTS[@]}"; do
+  echo "linked $(agent_link "$name") -> $(agent_target "$name")"
+done
