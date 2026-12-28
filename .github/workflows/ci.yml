@@ -1,0 +1,58 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Required MVP files exist
+        run: |
+          missing=0
+          for f in README.md roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/worker/SKILL.md \
+                   contracts/intent.md contracts/result.schema.json harnesses/claude-code.md \
+                   plugins/README.md bot-factory/README.md .github/workflows/ci.yml .gitignore; do
+            if [ -f "$f" ]; then echo "ok      $f"; else echo "MISSING $f"; missing=1; fi
+          done
+          exit $missing
+
+      - name: result.schema.json is valid JSON and a valid JSON Schema
+        run: |
+          python3 -m pip install --quiet jsonschema
+          python3 - <<'PY'
+          import json
+          from jsonschema.validators import validator_for
+          schema = json.load(open("contracts/result.schema.json"))
+          validator_for(schema).check_schema(schema)
+          print("contracts/result.schema.json: valid JSON, valid", schema.get("$schema"))
+          PY
+
+      - name: Commit author and committer emails are noreply
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            range="$BASE_SHA..$HEAD_SHA"
+          else
+            range="HEAD"
+          fi
+          echo "Checking commits in: $range"
+          git log "$range" --format="%H %an <%ae> | committer %cn <%ce>"
+          bad=$(git log "$range" --format="%ae%n%ce" | grep -v '@users\.noreply\.github\.com$' || true)
+          if [ -n "$bad" ]; then
+            echo "Non-noreply email(s) found:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "All author and committer emails use @users.noreply.github.com"
