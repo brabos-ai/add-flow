@@ -1,0 +1,65 @@
+# Agent ADD
+
+A lean protocol/kit for **24/7 autonomous agent teams** that ship code through pull requests.
+It is a set of role contracts, two small data contracts, and one harness guide. There is no CLI,
+no runtime and nothing to install.
+
+## The 3 layers
+
+| Layer | Role | Access | Owns |
+|---|---|---|---|
+| 1 | **PM** — [`roles/pm/SKILL.md`](roles/pm/SKILL.md) | Read-only | The Intent (`contracts/intent.md`) with `WHEN`/`THEN` acceptance criteria, independent PR review, merge gate |
+| 2 | **Tech Lead** — [`roles/tech-lead/SKILL.md`](roles/tech-lead/SKILL.md) | Read-only on code | Isolated git worktree, launching and resuming the Worker, validating CI + evidence + `noreply` authorship, handoff to the PM, merge only after approval |
+| 3 | **Worker** — [`roles/worker/SKILL.md`](roles/worker/SKILL.md) | Read-write, only inside its own worktree | A disposable headless coding session (`claude -p`) that implements the Intent, commits, pushes, opens the PR and returns [`contracts/result.schema.json`](contracts/result.schema.json) |
+
+```
+PM ──intent──▶ Tech Lead ──worktree + claude -p──▶ Worker ──PR + result JSON──▶ Tech Lead ──validated PR──▶ PM ──approve──▶ Tech Lead merges
+```
+
+## Zero-footprint
+
+Agent ADD lives in **this** repository and in the bots' own instructions. On a target project it leaves nothing behind:
+
+- no file installed in the target repository (no `.codeadd/`, no skills folder, no config);
+- no remote docs branch and no docs commits;
+- the Intent and the result travel in prompts and messages, or in an optional external board plugin;
+- worktrees are created **outside** the target checkout and removed after the merge;
+- plugins (transport, board, code context) run outside the target repository.
+
+## Layout
+
+```
+roles/pm/SKILL.md            Layer 1 contract
+roles/tech-lead/SKILL.md     Layer 2 contract
+roles/worker/SKILL.md        Layer 3 contract (injected into the worker session)
+contracts/intent.md          Input template: goal, scope, WHEN/THEN criteria
+contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
+harnesses/claude-code.md     The only harness in v0.1 (claude -p)
+plugins/README.md            Extension points: transport, board, code context (v0.2+)
+bot-factory/README.md        How [CODE] Bot Factory creates project bots on this model
+```
+
+## Quickstart
+
+1. **PM** writes an Intent from [`contracts/intent.md`](contracts/intent.md) and sends it to the Tech Lead.
+2. **Tech Lead** creates a worktree outside the target checkout and starts the Worker with the Worker contract, the Intent and the result schema (exact commands in [`harnesses/claude-code.md`](harnesses/claude-code.md)):
+
+   ```bash
+   git -C <target-repo> fetch origin
+   git -C <target-repo> worktree add -b feat/<slug> ../<target-repo>-wt/<slug> origin/main
+   cd ../<target-repo>-wt/<slug>
+   CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "<worker contract + intent + result schema>" \
+     --output-format json --json-schema "$(cat <agent-add>/contracts/result.schema.json)" > result.json
+   ```
+
+3. **Worker** implements, commits with a `noreply` email, pushes, opens the PR and returns the result JSON.
+4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, then hands the PR to the PM.
+5. **PM** reviews the PR against the Intent and approves or rejects. The Tech Lead merges **only** after approval.
+
+## Plugins
+
+Optional, off by default, and always outside the target repository. Three categories are reserved in v0.1 and implemented from v0.2: **transport / communication** (`across-agents`), **board** (Notion / GitHub Issues) and **code context** (`knowledge-graph`, `wiki`). See [`plugins/README.md`](plugins/README.md).
+
+## Status
+
+v0.1 — internal MVP. One harness (Claude Code).

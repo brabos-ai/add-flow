@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brabos-ai/agent-add/contracts/result.schema.json",
+  "title": "agent-add worker result v1",
+  "description": "Structured output of one Worker run. Every key is always present; use null for unknown or not applicable, never omit a key. needs_approval is true exactly when status is needs-approval. reason is non-null when status is not done.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "status", "summary", "branch", "commits", "files_changed", "checks", "criteria", "pr", "ci", "needs_approval", "reason"],
+  "properties": {
+    "v": {
+      "description": "Schema version. A breaking change bumps it.",
+      "type": "integer",
+      "const": 1
+    },
+    "status": {
+      "description": "done: the Intent is implemented, the PR is open and every criterion is met. stopped: a gate or refusal ended the run on purpose. needs-approval: the run waits on an answer or approval. failed: an unplanned error.",
+      "type": "string",
+      "enum": ["done", "stopped", "needs-approval", "failed"]
+    },
+    "summary": {
+      "description": "What was done, in a few lines.",
+      "type": "string"
+    },
+    "branch": {
+      "description": "The worktree branch the Worker committed to, or null.",
+      "type": ["string", "null"]
+    },
+    "commits": {
+      "description": "SHAs this run created, in order. Empty when none.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "files_changed": {
+      "description": "Repository paths added, modified or deleted by this run.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "checks": {
+      "description": "Commands run to verify the work (tests, lint, build, CI query).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["command", "exit_code", "result"],
+        "properties": {
+          "command": { "description": "The command as run.", "type": "string" },
+          "exit_code": { "description": "Exit code, or null when not available.", "type": ["integer", "null"] },
+          "result": { "description": "Short outcome, e.g. '42 passed, 0 failed'.", "type": "string" }
+        }
+      }
+    },
+    "criteria": {
+      "description": "One entry per WHEN/THEN acceptance criterion in the Intent.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterion", "met", "evidence"],
+        "properties": {
+          "criterion": { "description": "The WHEN/THEN criterion, verbatim from the Intent.", "type": "string" },
+          "met": { "description": "True only when the evidence shows the criterion is met.", "type": "boolean" },
+          "evidence": { "description": "Verifiable evidence: command and output, test name, CI run URL, file path with lines, or screenshot path.", "type": "string" }
+        }
+      }
+    },
+    "pr": {
+      "description": "The pull request this run opened or updated, or null.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["number", "url"],
+      "properties": {
+        "number": { "type": "integer" },
+        "url": { "type": "string" }
+      }
+    },
+    "ci": {
+      "description": "CI state on the PR head SHA. Null when CI was not read.",
+      "type": ["string", "null"],
+      "enum": ["success", "failure", "pending", "none", null]
+    },
+    "needs_approval": {
+      "description": "True exactly when status is needs-approval.",
+      "type": "boolean"
+    },
+    "reason": {
+      "description": "The gate, stop, question or error in one line. Null on done.",
+      "type": ["string", "null"]
+    }
+  }
+}
