@@ -366,7 +366,11 @@ function Test-ProviderInstalled([string]$P) {
 # scheme:// and scp-like git@host:path are left unchanged.
 function ConvertTo-NormalizedRepo([string]$RepoUrl) {
   if ($RepoUrl -match '://') { return $RepoUrl }
-  if ($RepoUrl -match '^[^/\\]+@[^:]+:') { return $RepoUrl }
+  # Windows drive paths are local, not scp-like.
+  if ($RepoUrl -match '^[A-Za-z]:[\\/]') { return $RepoUrl }
+  # Git treats the URL as scp-like when a colon appears before the first slash.
+  $prefix = ($RepoUrl -split '/', 2)[0]
+  if ($prefix.Contains(':')) { return $RepoUrl }
   if ([System.IO.Path]::IsPathRooted($RepoUrl)) { return $RepoUrl }
   $base = (Get-Location).ProviderPath
   return [System.IO.Path]::GetFullPath((Join-Path $base $RepoUrl))
@@ -374,10 +378,19 @@ function ConvertTo-NormalizedRepo([string]$RepoUrl) {
 
 # Drop user:password credentials from scheme:// URLs. Keep git@host and ssh://git@host.
 function ConvertTo-SafeRepo([string]$RepoUrl) {
-  if ($RepoUrl -match '^([A-Za-z][A-Za-z0-9+.-]*://)[^/@]*:[^/@]*@(.+)$') {
-    return $Matches[1] + $Matches[2]
+  if ($RepoUrl -notmatch '^([A-Za-z][A-Za-z0-9+.-]*)://([^/]*)(/.*)?$') { return $RepoUrl }
+  $scheme = $Matches[1]
+  $authority = $Matches[2]
+  $path = $Matches[3]
+  $at = $authority.LastIndexOf('@')
+  if ($at -lt 0) { return $RepoUrl }
+  $userinfo = $authority.Substring(0, $at)
+  $hostpart = $authority.Substring($at + 1)
+  $schemeLc = $scheme.ToLowerInvariant()
+  if (($schemeLc -eq 'ssh' -or $schemeLc -eq 'git+ssh') -and ($userinfo -notmatch ':')) {
+    return $RepoUrl
   }
-  return $RepoUrl
+  return "$scheme" + "://" + $hostpart + $path
 }
 
 function Get-StoredRepo {

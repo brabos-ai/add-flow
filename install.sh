@@ -303,10 +303,17 @@ shared_skill_sibling() {
 # Local paths become absolute so a later check from another directory still finds them.
 # scheme:// and scp-like git@host:path are left unchanged.
 normalize_repo() {
-  local r="$1"
+  local r="$1" prefix
   case "$r" in
-    *://*) printf '%s' "$r" ;;
-    *@*:*) printf '%s' "$r" ;;
+    *://*) printf '%s' "$r"; return ;;
+    [A-Za-z]:[\\/]*) printf '%s' "$r"; return ;;
+  esac
+  # Git treats the URL as scp-like when a colon appears before the first slash.
+  prefix="${r%%/*}"
+  case "$prefix" in
+    *:*) printf '%s' "$r"; return ;;
+  esac
+  case "$r" in
     /*) printf '%s' "$r" ;;
     *)
       if [ -d "$r" ]; then
@@ -318,14 +325,39 @@ normalize_repo() {
   esac
 }
 
-# Drop user:password credentials from scheme:// URLs. Keep git@host and ssh://git@host.
+# Strip userinfo from non-ssh scheme URLs, including a token-only user.
+# For ssh:// and git+ssh://, keep a bare user and drop only user:password.
 sanitize_repo() {
-  local r="$1"
-  if printf '%s' "$r" | grep -Eq '^[A-Za-z][A-Za-z0-9+.-]*://[^/@]*:[^/@]*@'; then
-    printf '%s' "$r" | sed -E 's#^([A-Za-z][A-Za-z0-9+.-]*://)[^/@]*:[^/@]*@#\1#'
-  else
-    printf '%s' "$r"
+  local r="$1" scheme rest authority userinfo hostpart path scheme_lc
+  case "$r" in
+    *://*) ;;
+    *) printf '%s' "$r"; return ;;
+  esac
+  scheme="${r%%://*}"
+  rest="${r#*://}"
+  authority="${rest%%/*}"
+  case "$authority" in
+    *@*) ;;
+    *) printf '%s' "$r"; return ;;
+  esac
+  userinfo="${authority%@*}"
+  hostpart="${authority##*@}"
+  path=""
+  if [ "$rest" != "$authority" ]; then
+    path="/${rest#*/}"
   fi
+  scheme_lc="$(printf '%s' "$scheme" | tr 'A-Z' 'a-z')"
+  case "$scheme_lc" in
+    ssh|git+ssh)
+      case "$userinfo" in
+        *:*) printf '%s://%s%s' "$scheme" "$hostpart" "$path" ;;
+        *) printf '%s' "$r" ;;
+      esac
+      ;;
+    *)
+      printf '%s://%s%s' "$scheme" "$hostpart" "$path"
+      ;;
+  esac
 }
 
 stored_repo() {

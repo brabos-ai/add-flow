@@ -379,6 +379,10 @@ jobs:
           [ "$(cat "$HC/.agent-add/REPO")" = "file://localhost$BARE" ]
           ! grep -q "secret" "$HC/.agent-add/REPO"
           ! grep -q "user:" "$HC/.agent-add/REPO"
+          HT="$TMPBASE/h_token"
+          HOME="$HT" ./install.sh --repo "file://tokenonly@localhost$BARE" --ref v0.10.0 --provider claude
+          [ "$(cat "$HT/.agent-add/REPO")" = "file://localhost$BARE" ]
+          ! grep -q "tokenonly" "$HT/.agent-add/REPO"
           echo "ok   install.sh: stored --repo reused, credentials not persisted"
 
       - name: install.ps1 syntax, multi-provider, TOML, --ref and uninstall checks (pwsh)
@@ -631,6 +635,12 @@ jobs:
             $storedCred = (Get-Content -Raw (Join-Path $hc ".agent-add/REPO")).Trim()
             if ($storedCred -ne "file://localhost$bare") { throw "stored repo was not stripped of credentials: $storedCred" }
             if ($storedCred -match "secret" -or $storedCred -match "user:") { throw "credentials were persisted: $storedCred" }
+            $ht = Join-Path $tmpBase "h_token"
+            $env:USERPROFILE = $ht
+            ./install.ps1 -Repo "file://tokenonly@localhost$bare" -Ref v0.10.0 -Provider claude | Out-Host
+            $storedToken = (Get-Content -Raw (Join-Path $ht ".agent-add/REPO")).Trim()
+            if ($storedToken -ne "file://localhost$bare") { throw "token-only userinfo was not stripped: $storedToken" }
+            if ($storedToken -match "tokenonly") { throw "token-only userinfo was persisted: $storedToken" }
             Write-Host "ok   install.ps1: stored -Repo reused, credentials not persisted"
           } finally {
             $env:USERPROFILE = $prevProfile
