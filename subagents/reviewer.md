@@ -20,6 +20,7 @@ The Worker gives you the Intent with its `WHEN`/`THEN` acceptance criteria, and 
 4. **Security:** injection, unsafe permissions, path traversal, destructive commands.
 5. **Leaks:** secrets, tokens, personal data, and commit author or committer emails that do not end with `@users.noreply.github.com`.
 6. **Zero-footprint:** no Agent ADD files, notes or scratch files added to the target repository.
+7. **Skills:** if the Intent lists `Skills:`, check that the diff and its evidence show those skills were applied.
 
 ## Output
 

@@ -52,6 +52,7 @@ Never commit or push with a personal email. Never put secrets, tokens or persona
 ## Flow
 
 1. Read the Intent. If it is ambiguous in a way that changes acceptance criteria, stop with `status: "needs-approval"` and put the question in `reason`.
+   **Skills (optional):** **WHEN** the Intent lists `Skills:`, **THEN** apply those skills. If a listed skill is not installed, stop with `status: "needs-approval"` and name the missing skill in `reason`. **WHEN** the field is absent, **THEN** nothing changes.
    When the project enables the code context plugins, consult them before editing ([`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md), [`plugins/wiki/README.md`](../../plugins/wiki/README.md)); set the optional `wiki_update_needed: true` if your change altered architecture, modules or conventions.
 2. Plan inline only if guardrail 2 applies.
 3. Implement. When the project or the change has testable logic, add or update **local unit tests** that cover the change: strictly unit tests, isolated, with **no database or external service connections**.
