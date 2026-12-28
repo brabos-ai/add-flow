@@ -2,6 +2,7 @@
 
 > Input from the PM (Layer 1) to the Tech Lead (Layer 2) and the Worker (Layer 3).
 > Keep it short and in product terms. Delete these notes when filling it in.
+> When the project uses a board (board plugin such as Notion or GitHub Issues), the Intent lives in the **card body** itself, not in a subpage or a separate file.
 
 ## Goal
 

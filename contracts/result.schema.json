@@ -13,9 +13,9 @@
       "const": 1
     },
     "status": {
-      "description": "done: the Intent is implemented, the PR is open and every criterion is met. stopped: a gate or refusal ended the run on purpose. needs-approval: the run waits on an answer or approval. failed: an unplanned error.",
+      "description": "done: the Intent is implemented, the PR is open and every criterion is met. stopped: a gate or refusal ended the run on purpose. needs-approval: the run waits on an answer or approval. blocked: the fix-cycle cap (2-3 cycles) was reached; reason holds the diagnostic. failed: an unplanned error.",
       "type": "string",
-      "enum": ["done", "stopped", "needs-approval", "failed"]
+      "enum": ["done", "stopped", "needs-approval", "blocked", "failed"]
     },
     "summary": {
       "description": "What was done, in a few lines.",
@@ -83,7 +83,7 @@
       "type": "boolean"
     },
     "reason": {
-      "description": "The gate, stop, question or error in one line. Null on done.",
+      "description": "The gate, stop, question or error in one line; on blocked, the diagnostic. Null on done.",
       "type": ["string", "null"]
     }
   }

@@ -44,6 +44,13 @@ Follow [`harnesses/claude-code.md`](../../harnesses/claude-code.md). Build the p
 - `claude -p` exits 0 whenever the model finishes. Judge by `structured_output.status`, not the exit code.
 - `needs-approval`: answer in the same session if the answer is within the Intent; otherwise ask the PM.
 - `stopped` / `failed`: read `reason`, fix the cause (permissions, environment) or report it.
+- `blocked`: the Worker hit the fix-cycle cap. Read the diagnostic in `reason` and report it to the PM (or the stakeholder); do not relaunch the same fix loop.
+
+### Anti-loop cap
+
+- Count fix cycles per item: each Worker retry after a failing check, red CI or review rejection is one cycle.
+- Allow at most **3 fix cycles** per item (2 if the project profile sets a lower cap).
+- When the cap is reached, stop routing fixes back to the Worker. Mark the item blocked, and report to the PM (or the stakeholder) with the diagnostic: what failed, what was tried, and what is needed to unblock.
 
 ## 3. Validate before handoff
 
@@ -69,7 +76,9 @@ Send the PM: PR URL, head SHA, CI status, the result JSON (or a link), and the a
 - Merge only after the PM explicitly approves that PR and head SHA, **and** the stakeholder has given explicit, literal approval to merge (unless the project explicitly configures merge autonomy). If new commits land after approval, go back to step 3 and ask again.
 - When the PR and the review are green, ask the stakeholder **one** standard question, with the PR link: **"It's ready — can I merge?"** (or the equivalent in the project's language, e.g. pt-BR *"Está pronto, posso fazer o merge?"*).
 - Route PM rejections to a Worker in the same worktree (resume or start a new session), then repeat steps 3–4.
-- After merge, remove the worktree and delete the merged branch if the repository's rules allow it. Deleting branches outside normal post-merge cleanup, and any other deletion, needs explicit approval.
+- After merge, remove the worktree and delete the item's local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it.
+- When an item is **canceled or abandoned**, do the same cleanup: stop its tmux session if running, remove the worktree, and delete the item's local branch (`git branch -D feat/<id>-<slug>`, since it is not merged). Update the card accordingly.
+- Deleting a remote branch outside normal post-merge cleanup, and any other deletion, needs explicit approval.
 - **Merge, release, deploy and deletions happen only with explicit, literal approval** from the stakeholder (unless project-level autonomy is configured for that action).
 
 ## Fallback without a PM

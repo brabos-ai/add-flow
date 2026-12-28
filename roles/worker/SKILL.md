@@ -28,6 +28,18 @@ It must end with `@users.noreply.github.com`. If it does not, set it for this re
 git config user.email "<id>+<login>@users.noreply.github.com"
 ```
 
+`git config user.email` does not show overrides from the `GIT_AUTHOR_EMAIL` / `GIT_COMMITTER_EMAIL` environment variables. So **after every commit and before pushing**, check the emails actually recorded in the commit:
+
+```bash
+git log -1 --format="%ae %ce"
+```
+
+Both the author email (`%ae`) and the committer email (`%ce`) must end with `@users.noreply.github.com`. If either does not, fix the identity (config and environment) and correct that commit before pushing. Check every commit on the branch the same way:
+
+```bash
+git log origin/main..HEAD --format="%h %ae %ce"
+```
+
 Never commit or push with a personal email. Never put secrets, tokens or personal data in commits, code, logs or the result JSON.
 
 ## Zero-footprint in the target repository
@@ -45,4 +57,12 @@ Never commit or push with a personal email. Never put secrets, tokens or persona
 4. Run the project's checks (tests, lint, build) and record each command in `checks`.
 5. Check the commit email, commit, push the branch, open the PR against the base branch. **Never merge.**
 6. Check CI (`gh pr checks`) and fill `ci`.
-7. Return the result JSON. `status: "done"` only if the work is finished and every criterion is met; otherwise `stopped`, `needs-approval` or `failed`, with `reason`.
+7. Return the result JSON. `status: "done"` only if the work is finished and every criterion is met; otherwise `stopped`, `needs-approval`, `blocked` or `failed`, with `reason`.
+
+## Anti-loop cap
+
+A fix cycle is one attempt to fix a failing check, a red CI or a review rejection.
+
+- Allow at most **3 fix cycles** for the same problem (2 if the project profile sets a lower cap).
+- When the cap is reached, stop. Do not keep retrying.
+- Return `status: "blocked"` with a diagnostic in `reason`: what failed, what was tried in each cycle, and what is needed to unblock.

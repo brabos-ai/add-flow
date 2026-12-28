@@ -17,6 +17,8 @@ You own **what** gets built and **whether** a delivered PR is acceptable. You ne
 
 Use [`contracts/intent.md`](../../contracts/intent.md). Keep it short and in product terms: say what must be true, not how to build it.
 
+When the project uses a board (optional board plugin), the Intent lives in the **card body** itself, with no subpage and no separate intent file, so the card and its Intent cannot drift apart.
+
 - **Goal** — what will be true when this is done that is not true today.
 - **Scope / constraints** — what is in, what is out, limits the Worker must respect.
 - **Acceptance criteria** — one `WHEN <action or condition> THEN <observable result>` line each. Each line must be checkable by a command, a test, a diff or a screenshot.

@@ -49,17 +49,24 @@ CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" \
 
 ### Long sessions: named tmux
 
-For a run that may take long, start it inside a tmux session named after the task, from the task's worktree:
+For a run that may take long, start it inside a tmux session named after the task, from the task's worktree.
+
+Write the prompt to a file **outside** the target repository and the worktree (for example `/tmp/add-<id>-prompt.md`), and have the session read it from there. Do not pass a shell variable such as `$PROMPT`: it is not set inside the new tmux session, so the Worker would start with an empty prompt.
 
 ```bash
+PROMPT_FILE="/tmp/add-<id>-prompt.md"
+{ cat <agent-add>/roles/worker/SKILL.md; printf '\n---\n'; cat intent.md; printf '\n---\nReturn your final result as structured output matching this JSON Schema:\n'; cat <agent-add>/contracts/result.schema.json; } > "$PROMPT_FILE"
+
 cd ../<target-repo>-wt/<id>-<slug>
 tmux new-session -d -s "add-<id>-<slug>" \
-  'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" --output-format json --json-schema "$(cat <agent-add>/contracts/result.schema.json)" --permission-mode acceptEdits > result.json'
+  'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$(cat /tmp/add-<id>-prompt.md)" --output-format json --json-schema "$(cat <agent-add>/contracts/result.schema.json)" --permission-mode acceptEdits > /tmp/add-<id>-result.json'
 tmux ls                      # find the task session
 tmux capture-pane -p -t "add-<id>-<slug>"   # inspect without attaching
 ```
 
-When the session ends, read `result.json` as below. Keep the prompt in a file outside the target repository if quoting gets awkward.
+- The single quotes keep `$(cat /tmp/add-<id>-prompt.md)` for the shell inside the tmux session, which expands it there.
+- The envelope goes to `/tmp/add-<id>-result.json`, outside the worktree, so no prompt or result file is left in the target repository (zero-footprint).
+- When the session ends, read `/tmp/add-<id>-result.json` as below, then delete the prompt and result files from `/tmp`.
 
 ## 3. Read the result
 
@@ -71,7 +78,7 @@ jq '.structured_output' result.json > worker-result.json
 jq -e '.structured_output.status == "done"' result.json > /dev/null || echo "not done: $(jq -r '.structured_output.status + \" — \" + (.structured_output.reason // \"\")' result.json)"
 ```
 
-`claude -p` exits 0 whenever the model finishes, so judge by `structured_output.status` (`done`, `stopped`, `needs-approval`, `failed`), not by the exit code. With `--output-format stream-json`, the last result event is the run's result.
+`claude -p` exits 0 whenever the model finishes, so judge by `structured_output.status` (`done`, `stopped`, `needs-approval`, `blocked`, `failed`), not by the exit code. `blocked` means the fix-cycle cap was reached; `reason` holds the diagnostic. With `--output-format stream-json`, the last result event is the run's result.
 
 Record the `session_id` with the task (`<id>-<slug>`) so later follow-ups resume the right session.
 
@@ -90,9 +97,16 @@ claude -p "<answer or follow-up>" --resume <session_id> \
 
 ## 5. Clean up
 
-After the PR is merged (or abandoned), from the target checkout:
+After the PR is merged, **and** when the item is canceled or abandoned, from the target checkout:
 
 ```bash
+tmux kill-session -t "add-<id>-<slug>"   # only if it is still running
 git -C <target-repo> worktree remove ../<target-repo>-wt/<id>-<slug>
-tmux kill-session -t "add-<id>-<slug>"   # only if it is still running and the task is closed
+git -C <target-repo> branch -d feat/<id>-<slug>    # after merge
+# canceled/abandoned (branch not merged):
+git -C <target-repo> worktree remove --force ../<target-repo>-wt/<id>-<slug>   # only if it has leftover uncommitted work
+git -C <target-repo> branch -D feat/<id>-<slug>
+rm -f /tmp/add-<id>-prompt.md /tmp/add-<id>-result.json
 ```
+
+Deleting the item's own local branch as part of this cleanup is expected. Deleting a remote branch outside normal post-merge cleanup needs explicit approval.
