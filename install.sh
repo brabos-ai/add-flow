@@ -405,26 +405,34 @@ if [ "$CHECK_UPDATE" -eq 1 ] || [ "$UPDATE" -eq 1 ]; then
     exit 0
   fi
 
-  mapfile -t providers < <(installed_providers)
-  if [ "${#providers[@]}" -gt 0 ]; then
-    precheck_providers "${providers[@]}"
-  fi
-
-  # Run the update from a temporary copy, so replacing ~/.agent-add/install.sh cannot break this run.
-  if [ -z "${AGENT_ADD_UPDATE_RUNNER:-}" ]; then
-    runner_dir="$(mktemp -d)"
-    cp "$SELF" "$runner_dir/install.sh"
-    rc=0
-    AGENT_ADD_UPDATE_RUNNER=1 bash "$runner_dir/install.sh" --update --repo "$REPO" || rc=$?
-    rm -rf "$runner_dir"
-    exit "$rc"
-  fi
-
+  providers=()
+  for p in "${ALL_PROVIDERS[@]}"; do
+    if provider_installed "$p"; then
+      providers[${#providers[@]}]="$p"
+    fi
+  done
   if [ "${#providers[@]}" -eq 0 ]; then
     die "no installed provider found in $DEST; reinstall explicitly"
   fi
+  precheck_providers "${providers[@]}"
+
+  # Fetch the latest release and run that release's own installer, so kit items
+  # or subagents added by the new release are installed. --ref keeps VERSION as the tag.
+  # The fetched copy is outside ~/.agent-add, so replacing the kit cannot break this run.
+  TMP="$(mktemp -d)"
+  src="$TMP/repo"
+  if ! git clone --quiet --depth 1 --branch "$latest" "$REPO" "$src" 2>"$TMP/clone.err"; then
+    cat "$TMP/clone.err" >&2
+    die "could not fetch release $latest from $REPO"
+  fi
+  [ -f "$src/install.sh" ] || die "release $latest does not contain install.sh"
   for p in "${providers[@]}"; do
-    bash "$SELF" --repo "$REPO" --ref "$latest" --provider "$p" >/dev/null
+    rc=0
+    bash "$src/install.sh" --repo "$REPO" --ref "$latest" --provider "$p" >"$TMP/install.out" 2>&1 || rc=$?
+    if [ "$rc" -ne 0 ]; then
+      cat "$TMP/install.out" >&2
+      die "update failed for provider $p (exit $rc)"
+    fi
   done
   echo "updated agent-add: $label -> $(head -n 1 "$DEST/VERSION") (providers: ${providers[*]})"
   exit 0

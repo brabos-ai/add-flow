@@ -462,31 +462,43 @@ if ($CheckUpdate -or $Update) {
   }
 
   $providers = @(Get-InstalledProviders)
-  if ($providers.Count -gt 0) { Assert-ProvidersAvailable $providers }
-
-  # Run the update from a temporary copy, so replacing ~/.agent-add/install.ps1 cannot break this run.
-  if (-not $env:AGENT_ADD_UPDATE_RUNNER) {
-    $runnerDir = Join-Path ([System.IO.Path]::GetTempPath()) ("agent-add-update-" + [System.Guid]::NewGuid().ToString("N"))
-    New-Item -ItemType Directory -Path $runnerDir -Force | Out-Null
-    $runner = Join-Path $runnerDir "install.ps1"
-    Copy-Item -LiteralPath $PSCommandPath -Destination $runner -Force
-    $exe = (Get-Process -Id $PID).Path
-    try {
-      $env:AGENT_ADD_UPDATE_RUNNER = "1"
-      & $exe -NoProfile -File $runner -Update -Repo $Repo
-      $code = $LASTEXITCODE
-    } finally {
-      Remove-Item Env:\AGENT_ADD_UPDATE_RUNNER -ErrorAction SilentlyContinue
-      Remove-Item -LiteralPath $runnerDir -Recurse -Force -ErrorAction SilentlyContinue
-    }
-    exit $code
-  }
-
   if ($providers.Count -eq 0) { throw "install.ps1: no installed provider found in $Dest; reinstall explicitly" }
-  $exe = (Get-Process -Id $PID).Path
-  foreach ($p in $providers) {
-    & $exe -NoProfile -File $PSCommandPath -Repo $Repo -Ref $latest -Provider $p | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "install.ps1: update failed for provider $p (exit $LASTEXITCODE)" }
+  Assert-ProvidersAvailable $providers
+
+  # Fetch the latest release and run that release's own installer, so kit items
+  # or subagents added by the new release are installed. -Ref keeps VERSION as the tag.
+  # The fetched copy is outside ~/.agent-add, so replacing the kit cannot break this run.
+  $updateTmp = Join-Path ([System.IO.Path]::GetTempPath()) ("agent-add-update-" + [System.Guid]::NewGuid().ToString("N"))
+  New-Item -ItemType Directory -Path $updateTmp -Force | Out-Null
+  try {
+    $src = Join-Path $updateTmp "repo"
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+      $cloneErr = & git clone --quiet --depth 1 --branch $latest $Repo $src 2>&1
+      $cloneCode = $LASTEXITCODE
+    } finally {
+      $ErrorActionPreference = $prevEap
+    }
+    if ($cloneCode -ne 0) {
+      if ($cloneErr) { Write-Host ($cloneErr | Out-String) }
+      throw "install.ps1: could not fetch release $latest from $Repo"
+    }
+    $releaseInstaller = Join-Path $src "install.ps1"
+    if (-not (Test-Path -LiteralPath $releaseInstaller -PathType Leaf)) {
+      throw "install.ps1: release $latest does not contain install.ps1"
+    }
+    $exe = (Get-Process -Id $PID).Path
+    $policy = (Get-ExecutionPolicy).ToString()
+    foreach ($p in $providers) {
+      $childOut = & $exe -NoProfile -ExecutionPolicy $policy -File $releaseInstaller -Repo $Repo -Ref $latest -Provider $p 2>&1
+      if ($LASTEXITCODE -ne 0) {
+        if ($childOut) { Write-Host ($childOut | Out-String) }
+        throw "install.ps1: update failed for provider $p (exit $LASTEXITCODE)"
+      }
+    }
+  } finally {
+    if (Test-Path -LiteralPath $updateTmp) { Remove-Item -LiteralPath $updateTmp -Recurse -Force -ErrorAction SilentlyContinue }
   }
   $newLabel = ((Get-Content -LiteralPath (Join-Path $Dest "VERSION") -TotalCount 1) | ForEach-Object { "$_".Trim() })
   Write-Host "updated agent-add: $label -> $newLabel (providers: $($providers -join ' '))"

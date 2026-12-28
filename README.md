@@ -89,6 +89,7 @@ and fall back to `main` if no release tag has been published yet.
 ~/.agent-add/install.ps1 -Update
 ```
 
+- Installs of v0.1.0 do not have these flags. Reinstall once to get `--update` / `-Update`.
 - `--update` / `-Update` updates only an install that came from a release. If the install came from `--from` or from a `--ref` that is not a release tag, it warns and asks for an explicit reinstall. If already on the latest release, it says so and changes nothing. If there is no installation, it fails with a clear message. It keeps the third-party pre-check and preserves `cache/` and `wikis/`.
 
 ### Supported providers
