@@ -1,7 +1,7 @@
 # Agent ADD
 
 A lean protocol/kit for **24/7 autonomous agent teams** that ship code through pull requests.
-It is a set of role contracts, two small data contracts, one harness guide, and optional user-level
+It is a set of role contracts, two small data contracts, harness guides, and optional user-level
 installers. There is no CLI and no runtime, and nothing is ever installed into a target repository.
 
 ## The 3 layers
@@ -39,7 +39,8 @@ roles/worker/SKILL.md        Layer 3 contract (installed as the agent-add-worker
 subagents/                   3 core subagents dispatched on demand by the Worker (explorer, reviewer, implementer)
 contracts/intent.md          Input template: goal, scope, WHEN/THEN criteria
 contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
-harnesses/claude-code.md     The only harness so far (claude -p)
+harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
+harnesses/antigravity.md     Harness for Antigravity (agy -p)
 plugins/README.md            Extension points: transport, board, code context
 plugins/knowledge-graph/     Code context plugin: GitNexus index outside the target repo (v0.2)
 plugins/wiki/                Code context plugin: architectural wiki outside the target repo (v0.2)
@@ -95,7 +96,7 @@ and fall back to `main` if no release tag has been published yet.
 ## Quickstart
 
 1. **PM** writes an Intent from [`contracts/intent.md`](contracts/intent.md) and sends it to the Tech Lead.
-2. **Tech Lead** creates a worktree outside the target checkout and starts the Worker with the Worker contract, the Intent and the result schema (exact commands in [`harnesses/claude-code.md`](harnesses/claude-code.md)). With the skill installed, the prompt only names it; otherwise the contract file is injected into the prompt:
+2. **Tech Lead** creates a worktree outside the target checkout and starts the Worker with the Worker contract, the Intent and the result schema (exact commands in the harness of the project's provider, `harnesses/<provider>.md`: [`claude-code`](harnesses/claude-code.md) by default, or [`antigravity`](harnesses/antigravity.md)). With the skill installed, the prompt only names it; otherwise the contract file is injected into the prompt:
 
    ```bash
    git -C <target-repo> fetch origin

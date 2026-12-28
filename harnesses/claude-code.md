@@ -1,6 +1,6 @@
 # Harness: Claude Code (`claude -p`)
 
-The only harness in v0.1. It covers how the Tech Lead starts and resumes a disposable Worker session.
+It covers how the Tech Lead starts and resumes a disposable Worker session.
 The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md).
 
 ## Rules
