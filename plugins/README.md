@@ -1,6 +1,6 @@
 # Plugins
 
-Agent ADD works with **no plugins**. This file defines the extension points and lists the plugins. v0.2 implements the **code context** plugins and the **board** plugin is a set of tool-agnostic instructions; transport stays reserved.
+Agent ADD works with **no plugins**. This file defines the extension points and lists the plugins. The **code context** plugins are implemented and the **board** plugin is a set of tool-agnostic instructions; transport stays reserved.
 
 ## Contract
 
@@ -12,15 +12,15 @@ Agent ADD works with **no plugins**. This file defines the extension points and 
 
 ## Categories
 
-| # | Category | Purpose | Planned implementations | Version |
+| # | Category | Purpose | Planned implementations | Status |
 |---|---|---|---|---|
 | 1 | **Transport / communication** | How PM, Tech Lead and Worker exchange Intents, results and review verdicts, including across providers | `across-agents` — multi-provider agent-to-agent communication | hook only, not implemented yet |
-| 2 | **Board** | Optional tracking of Intents, status and PR links | Any board: Notion, Trello, GitHub Issues or another ([`board`](board/README.md)) | instructions in v0.3 |
-| 3 | **Code context** | Optional knowledge about the target codebase, kept outside it | [`knowledge-graph`](knowledge-graph/README.md) (GitNexus), [`wiki`](wiki/README.md) (OpenWiki-style) | implemented in v0.2 |
+| 2 | **Board** | Optional tracking of Intents, status and PR links | Any board: Notion, Trello, GitHub Issues or another ([`board`](board/README.md)) | instructions |
+| 3 | **Code context** | Optional knowledge about the target codebase, kept outside it | [`knowledge-graph`](knowledge-graph/README.md) (GitNexus), [`wiki`](wiki/README.md) (OpenWiki-style) | implemented |
 
 ### 1. Transport / communication
 
-Default in v0.1: the bots' native messaging. The `across-agents` plugin will carry the same payloads (Intent, result JSON, review verdict) between agents on different providers. Payloads stay the contracts in [`contracts/`](../contracts/).
+Default: the bots' native messaging. The `across-agents` plugin will carry the same payloads (Intent, result JSON, review verdict) between agents on different providers. Payloads stay the contracts in [`contracts/`](../contracts/).
 
 ### 2. Board
 
@@ -28,7 +28,7 @@ Default: none; the Intent is passed as a message. When a board is used, the **ca
 
 ### 3. Code context
 
-Default: none; roles read the real code directly. Two plugins, both implemented in v0.2 and both kept **outside the target repository**:
+Default: none; roles read the real code directly. Two plugins, both implemented and both kept **outside the target repository**:
 
 - **[`knowledge-graph`](knowledge-graph/README.md)** (engine: GitNexus): indexes the target codebase (symbols, dependencies, call graph) into `~/.agent-add/cache/<repo>/` and answers dependency and impact questions for the Tech Lead and the Worker. Falls back cleanly when GitNexus is not installed.
 - **[`wiki`](wiki/README.md)** (OpenWiki-style): architectural memory in `~/.agent-add/wikis/<repo>/` with four fixed files (`architecture.md`, `modules.md`, `conventions.md`, `decisions.md`). Generated at onboarding and updated after merge only when a PR changed architecture, modules or conventions. The optional result field `wiki_update_needed` signals that update.

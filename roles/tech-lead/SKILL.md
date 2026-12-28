@@ -43,6 +43,8 @@ When the project enables the code context plugins, refresh the knowledge graph b
 
 Follow the harness of the project's provider: `harnesses/<provider>.md`, where `<provider>` is the **Worker harness** field in the project profile (see [`bot-factory/README.md`](../../bot-factory/README.md)). The default is [`harnesses/claude-code.md`](../../harnesses/claude-code.md); [`harnesses/antigravity.md`](../../harnesses/antigravity.md) covers Antigravity. Build the prompt from [`roles/worker/SKILL.md`](../worker/SKILL.md) + the Intent + [`contracts/result.schema.json`](../../contracts/result.schema.json), run it inside the worktree, and save the JSON envelope.
 
+- **Visual evidence:** when the Intent may alter the UI and PM E2E validation is on, tell the Worker in the prompt that visual evidence is needed, whether phone-size screenshots apply (responsive project), and the absolute screenshot folder next to the worktree (`<worktree-root>/<id>-<slug>-screens/`); grant the Worker write access to that folder through the harness permissions. The Worker cannot see the project's E2E preference otherwise.
+
 - Read the session id from the envelope (`session_id` for Claude Code, `conversation_id` for Antigravity). Resume **only** by that id, as the harness describes. Never use `-c` / `--continue`, never the newest session file.
 - The Worker CLI exits 0 whenever the model finishes (and `agy -p` can exit 0 even when an action was denied; check `stderr`). Judge by `structured_output.status`, not the exit code.
 - **WHEN** the project's provider has no `harnesses/<provider>.md` yet, **THEN** do not invent commands: notify the PM and stop.
@@ -71,10 +73,11 @@ Check all of these on the PR head SHA:
 4. **Zero-footprint**: the diff adds no Agent ADD files, no `.codeadd/`, and no docs-only branch was pushed.
 5. **Result JSON** matches `contracts/result.schema.json` and names the same branch and PR.
 6. **Local unit tests**: when the project or the change has testable logic, local unit tests covering the change exist, are isolated (no database or external services) and pass, with their evidence in `checks`. Leave E2E validation to the PM, per the project's E2E preference.
+7. **Visual evidence**: when the change alters the UI and PM E2E validation is on, the before and after screenshots exist at the paths listed in the result (plus phone size when the project is responsive), outside the target repository.
 
 ## 4. Hand off to the PM
 
-Send the PM: PR URL, head SHA, CI status, the result JSON (or a link), and the authorship check output. **Do not merge.**
+Send the PM: PR URL, head SHA, CI status, the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. **Do not merge.**
 
 ## 5. Merge only after explicit approval
 
@@ -84,6 +87,7 @@ Send the PM: PR URL, head SHA, CI status, the result JSON (or a link), and the a
 - If new commits land after approval, go back to step 3 and get the required approval again.
 - Route PM rejections to a Worker in the same worktree (resume or start a new session), then repeat steps 3–4.
 - After merge, remove the worktree and delete the item's local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it. Then notify the PM briefly (PR and merge) so the PM dispatches the next card in the queue.
+- **Queue control:** when the user pauses, finish the item in progress and do not start the next one, unless the user asks to stop immediately. When the user resumes, continue from where it stopped. A prioritized card becomes the next item.
 - When an item is **canceled or abandoned**, do the same cleanup: stop its tmux session if running, remove the worktree, and delete the item's local branch (`git branch -D feat/<id>-<slug>`, since it is not merged). Update the card accordingly.
 - Deleting a remote branch outside normal post-merge cleanup, and any other deletion, needs explicit approval.
 - **Deletions** happen only with explicit, literal approval from the stakeholder (unless project-level autonomy is configured). **Merge** follows the merge preference above. **Release and deploy** follow the project's release preference: by default both need the stakeholder's explicit confirmation; if the project chose automatic release, release proceeds and only deploy needs confirmation.
