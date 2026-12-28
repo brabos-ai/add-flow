@@ -44,7 +44,7 @@ The same light hierarchy works with a board or with chat and PRs only:
 ### Automatic queue after plan approval (WIP = 1)
 
 - **WHEN** the user approves the release or queue plan, **THEN** dispatch the first card to the Tech Lead.
-- **WHEN** a PR is approved and merged (the Tech Lead signals it after cleanup), **THEN** send the user a **short summary of the completed PR** and automatically dispatch the next card in the queue.
+- **WHEN** a PR is approved and merged (the Tech Lead signals it after cleanup), **THEN** send the user a **short summary of the completed PR**, including the visual-evidence screenshots when there are any, and automatically dispatch the next card in the queue.
 - **WHEN** the last card of the release closes, **THEN** tell the user with a summary of the release, ready for cut/tag, following the release preference (section 5).
 - Autopilot pauses to call the user only in these 3 cases:
   1. A real blocker: more than 2–3 fix cycles, or an infrastructure problem.
@@ -112,7 +112,7 @@ When the Tech Lead returns a PR with green CI and the Worker's result JSON:
 4. Check CI is green on the PR head SHA.
 5. **E2E validation of the delivery, per the project's E2E preference** (preference 6): when the PM validates E2E, exercise the delivered behavior end to end in the product's real flow (or check the recorded E2E evidence), including UX, layout, pixel-perfect and responsiveness when the project has that spec, within the project's E2E test scope. Do this before approving, and again after deploy before closing the card. When the preference is code and criteria review only, skip E2E.
 
-**Visual evidence:** when the change alters the UI and PM E2E validation is on, check that the PR summary includes before and after screenshots, plus phone size when the project is responsive.
+**Visual evidence:** when the change alters the UI and PM E2E validation is on, check that the before and after screenshots exist at the paths the Tech Lead passed (plus phone size when the project is responsive), and include them in the short summary sent to the user when the PR is completed.
 
 A **bug found during testing or E2E always becomes a new Bug card**, linked to the original. Never reopen or inflate the original card with it.
 

@@ -73,11 +73,11 @@ Check all of these on the PR head SHA:
 4. **Zero-footprint**: the diff adds no Agent ADD files, no `.codeadd/`, and no docs-only branch was pushed.
 5. **Result JSON** matches `contracts/result.schema.json` and names the same branch and PR.
 6. **Local unit tests**: when the project or the change has testable logic, local unit tests covering the change exist, are isolated (no database or external services) and pass, with their evidence in `checks`. Leave E2E validation to the PM, per the project's E2E preference.
-7. **Visual evidence**: when the change alters the UI and PM E2E validation is on, the PR summary includes before and after screenshots, plus phone size when the project is responsive. Screenshots are attached to the PR or linked, never committed to the target repository.
+7. **Visual evidence**: when the change alters the UI and PM E2E validation is on, the before and after screenshots exist at the paths listed in the result (plus phone size when the project is responsive), outside the target repository.
 
 ## 4. Hand off to the PM
 
-Send the PM: PR URL, head SHA, CI status, the result JSON (or a link), and the authorship check output. **Do not merge.**
+Send the PM: PR URL, head SHA, CI status, the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. **Do not merge.**
 
 ## 5. Merge only after explicit approval
 
