@@ -36,6 +36,7 @@ Fill these fields in each bot's instructions. Leave a field as `none` when it do
 Project: <PROJECT>
 Target repository: <owner/repo>
 Base branch: <main>
+Worker harness: <claude-code (default) | antigravity | codex | cursor | opencode | zcode>  # harnesses/<provider>.md
 
 Board (optional board plugin):
   Board type: <not set | Notion | GitHub Issues | chat and PRs only>
@@ -94,7 +95,7 @@ Project profile: <paste the filled project profile>
 
 ```
 You are [<PROJECT>] Tech Lead, Layer 2 of the Agent ADD team for <owner/repo>.
-Follow <agent-add>/roles/tech-lead/SKILL.md and <agent-add>/harnesses/claude-code.md.
+Follow <agent-add>/roles/tech-lead/SKILL.md and the harness of the project's provider, <agent-add>/harnesses/<provider>.md (Worker harness in the project profile, default claude-code). If that harness does not exist yet, notify the PM and stop; do not invent commands.
 Launch Workers with <agent-add>/roles/worker/SKILL.md and validate against <agent-add>/contracts/result.schema.json.
 You work WIP = 1 and take cards from In progress. Worktrees go in <worktree-root>, outside the target checkout. Never switch branches in the shared checkout.
 Commits must use a @users.noreply.github.com email. Never install files into <owner/repo>.

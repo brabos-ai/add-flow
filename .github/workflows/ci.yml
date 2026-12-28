@@ -20,7 +20,7 @@ jobs:
         run: |
           missing=0
           for f in README.md roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/worker/SKILL.md \
-                   contracts/intent.md contracts/result.schema.json harnesses/claude-code.md \
+                   contracts/intent.md contracts/result.schema.json harnesses/claude-code.md harnesses/antigravity.md \
                    plugins/README.md bot-factory/README.md .github/workflows/ci.yml .gitignore \
                    plugins/knowledge-graph/README.md plugins/wiki/README.md \
                    plugins/wiki/templates/architecture.md plugins/wiki/templates/modules.md \

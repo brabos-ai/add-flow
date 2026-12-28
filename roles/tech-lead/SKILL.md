@@ -40,10 +40,11 @@ When the project enables the code context plugins, refresh the knowledge graph b
 
 ## 2. Launch and resume the Worker
 
-Follow [`harnesses/claude-code.md`](../../harnesses/claude-code.md). Build the prompt from [`roles/worker/SKILL.md`](../worker/SKILL.md) + the Intent + [`contracts/result.schema.json`](../../contracts/result.schema.json), run it inside the worktree, and save the JSON envelope.
+Follow the harness of the project's provider: `harnesses/<provider>.md`, where `<provider>` is the **Worker harness** field in the project profile (see [`bot-factory/README.md`](../../bot-factory/README.md)). The default is [`harnesses/claude-code.md`](../../harnesses/claude-code.md); [`harnesses/antigravity.md`](../../harnesses/antigravity.md) covers Antigravity. Build the prompt from [`roles/worker/SKILL.md`](../worker/SKILL.md) + the Intent + [`contracts/result.schema.json`](../../contracts/result.schema.json), run it inside the worktree, and save the JSON envelope.
 
-- Read `session_id` from the envelope. Resume **only** with `--resume <session_id>`. Never `claude -c` / `--continue`, never the newest `.jsonl`.
-- `claude -p` exits 0 whenever the model finishes. Judge by `structured_output.status`, not the exit code.
+- Read the session id from the envelope (`session_id` for Claude Code, `conversation_id` for Antigravity). Resume **only** by that id, as the harness describes. Never use `-c` / `--continue`, never the newest session file.
+- The Worker CLI exits 0 whenever the model finishes (and `agy -p` can exit 0 even when an action was denied; check `stderr`). Judge by `structured_output.status`, not the exit code.
+- **WHEN** the project's provider has no `harnesses/<provider>.md` yet, **THEN** do not invent commands: notify the PM and stop.
 - `needs-approval`: answer in the same session if the answer is within the Intent; otherwise ask the PM.
 - `stopped` / `failed`: read `reason`, fix the cause (permissions, environment) or report it.
 - `blocked`: the Worker hit the fix-cycle cap. Read the diagnostic in `reason` and report it to the PM (or the stakeholder); do not relaunch the same fix loop.
