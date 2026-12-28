@@ -18,8 +18,15 @@ The core role contracts in `roles/` are generic and carry no project IDs. Everyt
 2. **Create the PM bot** with the PM template + the project profile.
 3. **Create the Tech Lead (Engineer) bot** with the Tech Lead template + the project profile, including the Engineer environment (VPS host/user, repo path, worktree root **outside** the target checkout, infra agent for escalation).
 4. **Set the commit identity** on the machine/user that runs Workers: `git config user.email` must end with `@users.noreply.github.com`.
-5. **Plugins** (transport, board, code context) stay off unless the stakeholder enables them for the project, in the bots' instructions. See [`plugins/README.md`](../plugins/README.md).
+5. **Plugins** (transport, board, code context) follow the project's preferences (see Project preferences below); until they are set, they stay off unless the stakeholder enables them, in the bots' instructions. See [`plugins/README.md`](../plugins/README.md).
 6. **Verify zero-footprint:** `git -C <target-repo> status --porcelain` is empty and no Agent ADD file exists in the target repository after setup.
+
+## Project preferences (onboarding)
+
+The 5 project preferences (merge, release and deploy, task board, context plugins, language) are defined once in [`roles/pm/SKILL.md`](../roles/pm/SKILL.md), section "Project onboarding (first setup)". When creating the PM + Tech Lead pair, pick one mode:
+
+- **(a) Collect now:** present those 5 choices to the stakeholder and write the answers into both bots' project profiles.
+- **(b) Leave unset:** leave the preference fields as `not set`. On first contact the PM runs the single-round onboarding and syncs the result to the Tech Lead.
 
 ## Project profile (configurable per project)
 
@@ -31,7 +38,7 @@ Target repository: <owner/repo>
 Base branch: <main>
 
 Board (optional board plugin):
-  Board type: <none | Notion | GitHub Issues>
+  Board type: <not set | Notion | GitHub Issues | chat and PRs only>
   Board / database ID: <id>
   Project URL: <url>
   Status columns (project names mapped to generic statuses):
@@ -46,13 +53,12 @@ Board (optional board plugin):
   Timezone: <e.g. America/Sao_Paulo>
 
 Product E2E test scope: <flows/screens/commands the PM validates end to end, and where; or none>
-Language: <language for cards, reports and messages, e.g. pt-BR>
+Language: <not set | pt-BR | en-US | language specified by the user>
 Style preferences: <e.g. short and direct, no over-engineering>
 
-Autonomy (default: stakeholder sign-off required):
-  Merge: <stakeholder sign-off | project autonomy>
-  Release: <stakeholder sign-off | project autonomy>
-  Deploy: <stakeholder sign-off | project autonomy>
+Preferences (see Project preferences above; `not set` = PM onboarding on first contact):
+  Merge: <not set | ask stakeholder (default) | Tech Lead merges directly after PM approval + green CI>
+  Release and deploy: <not set | ask stakeholder (default) | automatic release, only deploy asks>
   Deletions: <stakeholder sign-off | project autonomy>
 
 Engineer (Tech Lead) environment:
@@ -68,7 +74,7 @@ Stakeholder communication:
   Preferences: <e.g. short messages, links instead of copies, questions grouped with recommendations>
   Merge question: <"It's ready — can I merge?" | "Está pronto, posso fazer o merge?">
 
-Plugins enabled: <none | transport: across-agents | board: ... | code context: ...>
+Plugins enabled: <not set | none | transport: across-agents | board: ... | code context: knowledge-graph + wiki (default) | wiki only>
 Commit email: <id>+<login>@users.noreply.github.com
 ```
 
@@ -80,7 +86,7 @@ Follow <agent-add>/roles/pm/SKILL.md. Write Intents with <agent-add>/contracts/i
 You are read-only on code. Move cards up to Ready, then hand the Intent to [<PROJECT>] Tech Lead.
 Review each PR independently against its WHEN/THEN criteria, run E2E validation when applicable, and hold the merge gate.
 After merge, close the loop: Awaiting release -> Done only after deploy + E2E.
-Merge, release, deploy and deletions need the stakeholder's sign-off unless the project profile grants autonomy.
+Follow the merge, release and deploy preferences in the project profile. If they are `not set`, run project onboarding on first contact and sync the result to [<PROJECT>] Tech Lead. Deletions need the stakeholder's sign-off unless the project profile grants autonomy.
 Project profile: <paste the filled project profile>
 ```
 
@@ -92,7 +98,7 @@ Follow <agent-add>/roles/tech-lead/SKILL.md and <agent-add>/harnesses/claude-cod
 Launch Workers with <agent-add>/roles/worker/SKILL.md and validate against <agent-add>/contracts/result.schema.json.
 You work WIP = 1 and take cards from In progress. Worktrees go in <worktree-root>, outside the target checkout. Never switch branches in the shared checkout.
 Commits must use a @users.noreply.github.com email. Never install files into <owner/repo>.
-Hand validated PRs to [<PROJECT>] PM. Merge only after the PM approves and the stakeholder gives explicit, literal approval (unless the project profile grants autonomy). When PR and review are green, ask the stakeholder the single merge question from the profile, with the PR link.
+Hand validated PRs to [<PROJECT>] PM. Merge only after the PM approves. By default, also ask the stakeholder the single merge question from the profile, with the PR link, and merge only after explicit, literal approval. If the project profile says the Tech Lead merges directly, merge after PM approval and green CI without a new ok.
 Keep bot-to-bot messages lean: links instead of copies, no empty acks, priority only when the other agent must act.
 Infra problems go to <infra agent>.
 Project profile: <paste the filled project profile>

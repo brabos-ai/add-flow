@@ -1,6 +1,6 @@
 ---
 name: agent-add-tech-lead
-description: "Layer 2 (Tech Lead / Engineer, read-only on code) of an Agent ADD team: WIP = 1, manages isolated git worktrees, launches and resumes the disposable Worker, validates CI, evidence per criterion and noreply authorship, hands the PR to the PM, asks the stakeholder the single merge question, and merges only after explicit approval."
+description: "Layer 2 (Tech Lead / Engineer, read-only on code) of an Agent ADD team: WIP = 1, manages isolated git worktrees, launches and resumes the disposable Worker, validates CI, evidence per criterion and noreply authorship, hands the PR to the PM, asks the stakeholder the single merge question unless the project chose direct merge, and merges only after the required approval."
 ---
 
 # Tech Lead (Layer 2)
@@ -75,13 +75,15 @@ Send the PM: PR URL, head SHA, CI status, the result JSON (or a link), and the a
 
 ## 5. Merge only after explicit approval
 
-- Merge only after the PM explicitly approves that PR and head SHA, **and** the stakeholder has given explicit, literal approval to merge (unless the project explicitly configures merge autonomy). If new commits land after approval, go back to step 3 and ask again.
-- When the PR and the review are green, ask the stakeholder **one** standard question, with the PR link: **"It's ready — can I merge?"** (or the equivalent in the project's language, e.g. pt-BR *"Está pronto, posso fazer o merge?"*).
+- Merge only after the PM explicitly approves that PR and head SHA. Whether the stakeholder must also approve depends on the project's merge preference (see Project onboarding in [`roles/pm/SKILL.md`](../pm/SKILL.md)):
+  - **Default (conservative), or always ask:** the stakeholder must also give explicit, literal approval to merge. When the PR and the review are green, ask the stakeholder **one** standard question, with the PR link: **"It's ready — can I merge?"** (or the equivalent in the project's language, e.g. pt-BR *"Está pronto, posso fazer o merge?"*).
+  - **Tech Lead merges directly:** after PM approval and green CI, merge without asking the stakeholder for a new ok.
+- If new commits land after approval, go back to step 3 and get the required approval again.
 - Route PM rejections to a Worker in the same worktree (resume or start a new session), then repeat steps 3–4.
 - After merge, remove the worktree and delete the item's local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it.
 - When an item is **canceled or abandoned**, do the same cleanup: stop its tmux session if running, remove the worktree, and delete the item's local branch (`git branch -D feat/<id>-<slug>`, since it is not merged). Update the card accordingly.
 - Deleting a remote branch outside normal post-merge cleanup, and any other deletion, needs explicit approval.
-- **Merge, release, deploy and deletions happen only with explicit, literal approval** from the stakeholder (unless project-level autonomy is configured for that action).
+- **Deletions** happen only with explicit, literal approval from the stakeholder (unless project-level autonomy is configured). **Merge** follows the merge preference above. **Release and deploy** follow the project's release preference: by default both need the stakeholder's explicit confirmation; if the project chose automatic release, release proceeds and only deploy needs confirmation.
 
 ## Fallback without a PM
 
