@@ -43,7 +43,10 @@ $HomeDir = $env:USERPROFILE
 if (-not $HomeDir) { $HomeDir = $HOME }
 if (-not $HomeDir) { throw "install.ps1: USERPROFILE is not set" }
 
-if (-not $Repo) { if ($env:AGENT_ADD_REPO) { $Repo = $env:AGENT_ADD_REPO } else { $Repo = $DefaultRepo } }
+$RepoExplicit = $PSBoundParameters.ContainsKey("Repo") -and $Repo
+if (-not $Repo) {
+  if ($env:AGENT_ADD_REPO) { $Repo = $env:AGENT_ADD_REPO; $RepoExplicit = $true } else { $Repo = $DefaultRepo }
+}
 if (-not $Ref -and $env:AGENT_ADD_REF) { $Ref = $env:AGENT_ADD_REF }
 
 $Dest = Join-Path $HomeDir ".agent-add"
@@ -358,6 +361,44 @@ function Test-ProviderInstalled([string]$P) {
 }
 
 
+
+# Local paths become absolute so a later check from another directory still finds them.
+# scheme:// and scp-like git@host:path are left unchanged.
+function ConvertTo-NormalizedRepo([string]$RepoUrl) {
+  if ($RepoUrl -match '://') { return $RepoUrl }
+  if ($RepoUrl -match '^[^/\\]+@[^:]+:') { return $RepoUrl }
+  if ([System.IO.Path]::IsPathRooted($RepoUrl)) { return $RepoUrl }
+  $base = (Get-Location).ProviderPath
+  return [System.IO.Path]::GetFullPath((Join-Path $base $RepoUrl))
+}
+
+# Drop user:password credentials from scheme:// URLs. Keep git@host and ssh://git@host.
+function ConvertTo-SafeRepo([string]$RepoUrl) {
+  if ($RepoUrl -match '^([A-Za-z][A-Za-z0-9+.-]*://)[^/@]*:[^/@]*@(.+)$') {
+    return $Matches[1] + $Matches[2]
+  }
+  return $RepoUrl
+}
+
+function Get-StoredRepo {
+  $repoFile = Join-Path $Dest "REPO"
+  if (-not (Test-Path -LiteralPath $repoFile -PathType Leaf)) { return "" }
+  $line = ((Get-Content -LiteralPath $repoFile -TotalCount 1) | ForEach-Object { "$_".Trim() })
+  if (-not $line) { return "" }
+  return (ConvertTo-SafeRepo $line)
+}
+
+function Save-Repo {
+  $repoFile = Join-Path $Dest "REPO"
+  if ($From) {
+    if (Test-Path -LiteralPath $repoFile) { Remove-Item -LiteralPath $repoFile -Force }
+    return
+  }
+  $saved = ConvertTo-SafeRepo (ConvertTo-NormalizedRepo $Repo)
+  $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+  [System.IO.File]::WriteAllText($repoFile, "$saved`n", $utf8NoBom)
+}
+
 # ---- Update check and update -------------------------------------------------
 
 # Latest vX.Y.Z tag, or "" when none. Throws when the remote cannot be reached.
@@ -432,6 +473,11 @@ function Assert-ProvidersAvailable([string[]]$Providers) {
 
 if ($CheckUpdate -or $Update) {
   if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "install.ps1: git is required to check releases" }
+  if (-not $RepoExplicit) {
+    $savedRepo = Get-StoredRepo
+    if ($savedRepo) { $Repo = $savedRepo }
+  }
+  $Repo = ConvertTo-NormalizedRepo $Repo
   $label = Get-InstalledVersionLabel
   $current = Get-InstalledRelease $label
   $latest = Get-LatestReleaseTag $Repo
@@ -539,6 +585,8 @@ if ($Uninstall) {
     }
     $verFile = Join-Path $Dest "VERSION"
     if (Test-Path -LiteralPath $verFile) { Remove-Item -LiteralPath $verFile -Force }
+    $repoFile = Join-Path $Dest "REPO"
+    if (Test-Path -LiteralPath $repoFile) { Remove-Item -LiteralPath $repoFile -Force }
     Write-Host "removed kit files from $Dest (kept cache/ and wikis/ if present)"
   }
   exit 0
@@ -627,6 +675,7 @@ try {
   }
   $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
   [System.IO.File]::WriteAllText((Join-Path $Dest "VERSION"), "$VersionLabel`n", $utf8NoBom)
+  Save-Repo
 
   New-Item -ItemType Directory -Path (Split-Path -Parent $Link) -Force | Out-Null
   if (Test-Exists $Link) {

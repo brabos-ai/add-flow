@@ -13,6 +13,8 @@ DEST="$HOME/.agent-add"
 FROM=""
 PROVIDER="claude"
 REPO="${AGENT_ADD_REPO:-$DEFAULT_REPO}"
+REPO_EXPLICIT=0
+if [ -n "${AGENT_ADD_REPO:-}" ]; then REPO_EXPLICIT=1; fi
 REF="${AGENT_ADD_REF:-}"
 UNINSTALL=0
 CHECK_UPDATE=0
@@ -42,8 +44,8 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --from) need_value "$@"; FROM="$2"; shift 2 ;;
     --from=*) FROM="${1#*=}"; shift ;;
-    --repo) need_value "$@"; REPO="$2"; shift 2 ;;
-    --repo=*) REPO="${1#*=}"; shift ;;
+    --repo) need_value "$@"; REPO="$2"; REPO_EXPLICIT=1; shift 2 ;;
+    --repo=*) REPO="${1#*=}"; REPO_EXPLICIT=1; shift ;;
     --ref) need_value "$@"; REF="$2"; shift 2 ;;
     --ref=*) REF="${1#*=}"; shift ;;
     --provider) need_value "$@"; PROVIDER="$2"; shift 2 ;;
@@ -297,6 +299,53 @@ shared_skill_sibling() {
 }
 
 
+
+# Local paths become absolute so a later check from another directory still finds them.
+# scheme:// and scp-like git@host:path are left unchanged.
+normalize_repo() {
+  local r="$1"
+  case "$r" in
+    *://*) printf '%s' "$r" ;;
+    *@*:*) printf '%s' "$r" ;;
+    /*) printf '%s' "$r" ;;
+    *)
+      if [ -d "$r" ]; then
+        (cd "$r" && pwd)
+      else
+        printf '%s/%s' "$(pwd)" "$r"
+      fi
+      ;;
+  esac
+}
+
+# Drop user:password credentials from scheme:// URLs. Keep git@host and ssh://git@host.
+sanitize_repo() {
+  local r="$1"
+  if printf '%s' "$r" | grep -Eq '^[A-Za-z][A-Za-z0-9+.-]*://[^/@]*:[^/@]*@'; then
+    printf '%s' "$r" | sed -E 's#^([A-Za-z][A-Za-z0-9+.-]*://)[^/@]*:[^/@]*@#\1#'
+  else
+    printf '%s' "$r"
+  fi
+}
+
+stored_repo() {
+  local f="$DEST/REPO" line
+  [ -f "$f" ] || return 0
+  line="$(head -n 1 "$f" | tr -d '\r')"
+  [ -n "$line" ] || return 0
+  sanitize_repo "$line"
+}
+
+save_repo() {
+  local saved
+  if [ -n "$FROM" ]; then
+    rm -f "$DEST/REPO"
+    return 0
+  fi
+  saved="$(sanitize_repo "$(normalize_repo "$REPO")")"
+  printf '%s\n' "$saved" > "$DEST/REPO"
+}
+
 # ---- Update check and update -------------------------------------------------
 
 # Latest vX.Y.Z tag. Returns 2 when the remote cannot be reached (network failure).
@@ -363,6 +412,11 @@ precheck_providers() {
 
 if [ "$CHECK_UPDATE" -eq 1 ] || [ "$UPDATE" -eq 1 ]; then
   command -v git >/dev/null 2>&1 || die "git is required to check releases"
+  if [ "$REPO_EXPLICIT" -eq 0 ]; then
+    saved_repo="$(stored_repo)"
+    if [ -n "$saved_repo" ]; then REPO="$saved_repo"; fi
+  fi
+  REPO="$(normalize_repo "$REPO")"
   label="$(installed_version_label)"
   current="$(installed_release "$label")"
   latest=""
@@ -457,7 +511,7 @@ if [ "$UNINSTALL" -eq 1 ]; then
     for item in "${KIT_ITEMS[@]}"; do
       rm -rf "$DEST/$item"
     done
-    rm -f "$DEST/VERSION"
+    rm -f "$DEST/VERSION" "$DEST/REPO"
     echo "removed kit files from $DEST (kept cache/ and wikis/ if present)"
   fi
   exit 0
@@ -534,6 +588,7 @@ for item in "${KIT_ITEMS[@]}"; do
   fi
 done
 printf '%s\n' "$VERSION_LABEL" > "$DEST/VERSION"
+save_repo
 
 mkdir -p "$(dirname "$LINK")"
 ln -sfn "$TARGET" "$LINK"
