@@ -15,17 +15,22 @@ PROVIDER="claude"
 REPO="${AGENT_ADD_REPO:-$DEFAULT_REPO}"
 REF="${AGENT_ADD_REF:-}"
 UNINSTALL=0
+CHECK_UPDATE=0
+UPDATE=0
 TMP=""
+SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 
 usage() {
   cat <<'EOF'
-Usage: install.sh [--from <dir>] [--repo <url>] [--ref <ref>] [--provider <name>] [--uninstall]
+Usage: install.sh [--from <dir>] [--repo <url>] [--ref <ref>] [--provider <name>] [--uninstall] [--check-update] [--update]
 
   --from <dir>        Install from a local checkout (default: clone latest release tag, fallback to main)
   --repo <url>        Repository to clone (default: https://github.com/brabos-ai/agent-add.git, env AGENT_ADD_REPO)
   --ref <ref>         Tag, branch or commit SHA to install (default: latest vX.Y.Z release tag or main, env AGENT_ADD_REF)
   --provider <name>   Provider: claude, codex, antigravity, cursor, opencode, zcode (default: claude)
   --uninstall         Remove this provider's links (and the kit files if no other provider remains); keeps cache/ and wikis/
+  --check-update      Report whether a newer release exists (changes nothing)
+  --update            Update the kit and every installed provider to the latest release
   -h, --help          Show this help
 EOF
 }
@@ -45,6 +50,8 @@ while [ $# -gt 0 ]; do
     --provider) need_value "$@"; PROVIDER="$2"; shift 2 ;;
     --provider=*) PROVIDER="${1#*=}"; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
+    --check-update) CHECK_UPDATE=1; shift ;;
+    --update) UPDATE=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; die "unknown option: $1" ;;
   esac
@@ -289,6 +296,139 @@ shared_skill_sibling() {
     *) printf '' ;;
   esac
 }
+
+
+# ---- Update check and update -------------------------------------------------
+
+# Latest vX.Y.Z tag. Returns 2 when the remote cannot be reached (network failure).
+latest_release_tag() {
+  local raw tags
+  if ! raw="$(git ls-remote --tags --refs "$REPO" 'v*' 2>/dev/null)"; then
+    return 2
+  fi
+  tags="$(printf '%s\n' "$raw" | awk '{print $2}' | sed 's|^refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)"
+  if [ -n "$tags" ]; then
+    printf '%s\n' "$tags" | sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1 | sed 's/^/v/'
+  fi
+}
+
+# True when version $1 (vX.Y.Z) is strictly newer than $2.
+version_gt() {
+  [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "${1#v}" "${2#v}" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)" = "${1#v}" ]
+}
+
+installed_version_label() {
+  [ -f "$DEST/VERSION" ] || die "no agent-add installation found ($DEST/VERSION is missing)"
+  head -n 1 "$DEST/VERSION" | tr -d '\r'
+}
+
+# Prints the installed release tag, or nothing when the install is not from a release.
+installed_release() {
+  local first="${1%% *}"
+  if printf '%s' "$first" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+    printf '%s' "$first"
+  fi
+}
+
+installed_providers() {
+  local p
+  for p in "${ALL_PROVIDERS[@]}"; do
+    if provider_installed "$p"; then printf '%s\n' "$p"; fi
+  done
+}
+
+set_provider_paths() {
+  PROVIDER="$1"
+  AGENT_EXT="md"
+  case "$PROVIDER" in
+    claude) LINK="$HOME/.claude/skills/$SKILL_NAME"; AGENTS_DIR="$HOME/.claude/agents" ;;
+    codex) LINK="$HOME/.agents/skills/$SKILL_NAME"; AGENTS_DIR="$HOME/.codex/agents"; AGENT_EXT="toml" ;;
+    antigravity) LINK="$HOME/.gemini/config/skills/$SKILL_NAME"; AGENTS_DIR="$HOME/.gemini/config/agents" ;;
+    cursor) LINK="$HOME/.cursor/skills/$SKILL_NAME"; AGENTS_DIR="$HOME/.cursor/agents" ;;
+    opencode) LINK="$HOME/.config/opencode/skills/$SKILL_NAME"; AGENTS_DIR="$HOME/.config/opencode/agents" ;;
+    zcode) LINK="$HOME/.agents/skills/$SKILL_NAME"; AGENTS_DIR="$HOME/.zcode/agents" ;;
+  esac
+}
+
+# Same third-party pre-check as install, for every installed provider, before changing anything.
+precheck_providers() {
+  local p saved_provider="$PROVIDER" name
+  for p in "$@"; do
+    set_provider_paths "$p"
+    if [ -L "$LINK" ]; then
+      if [ "$(readlink "$LINK")" != "$TARGET" ]; then
+        die "$LINK is a symlink to $(readlink "$LINK"), not created by agent-add; move it away and re-run"
+      fi
+    elif [ -e "$LINK" ]; then
+      die "$LINK exists and is not a symlink; move it away and re-run"
+    fi
+    for name in "${SUBAGENTS[@]}"; do
+      check_agent "$name"
+    done
+  done
+  set_provider_paths "$saved_provider"
+}
+
+if [ "$CHECK_UPDATE" -eq 1 ] || [ "$UPDATE" -eq 1 ]; then
+  command -v git >/dev/null 2>&1 || die "git is required to check releases"
+  label="$(installed_version_label)"
+  current="$(installed_release "$label")"
+  latest=""
+  rc=0
+  latest="$(latest_release_tag)" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    die "could not reach $REPO to check the latest release (network?)"
+  fi
+
+  if [ "$CHECK_UPDATE" -eq 1 ]; then
+    echo "installed: $label"
+    if [ -z "$latest" ]; then
+      echo "no release published yet"
+    elif [ -z "$current" ]; then
+      echo "latest release: $latest"
+      echo "installed from a non-release source; --update will not switch automatically"
+    elif version_gt "$latest" "$current"; then
+      echo "latest release: $latest"
+      echo "update available: $current -> $latest (run: ~/.agent-add/install.sh --update)"
+    else
+      echo "latest release: $latest"
+      echo "up to date"
+    fi
+    exit 0
+  fi
+
+  if [ -z "$current" ]; then
+    die "installed from a non-release source ($label); not updating automatically. Reinstall explicitly, e.g. ./install.sh --ref <tag> or ./install.sh --from <dir>"
+  fi
+  if [ -z "$latest" ] || ! version_gt "$latest" "$current"; then
+    echo "already on the latest release ($label); nothing changed"
+    exit 0
+  fi
+
+  mapfile -t providers < <(installed_providers)
+  if [ "${#providers[@]}" -gt 0 ]; then
+    precheck_providers "${providers[@]}"
+  fi
+
+  # Run the update from a temporary copy, so replacing ~/.agent-add/install.sh cannot break this run.
+  if [ -z "${AGENT_ADD_UPDATE_RUNNER:-}" ]; then
+    runner_dir="$(mktemp -d)"
+    cp "$SELF" "$runner_dir/install.sh"
+    rc=0
+    AGENT_ADD_UPDATE_RUNNER=1 bash "$runner_dir/install.sh" --update --repo "$REPO" || rc=$?
+    rm -rf "$runner_dir"
+    exit "$rc"
+  fi
+
+  if [ "${#providers[@]}" -eq 0 ]; then
+    die "no installed provider found in $DEST; reinstall explicitly"
+  fi
+  for p in "${providers[@]}"; do
+    bash "$SELF" --repo "$REPO" --ref "$latest" --provider "$p" >/dev/null
+  done
+  echo "updated agent-add: $label -> $(head -n 1 "$DEST/VERSION") (providers: ${providers[*]})"
+  exit 0
+fi
 
 if [ "$UNINSTALL" -eq 1 ]; then
   # Provider-scoped: remove only this provider's managed links and rendered files.

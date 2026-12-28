@@ -282,6 +282,78 @@ jobs:
           grep -qx "$SHA1 ($SHA1)" "$TMPBASE/h_sha/.agent-add/VERSION"
           echo "ok   install.sh: release tag, fallback to main, and --ref passed"
 
+          # 7. --check-update and --update
+          HU="$TMPBASE/h_upd"
+          mkdir -p "$HU/.agent-add/cache/demo" "$HU/.agent-add/wikis/demo"
+          echo "keep-cache" > "$HU/.agent-add/cache/demo/index.txt"
+          echo "keep-wiki" > "$HU/.agent-add/wikis/demo/architecture.md"
+          HOME="$HU" ./install.sh --repo "$BARE" --ref v0.10.0 --provider claude
+          HOME="$HU" ./install.sh --repo "$BARE" --ref v0.10.0 --provider codex
+
+          HOME="$HU" "$HU/.agent-add/install.sh" --check-update --repo "$BARE" > "$TMPBASE/upd_check1"
+          grep -q "up to date" "$TMPBASE/upd_check1"
+          grep -qx "v0.10.0 ($SHA10)" "$HU/.agent-add/VERSION"
+
+          echo "<!-- newer -->" >> "$SEED/README.md"
+          git -C "$SEED" commit -q -am "v0.11.0"
+          git -C "$SEED" tag v0.11.0
+          SHA11="$(git -C "$SEED" rev-parse --short HEAD)"
+          git -C "$SEED" push -q "$BARE" main --tags
+
+          HOME="$HU" "$HU/.agent-add/install.sh" --check-update --repo "$BARE" > "$TMPBASE/upd_check2"
+          grep -q "update available: v0.10.0 -> v0.11.0" "$TMPBASE/upd_check2"
+          grep -qx "v0.10.0 ($SHA10)" "$HU/.agent-add/VERSION"
+          ! grep -q "newer" "$HU/.agent-add/README.md"
+
+          HOME="$HU" "$HU/.agent-add/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_run"
+          grep -q "updated agent-add: v0.10.0 ($SHA10) -> v0.11.0 ($SHA11)" "$TMPBASE/upd_run"
+          grep -q "providers: claude codex" "$TMPBASE/upd_run"
+          grep -qx "v0.11.0 ($SHA11)" "$HU/.agent-add/VERSION"
+          grep -q "newer" "$HU/.agent-add/README.md"
+          [ "$(cat "$HU/.agent-add/cache/demo/index.txt")" = "keep-cache" ]
+          [ "$(cat "$HU/.agent-add/wikis/demo/architecture.md")" = "keep-wiki" ]
+          [ -L "$HU/.claude/agents/agent-add-reviewer.md" ]
+          [ -L "$HU/.codex/agents/agent-add-reviewer.toml" ]
+
+          HOME="$HU" "$HU/.agent-add/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_again"
+          grep -q "already on the latest release" "$TMPBASE/upd_again"
+          grep -q "nothing changed" "$TMPBASE/upd_again"
+          grep -qx "v0.11.0 ($SHA11)" "$HU/.agent-add/VERSION"
+
+          HOME="$TMPBASE/h_main" "$TMPBASE/h_main/.agent-add/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_main" 2>&1 && { echo "FAIL: --update switched a main install"; exit 1; }
+          grep -q "installed from a non-release source" "$TMPBASE/upd_main"
+          grep -q "Reinstall explicitly" "$TMPBASE/upd_main"
+          grep -qx "main ($SHA1)" "$TMPBASE/h_main/.agent-add/VERSION"
+
+          HF="$TMPBASE/h_from"
+          HOME="$HF" ./install.sh --from . --provider claude
+          HOME="$HF" "$HF/.agent-add/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_from" 2>&1 && { echo "FAIL: --update switched a --from install"; exit 1; }
+          grep -q "installed from a non-release source" "$TMPBASE/upd_from"
+          grep -q "^local" "$HF/.agent-add/VERSION"
+
+          if HOME="$TMPBASE/h_none" ./install.sh --update --repo "$BARE" > "$TMPBASE/upd_none" 2>&1; then
+            echo "FAIL: --update succeeded with no installation"; exit 1
+          fi
+          grep -q "no agent-add installation found" "$TMPBASE/upd_none"
+          if HOME="$TMPBASE/h_none" ./install.sh --check-update --repo "$BARE" > "$TMPBASE/chk_none" 2>&1; then
+            echo "FAIL: --check-update succeeded with no installation"; exit 1
+          fi
+          grep -q "no agent-add installation found" "$TMPBASE/chk_none"
+
+          echo "<!-- newer2 -->" >> "$SEED/README.md"
+          git -C "$SEED" commit -q -am "v0.12.0"
+          git -C "$SEED" tag v0.12.0
+          git -C "$SEED" push -q "$BARE" main --tags
+          rm -f "$HU/.codex/agents/agent-add-reviewer.toml"
+          echo "mine" > "$HU/.codex/agents/agent-add-reviewer.toml"
+          if HOME="$HU" "$HU/.agent-add/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_third" 2>&1; then
+            echo "FAIL: --update overwrote a third-party file"; exit 1
+          fi
+          grep -q "move it away and re-run" "$TMPBASE/upd_third"
+          [ "$(cat "$HU/.codex/agents/agent-add-reviewer.toml")" = "mine" ]
+          grep -qx "v0.11.0 ($SHA11)" "$HU/.agent-add/VERSION"
+          echo "ok   install.sh: --check-update and --update passed"
+
       - name: install.ps1 syntax, multi-provider, TOML, --ref and uninstall checks (pwsh)
         shell: pwsh
         run: |
@@ -432,6 +504,77 @@ jobs:
             ./install.ps1 -Repo $bare -Ref $sha1 | Out-Host
             if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".agent-add/VERSION")).Trim() -ne "$sha1 ($sha1)") { throw "explicit -Ref sha failed" }
             Write-Host "ok   install.ps1: release tag, fallback to main, and -Ref passed"
+
+            # 7. -CheckUpdate and -Update
+            $hu = Join-Path $tmpBase "h_upd"
+            New-Item -ItemType Directory -Path (Join-Path $hu ".agent-add/cache/demo"), (Join-Path $hu ".agent-add/wikis/demo") -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $hu ".agent-add/cache/demo/index.txt") -Value "keep-cache"
+            Set-Content -LiteralPath (Join-Path $hu ".agent-add/wikis/demo/architecture.md") -Value "keep-wiki"
+            $env:USERPROFILE = $hu
+            ./install.ps1 -Repo $bare -Ref v0.10.0 -Provider claude | Out-Host
+            ./install.ps1 -Repo $bare -Ref v0.10.0 -Provider codex | Out-Host
+            $installed = Join-Path $hu ".agent-add/install.ps1"
+
+            $check1 = & pwsh -NoProfile -File $installed -CheckUpdate -Repo $bare 2>&1 | Out-String
+            if ($LASTEXITCODE -ne 0 -or $check1 -notmatch "up to date") { throw "-CheckUpdate did not report up to date: $check1" }
+            if ((Get-Content -Raw (Join-Path $hu ".agent-add/VERSION")).Trim() -ne "v0.10.0 ($sha10)") { throw "-CheckUpdate changed VERSION" }
+
+            Add-Content -LiteralPath (Join-Path $seed "README.md") -Value "<!-- newer -->"
+            & git -C $seed commit -q -am "v0.11.0"
+            & git -C $seed tag v0.11.0
+            $sha11 = (& git -C $seed rev-parse --short HEAD).Trim()
+            & git -C $seed push -q $bare main --tags
+
+            $check2 = & pwsh -NoProfile -File $installed -CheckUpdate -Repo $bare 2>&1 | Out-String
+            if ($LASTEXITCODE -ne 0 -or $check2 -notmatch "update available: v0.10.0 -> v0.11.0") { throw "-CheckUpdate did not report the newer release: $check2" }
+            if ((Get-Content -Raw (Join-Path $hu ".agent-add/VERSION")).Trim() -ne "v0.10.0 ($sha10)") { throw "-CheckUpdate changed the installation" }
+
+            $upd = & pwsh -NoProfile -File $installed -Update -Repo $bare 2>&1 | Out-String
+            if ($LASTEXITCODE -ne 0) { throw "-Update failed: $upd" }
+            if ($upd -notmatch [regex]::Escape("updated agent-add: v0.10.0 ($sha10) -> v0.11.0 ($sha11)")) { throw "-Update did not show previous and new versions: $upd" }
+            if ($upd -notmatch "providers: claude codex") { throw "-Update did not update every installed provider: $upd" }
+            if ((Get-Content -Raw (Join-Path $hu ".agent-add/VERSION")).Trim() -ne "v0.11.0 ($sha11)") { throw "-Update did not install the latest release" }
+            if ((Get-Content -Raw (Join-Path $hu ".agent-add/README.md")) -notmatch "newer") { throw "-Update did not refresh kit files" }
+            if ((Get-Content -Raw (Join-Path $hu ".agent-add/cache/demo/index.txt")).Trim() -ne "keep-cache") { throw "-Update lost cache/" }
+            if ((Get-Content -Raw (Join-Path $hu ".agent-add/wikis/demo/architecture.md")).Trim() -ne "keep-wiki") { throw "-Update lost wikis/" }
+            if (-not (Test-Path -LiteralPath (Join-Path $hu ".claude/agents/agent-add-reviewer.md"))) { throw "-Update lost the claude provider" }
+            if (-not (Test-Path -LiteralPath (Join-Path $hu ".codex/agents/agent-add-reviewer.toml"))) { throw "-Update lost the codex provider" }
+
+            $again = & pwsh -NoProfile -File $installed -Update -Repo $bare 2>&1 | Out-String
+            if ($LASTEXITCODE -ne 0 -or $again -notmatch "already on the latest release" -or $again -notmatch "nothing changed") { throw "-Update did not report already latest: $again" }
+
+            $env:USERPROFILE = Join-Path $tmpBase "h_main"
+            $mainUpd = & pwsh -NoProfile -File (Join-Path $env:USERPROFILE ".agent-add/install.ps1") -Update -Repo $bare 2>&1 | Out-String
+            if ($LASTEXITCODE -eq 0 -or $mainUpd -notmatch "installed from a non-release source" -or $mainUpd -notmatch "Reinstall explicitly") { throw "-Update switched or did not warn about a main install: $mainUpd" }
+            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".agent-add/VERSION")).Trim() -ne "main ($sha1)") { throw "-Update changed a main install" }
+
+            $hf = Join-Path $tmpBase "h_from"
+            $env:USERPROFILE = $hf
+            ./install.ps1 -From . -Provider claude | Out-Host
+            $fromUpd = & pwsh -NoProfile -File (Join-Path $hf ".agent-add/install.ps1") -Update -Repo $bare 2>&1 | Out-String
+            if ($LASTEXITCODE -eq 0 -or $fromUpd -notmatch "installed from a non-release source") { throw "-Update switched or did not warn about a -From install: $fromUpd" }
+            if ((Get-Content -Raw (Join-Path $hf ".agent-add/VERSION")).Trim() -notmatch "^local") { throw "-Update changed a -From install" }
+
+            $env:USERPROFILE = Join-Path $tmpBase "h_none"
+            New-Item -ItemType Directory -Path $env:USERPROFILE -Force | Out-Null
+            $noneUpd = & pwsh -NoProfile -File (Resolve-Path ./install.ps1) -Update -Repo $bare 2>&1 | Out-String
+            if ($LASTEXITCODE -eq 0 -or $noneUpd -notmatch "no agent-add installation found") { throw "-Update without an installation did not fail clearly: $noneUpd" }
+            $noneChk = & pwsh -NoProfile -File (Resolve-Path ./install.ps1) -CheckUpdate -Repo $bare 2>&1 | Out-String
+            if ($LASTEXITCODE -eq 0 -or $noneChk -notmatch "no agent-add installation found") { throw "-CheckUpdate without an installation did not fail clearly: $noneChk" }
+
+            $env:USERPROFILE = $hu
+            Add-Content -LiteralPath (Join-Path $seed "README.md") -Value "<!-- newer2 -->"
+            & git -C $seed commit -q -am "v0.12.0"
+            & git -C $seed tag v0.12.0
+            & git -C $seed push -q $bare main --tags
+            $third = Join-Path $hu ".codex/agents/agent-add-reviewer.toml"
+            Remove-Item -LiteralPath $third -Force
+            Set-Content -LiteralPath $third -Value "mine"
+            $thirdUpd = & pwsh -NoProfile -File $installed -Update -Repo $bare 2>&1 | Out-String
+            if ($LASTEXITCODE -eq 0 -or $thirdUpd -notmatch "move it away and re-run") { throw "-Update did not keep the third-party pre-check: $thirdUpd" }
+            if ((Get-Content -Raw $third).Trim() -ne "mine") { throw "-Update overwrote a third-party file" }
+            if ((Get-Content -Raw (Join-Path $hu ".agent-add/VERSION")).Trim() -ne "v0.11.0 ($sha11)") { throw "-Update changed VERSION after refusing a third-party file" }
+            Write-Host "ok   install.ps1: -CheckUpdate and -Update passed"
           } finally {
             $env:USERPROFILE = $prevProfile
             Remove-Item -LiteralPath $tmpBase -Recurse -Force -ErrorAction SilentlyContinue
