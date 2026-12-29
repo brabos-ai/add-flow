@@ -55,6 +55,6 @@ A preference left for later is `not-set`.
 
 The schema covers the former project profile: repository data, the 6 onboarding preferences, deletions, enabled plugins, board, Tech Lead environment, stakeholder communication and commit email. `pm.strategic` is a boolean, default `false`, and marks a strategic project. When `adversarial-review` is enabled, every card of a strategic project goes through the planning reviewer ([`plugins/adversarial-review/README.md`](../plugins/adversarial-review/README.md)).
 
-The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`. `pm.plugins` holds only what those preferences do not cover, as a map of booleans, for example `{"across-agents": false, "adversarial-review": true}`. When `adversarial-review` is enabled, `pm.adversarial_review` sets its `harness` (`claude-code` or `antigravity`) and `model`.
+The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`. `pm.plugins` holds only what those preferences do not cover, as a map of booleans, for example `{"across-agents": false, "adversarial-review": true}`. When `adversarial-review` is enabled, `pm.adversarial_review` sets its `harness` (`claude-code` or `antigravity`) and `model`. If it is missing, the PM treats this as a failed review and tells the stakeholder.
 
 See [`settings.example.json`](settings.example.json) for a valid example.

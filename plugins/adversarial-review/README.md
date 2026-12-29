@@ -29,16 +29,17 @@ The CLI has no board access. The request to the reviewer contains:
 
 The response is the adjustment list below, or a failure. The same request and response can later be carried by the [Across Agents transport](../README.md#1-transport--communication); today the PM calls the CLI directly.
 
-1. Write the request to a prompt file outside the target repository.
-2. Fetch and create a detached temporary worktree outside the target checkout, for example under `tech-lead.environment.worktree_root`. Use the Intent's base branch; if that epic branch does not exist yet, use `pm.repository.base_branch`.
+1. Check that `pm.adversarial_review` is set; if `adversarial-review` is enabled and this setting is missing, stop and treat it as a [failure](#failure). Create a temporary directory outside the target repository and save the request as `$REVIEW/prompt.md`. Keep using the same shell for all steps.
+2. Fetch and create a detached temporary worktree outside the target checkout. Use the Intent's base branch; if that epic branch does not exist yet, use `pm.repository.base_branch`.
 
 ```
-git -C <target-repo> fetch origin <base>
 REVIEW="$(mktemp -d)"
+# Save the request as $REVIEW/prompt.md
+git -C <target-repo> fetch origin <base>
 git -C <target-repo> worktree add --detach "$REVIEW/wt" origin/<base>
 ```
 
-3. Save the prompt as `$REVIEW/prompt.md` and run one command from `$REVIEW/wt`, using the configured harness and model.
+3. Run one command from `$REVIEW/wt`, using the configured harness and model.
 
 **claude-code**
 
@@ -57,7 +58,7 @@ claude -p "$(cat "$REVIEW/prompt.md")" \
 cd <target-repo>
 ```
 
-Read the review from `result` in the JSON envelope.
+The review is in the `result` field of `$REVIEW/result.json`. Treat `is_error: true` as a failure.
 
 **antigravity**
 
@@ -68,19 +69,30 @@ agy -p "$(cat "$REVIEW/prompt.md")" \
   --output-format json \
   --mode plan \
   --sandbox \
-  --disable-slash-commands \
   > "$REVIEW/result.json" 2> "$REVIEW/result.err"
 cd <target-repo>
 ```
 
-Read the review from the JSON envelope. Antigravity models must be Gemini models ([Antigravity harness](../../harnesses/antigravity.md)).
+The review is in the `response` field of `$REVIEW/result.json`. Treat any `status` other than `SUCCESS` as a failure. Do not add `--disable-slash-commands`: in Antigravity 1.6.4 that flag disables `--mode plan`, and a test run then wrote a file in the temporary worktree. Antigravity has no flag that limits the session to a read-only tool list: plan mode kept a test write out of the worktree, but the CLI can still write planning files in its own session directory. Use Claude Code if you need a tool-level restriction. Antigravity models must be Gemini models ([Antigravity harness](../../harnesses/antigravity.md)).
 
 Do not use permission-bypass flags or fall back to a non-read-only command.
 
-4. Always remove the temporary worktree and files afterwards, on success or failure:
+4. After either harness runs, check the temporary worktree and read the result:
 
 ```
-git -C <target-repo> worktree remove "$REVIEW/wt"
+if changes="$(git -C "$REVIEW/wt" status --porcelain)" && [ -z "$changes" ]; then
+  echo "worktree unchanged"
+else
+  echo "review failed: temporary worktree changed or could not be checked"
+fi
+cat "$REVIEW/result.json" "$REVIEW/result.err"
+```
+
+Any change is a [failure](#failure): do not use that review. Save the review you need, then always remove the temporary worktree and files, on success or failure:
+
+```
+cd <target-repo>
+git -C <target-repo> worktree remove --force "$REVIEW/wt"
 rm -rf "$REVIEW"
 ```
 
@@ -102,4 +114,4 @@ You are the planning reviewer. Challenge the Intent, or the epic plan and its ca
 
 ## Failure
 
-If the CLI or model is unavailable, or the response fails or is empty, the PM tells the stakeholder and holds the card until the stakeholder decides. Never skip the review silently. Report provider errors and Antigravity permission denials that prevented the review the same way.
+If the plugin is enabled and `pm.adversarial_review` is missing, if the CLI or model is unavailable, if the temporary worktree changed, or if the response fails or is empty, the PM tells the stakeholder and holds the card until the stakeholder decides. Never skip the review silently. Report provider errors and Antigravity permission denials that prevented the review the same way.

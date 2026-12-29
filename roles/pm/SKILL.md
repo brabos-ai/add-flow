@@ -48,7 +48,7 @@ The same light hierarchy works with a board or with chat and PRs only:
 
 ### Adversarial planning review
 
-When `adversarial-review` is enabled in the project settings, run one read-only planning review after writing the Intent and before dispatching to the Tech Lead, in the cases defined by [`plugins/adversarial-review/README.md`](../../plugins/adversarial-review/README.md). Follow that file to record the result, and do not dispatch until any change of scope or direction is approved by the stakeholder.
+When `adversarial-review` is enabled in the project settings, run one read-only planning review after writing the Intent and before dispatching to the Tech Lead, in the cases defined by [`plugins/adversarial-review/README.md`](../../plugins/adversarial-review/README.md). If `pm.adversarial_review` is missing, treat this as a failed review: tell the stakeholder and hold the card. Follow that file to record the result, and do not dispatch until any change of scope or direction is approved by the stakeholder.
 
 ### Optional epic branch
 
