@@ -32,7 +32,7 @@ Use an absolute path for `GITNEXUS_STORAGE_PATH`. Do not use `gitnexus setup`, `
 Only when the plugin is enabled for the project and `gitnexus` is installed:
 
 1. **Onboarding:** build the index once, from the target checkout on the base branch.
-2. **Before launching the Worker:** run `gitnexus status` in the target checkout. Refresh (same command as above, after `git fetch`) when there is no index, or when the status is not up to date because merged changes touched code structure (new, moved or removed files, modules, symbols or dependencies). Skip the refresh for docs-only or trivial changes.
+2. **Before launching the Worker:** run `gitnexus status` in the target checkout. Refresh (same command as above, after `git fetch`) when there is no index, or when the status is not up to date because merged changes touched code structure (new, moved or removed files, modules, symbols or dependencies). Skip the refresh for docs-only or trivial changes. Update the base index with work from the `epic/<slug>` branch only after the final merge.
 3. **Optional, per worktree:** a linked worktree is a separate repository path to GitNexus. To index the Worker's own branch, give it its own slot, never the base slot (reusing the base slot fails with `Storage path is in state "foreign"`):
 
    ```bash

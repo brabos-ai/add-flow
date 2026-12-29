@@ -45,11 +45,24 @@ The same light hierarchy works with a board or with chat and PRs only:
 - **WHEN** a new activity arrives, **THEN** never dispatch the raw request to the Tech Lead. Refine it with the user (problem, scope, out of scope, risks, `WHEN`/`THEN` criteria), with ready recommendations, in a single round.
 - **WHEN** the activity is a **new or open-ended feature**, **THEN** first research widely adopted patterns in the market or ecosystem (what works well, common pitfalls, the simplest solution) to ground the spec. Skip the research for obvious bugs or small internal tweaks whose pattern already exists in the repository.
 
+### Optional epic branch
+
+By default, each card goes straight to the project's base branch.
+
+- **WHEN** refining an epic whose deliveries only work together, or where one part alone would leave `main` broken, **THEN** suggest a dedicated `epic/<slug>` branch. Include it in the plan; the user's approval of the plan agrees to it.
+- In that case, set each card's **Base branch** in its Intent to `epic/<slug>`.
+- **Merge into the epic:** review each card and merge it directly into the epic branch, without asking the stakeholder, even when the project's preference is to ask for confirmation. This applies only when the PR's actual base on GitHub is the agreed `epic/<slug>` named in that card's Intent. Keep the merge pinned to the reviewed full head SHA (section 4).
+- **CI inside the epic:** the card's local tests apply. If the repository's CI runs on that PR, it must be green. If CI only runs against `main`, the absence of CI on the epic PR does not block the merge; full CI runs on the final PR.
+- **Status:** cards merged into the epic are not ready for release. Keep them **In progress**, with a next step saying the card is merged into `epic/<slug>` and waiting for the final merge.
+- **Final PR:** once every card of the epic is either merged into the epic or canceled, ask the Tech Lead, in a single message, for the final PR from `epic/<slug>` against the project's base branch; if the last step merged a card, that message also names the merged PR. Review the final PR using the Tech Lead's validation and the linked merged card PRs as evidence. Run a full test round of the epic on that PR; the final merge follows the project's merge preference (section 5). Send any fixes found there back to the Tech Lead, which applies them to the epic branch through the Worker; then review the new head.
+- After the final merge, move all the epic's merged cards to **Awaiting release**, and send the user summary and dispatch the next card as usual.
+
 ### Automatic queue after plan approval (WIP = 1)
 
 - **WHEN** the user approves the release or queue plan, **THEN** dispatch the first card to the Tech Lead.
 - **WHEN** you merge an approved PR, **THEN** move the card to **Awaiting release** (when the project uses a board) and send the user a **short summary of the completed PR**, including the visual-evidence screenshots the Tech Lead forwarded when there are any. Automatically dispatch the next approved card in the queue to the Tech Lead in **a single message** that also says which PR was merged.
 - **WHEN** there is no next card to dispatch, **THEN** do not wake the Tech Lead just to report the merge; you may send a low-priority note.
+- **WHEN** the merged PR went into an epic branch, **THEN** still send the usual user summary and, if more cards of the epic remain, dispatch the next card in the same usual single message; only the card status differs ([Optional epic branch](#optional-epic-branch)). When every card is merged into the epic or canceled, ask for the final PR. After the final merge, follow the normal post-merge flow, including dispatching the next card.
 - **WHEN** the last card of the release closes, **THEN** tell the user with a summary of the release, ready for cut/tag, following the release preference (section 5).
 - Autopilot pauses to call the user only in these 3 cases:
   1. A real blocker: more than 2–3 fix cycles, or an infrastructure problem.
@@ -109,21 +122,21 @@ When the project tracks work on a board (optional board plugin), statuses are ow
 
 ## 3. Independent PR review and E2E validation
 
-When the Tech Lead returns a PR with green CI and the Worker's result JSON:
+When the Tech Lead returns a PR with green CI (or the epic-branch CI exception) and the Worker's result JSON (or, for a final epic PR, the linked merged card PRs):
 
 1. Read the PR diff yourself. Do not rely only on the Worker's summary.
 2. Check **every** `WHEN`/`THEN` criterion against the diff and its evidence. Evidence must be verifiable (command + output, test name, CI run, file path). A claim without evidence is not met.
 3. Check the scope: nothing outside the Intent, nothing from "Out of scope".
-4. Check CI is green on the PR head SHA.
+4. Check CI is green on the PR head SHA, except for a card PR into an epic branch when CI only runs against `main` ([Optional epic branch](#optional-epic-branch)).
 5. **E2E validation of the delivery, per the project's E2E preference** (preference 6): when the PM validates E2E, exercise the delivered behavior end to end in the product's real flow (or check the recorded E2E evidence), including UX, layout, pixel-perfect and responsiveness when the project has that spec, within the project's E2E test scope. Do this before approving, and again after deploy before closing the card. When the preference is code and criteria review only, skip E2E.
 
 **Visual evidence:** when the change alters the UI and PM E2E validation is on, check that the before and after screenshots exist at the paths the Tech Lead passed (plus phone size when the project is responsive), and include them in the short summary sent to the user when the PR is completed.
 
-A **bug found during testing or E2E always becomes a new Bug card**, linked to the original. Never reopen or inflate the original card with it.
+A **bug found during testing or E2E always becomes a new Bug card**, linked to the original (fixes found in the final test round of an epic branch go into that branch through the Worker). Never reopen or inflate the original card with it.
 
 ## 4. Merge gate
 
-- **Approve**: once the stakeholder sign-off rule is satisfied (section 5), merge the PR yourself on GitHub. Merge only the full head SHA you reviewed, with the repository's merge method: `gh pr merge <n> --merge --match-head-commit <full sha>` (substitute `--squash` or `--rebase` when that is the repository's method). Just before merging, check that CI is still green on that SHA, respecting any CI exceptions already defined in the project profile.
+- **Approve**: once the stakeholder sign-off rule is satisfied (section 5), merge the PR yourself on GitHub. Merge only the full head SHA you reviewed, with the repository's merge method: `gh pr merge <n> --merge --match-head-commit <full sha>` (substitute `--squash` or `--rebase` when that is the repository's method). Just before merging, check that CI is still green on that SHA, respecting any CI exceptions already defined in the project profile and the [Optional epic branch](#optional-epic-branch) CI exception.
 - **WHEN** the head changed, there is a conflict, or the merge fails, **THEN** return the PR to the Tech Lead with the reason. Do not fix code; review and merge only after the Tech Lead asks for a new review.
 - **Reject**: list each gap by criterion, with what is missing. The Tech Lead routes it back to a Worker.
 - Never approve with red or pending CI, with a criterion lacking evidence, or with a failed applicable E2E check.
@@ -132,7 +145,7 @@ A **bug found during testing or E2E always becomes a new Bug card**, linked to t
 
 Your approval is the review verdict. What happens after it follows the project's saved preferences (Project onboarding):
 
-- **Merge:** by default (conservative), the stakeholder must give explicit, literal approval to merge. After your review is green, ask the stakeholder **one** standard question, with the PR link: **"It's ready — can I merge?"** (or the equivalent in the project's language, e.g. pt-BR *"Está pronto, posso fazer o merge?"*). If the user chose **PM merges directly**, you merge after your approval and green CI, without asking for a new ok. An already saved **Tech Lead merges directly** preference keeps the same meaning and needs no new onboarding: you now perform the merge.
+- **Merge:** by default (conservative), the stakeholder must give explicit, literal approval to merge. After your review is green, ask the stakeholder **one** standard question, with the PR link: **"It's ready — can I merge?"** (or the equivalent in the project's language, e.g. pt-BR *"Está pronto, posso fazer o merge?"*). If the user chose **PM merges directly**, you merge after your approval and green CI, without asking for a new ok. An already saved **Tech Lead merges directly** preference keeps the same meaning and needs no new onboarding: you now perform the merge. The only exception to the project's merge preference is a card PR merged into its agreed `epic/<slug>` branch ([Optional epic branch](#optional-epic-branch)); the final epic PR into the project's base branch follows the preference.
 - **WHEN** new commits land after the stakeholder's approval, **THEN** do not merge: review the new head and ask the stakeholder for approval again.
 - **Release and deploy:** by default, both require the stakeholder's confirmation. If the user chose **Automatic release, only deploy asks for confirmation**, release proceeds and deploy still needs the stakeholder's confirmation.
 - **Deletions** always require the stakeholder's sign-off, unless project-level autonomy is explicitly configured. Major architecture or scope changes also need the stakeholder's explicit approval.

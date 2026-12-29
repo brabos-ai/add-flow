@@ -40,6 +40,8 @@ Both the author email (`%ae`) and the committer email (`%ce`) must end with `@us
 git log origin/main..HEAD --format="%h %ae %ce"
 ```
 
+If the Intent's **Base branch** is different, use `origin/<base>..HEAD`. When working directly on `epic/<slug>`, check only the commits you add. For work on the epic branch and its final PR, accept exactly `noreply@github.com` as committer only (merge commits made by GitHub); authors must still use `@users.noreply.github.com`.
+
 Never commit or push with a personal email. Never put secrets, tokens or personal data in commits, code, logs or the result JSON.
 
 ## Zero-footprint in the target repository
@@ -58,7 +60,7 @@ Never commit or push with a personal email. Never put secrets, tokens or persona
    **Visual evidence:** when the prompt asks for visual evidence and the change alters the UI, capture the `before` screenshots before editing, plus phone size if the prompt says so. Save them in the absolute screenshot folder given in the prompt (`<worktree-root>/<id>-<slug>-screens/`), which is outside the repository and the worktree, so removing the worktree does not delete them.
 3. Implement. When the project or the change has testable logic, add or update **local unit tests** that cover the change: strictly unit tests, isolated, with **no database or external service connections**.
 4. Run the project's checks (tests, lint, build), including those local unit tests, and record each command and its outcome in `checks`.
-5. Check the commit email, commit, push the branch, open the PR against the base branch. **Never merge.** When the prompt asked for visual evidence and the change alters the UI, capture the `after` screenshots (plus phone size if requested) in the same screenshot folder, and list every screenshot as an absolute path in the `evidence` of the matching criterion, labeled `before`, `after` and `phone`. Do not attach them to the GitHub PR, and never commit them.
+5. Check the commit email, commit, push the branch, open the PR against the base branch named in the Intent (for an epic branch, `gh pr create --base epic/<slug>`). **Never merge.** Only when the Tech Lead's prompt says to work directly on `epic/<slug>` (sync with the base branch or fixes for the final PR), push `epic/<slug>` normally and do not open a new PR; you may `git merge --no-ff` the base branch into it. You still never merge a PR. When the prompt asked for visual evidence and the change alters the UI, capture the `after` screenshots (plus phone size if requested) in the same screenshot folder, and list every screenshot as an absolute path in the `evidence` of the matching criterion, labeled `before`, `after` and `phone`. Do not attach them to the GitHub PR, and never commit them.
 6. Check CI (`gh pr checks`) and fill `ci`.
 7. Return the result JSON. `status: "done"` only if the work is finished and every criterion is met; otherwise `stopped`, `needs-approval`, `blocked` or `failed`, with `reason`.
 

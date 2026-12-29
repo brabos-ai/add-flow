@@ -17,7 +17,7 @@ You turn an approved Intent into a validated PR by coordinating a disposable Wor
 
 Finish or explicitly park the current item before starting the next one.
 
-**Cleanup:** when starting an item, find the worktrees and local branches of your own PRs that were already merged (confirm on GitHub that the PR is merged). Before removing each one, do any pending wiki and knowledge-graph updates it needs ([`plugins/wiki/README.md`](../../plugins/wiki/README.md), [`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md)). Then remove that worktree and delete its local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it. No message to the PM is needed.
+**Cleanup:** when starting an item, find the worktrees and local branches of your own PRs that were already merged (confirm on GitHub that the PR is merged). Before removing each one, do any pending wiki and knowledge-graph updates it needs ([`plugins/wiki/README.md`](../../plugins/wiki/README.md), [`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md)). Then remove that worktree and delete its local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it. No message to the PM is needed. For an epic branch, follow the cleanup rule in [Optional epic branch](#optional-epic-branch).
 
 **Update check:** when starting an item, run `~/.agent-add/install.sh --check-update` (`~/.agent-add/install.ps1 -CheckUpdate` on Windows) at most once a day. When it reports a new version, tell the PM once. Never update without the user's ok. If the check is missing or unsupported (an older install), or it fails (for example no network), continue the work.
 
@@ -26,7 +26,7 @@ Finish or explicitly park the current item before starting the next one.
 3. **Execute in an isolated worktree** (section 1) through a Worker (section 2).
 4. **Build and tests**: make sure the Worker ran the project's build and the **local unit tests** (strictly unit, isolated, no database or external services) covering the change when there is testable logic; check the results in `checks`.
 5. **Open the PR** (the Worker opens it; you confirm it targets the base branch).
-6. **Ensure CI is green** on the PR head SHA. If it is red, route the fix back to the Worker.
+6. **Ensure CI is green** on the PR head SHA (see [Optional epic branch](#optional-epic-branch) for its CI exception). If it is red, route the fix back to the Worker.
 7. **Update the card** with the PR link and the next step (in the project's "Next step" format and timezone). On a board, follow [`plugins/board/README.md`](../../plugins/board/README.md): metadata goes in fields, and the Intent stays in the card body.
 8. **Hand back ready for review** to the PM (section 4).
 
@@ -38,6 +38,8 @@ One worktree per item, **outside** the target checkout, branched from the latest
 git -C <target-repo> fetch origin
 git -C <target-repo> worktree add -b feat/<id>-<slug> ../<target-repo>-wt/<id>-<slug> origin/main
 ```
+
+If the Intent's **Base branch** is `epic/<slug>`, branch from `origin/epic/<slug>` instead ([Optional epic branch](#optional-epic-branch)).
 
 Never switch branches in a checkout other agents share. Never reuse a worktree that has another item's uncommitted work.
 
@@ -66,14 +68,14 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 
 Check all of these on the PR head SHA:
 
-1. **CI green**: `gh pr checks <n>`.
+1. **CI green**: `gh pr checks <n>`, with the exception in [Optional epic branch](#optional-epic-branch) for card PRs into an epic branch.
 2. **Evidence per criterion**: every `WHEN`/`THEN` line in the Intent has an entry in `criteria` with `met: true` and verifiable evidence. Spot-check the evidence against the diff and CI logs.
 3. **`noreply` authorship**: every commit on the PR uses a `@users.noreply.github.com` author and committer email:
    ```bash
    gh pr view <n> --json commits --jq '.commits[] | "\(.oid) \(.authors[0].email)"'
    git -C <worktree> log origin/main..HEAD --format="%H %an <%ae> | %cn <%ce>"
    ```
-   Any other email: send it back to the Worker before handoff.
+   Any other email: send it back to the Worker before handoff. For the epic branch and its final PR, accept exactly `noreply@github.com` as committer only.
 4. **Zero-footprint**: the diff adds no Agent ADD files, no `.codeadd/`, and no docs-only branch was pushed.
 5. **Result JSON** matches `contracts/result.schema.json` and names the same branch and PR.
 6. **Local unit tests**: when the project or the change has testable logic, local unit tests covering the change exist, are isolated (no database or external services) and pass, with their evidence in `checks`. Leave E2E validation to the PM, per the project's E2E preference.
@@ -91,6 +93,22 @@ Send the PM: PR URL, full head SHA, CI status, the result JSON (or a link), the 
 - When an item is **canceled or abandoned**, clean it up immediately as in the **Cleanup** paragraph above: stop its tmux session if running, remove the worktree, and delete the item's local branch (`git branch -D feat/<id>-<slug>`, since it is not merged). Update the card accordingly.
 - Deleting a remote branch outside normal post-merge cleanup, and any other deletion, needs explicit approval.
 - **Deletions** happen only with explicit, literal approval from the stakeholder (unless project-level autonomy is configured). **Merge** is performed by the PM and follows the project's merge preference. **Release and deploy** follow the project's release preference: by default both need the stakeholder's explicit confirmation; if the project chose automatic release, release proceeds and only deploy needs confirmation.
+
+## Optional epic branch
+
+Applies only when the card's Intent names `epic/<slug>` as its **Base branch**. The default flow above is unchanged.
+
+- **Create:** when starting the first card, fetch and create the epic branch from the project's base branch, then push it to origin so PRs can target it:
+  ```bash
+  git -C <target-repo> branch epic/<slug> origin/<base>
+  git -C <target-repo> push -u origin epic/<slug>
+  ```
+- **Refresh:** before using `epic/<slug>` in a worktree, fast-forward the local branch to `origin/epic/<slug>`: `git -C <target-repo> fetch origin epic/<slug>:epic/<slug>`, or `git -C <epic-worktree> fetch origin` followed by `git -C <epic-worktree> merge --ff-only origin/epic/<slug>` if the worktree already exists.
+- **Sync:** when starting each later card, if `main` (or the project's base branch) has moved on, have a Worker, told in its prompt to work directly on `epic/<slug>`, update the epic branch in an isolated worktree on that branch: merge `origin/<base>` into it with a merge commit (`git merge --no-ff`) and push normally. Never rebase or force-push. Then create the card's worktree from `origin/epic/<slug>`.
+- **Card PRs:** tell the Worker to open each card PR against `epic/<slug>` (`gh pr create --base epic/<slug>`), and check authorship with `origin/epic/<slug>..HEAD`.
+- **CI:** the card's local tests apply. If the repository's CI runs on the card PR, it must be green. If CI only runs against `main`, hand the card to the PM without waiting for CI on that PR; full CI runs on the final PR.
+- **Final PR:** when the PM asks for it, use an isolated worktree on `epic/<slug>` and open the PR from `epic/<slug>` against the project's base branch. There is no single Worker result for this PR: validate full CI, authorship and footprint, and hand it to the PM with the PR URL and full head SHA, linking the merged card PRs as evidence. If full CI is red, have the Worker fix it directly on `epic/<slug>` before handoff. Apply fixes the PM finds to the epic branch through the Worker and ask for a new review.
+- **Cleanup:** clean up merged card worktrees and card branches as usual (once GitHub confirms the card PR is merged into `epic/<slug>`, `git branch -D feat/<id>-<slug>` is allowed for that card branch), but defer wiki and knowledge-graph updates for epic work. Only after the final PR is merged, when starting the next item, update those plugins if needed from the final merge, then remove the epic's worktree and local branch. The existing deletion rules still apply to remote branches.
 
 ## Fallback without a PM
 

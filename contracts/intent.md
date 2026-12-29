@@ -46,5 +46,5 @@ Each open question with a recommendation, or `None` when everything is closed. *
 ## Context / references
 
 - Target repository: <owner/repo>
-- Base branch: <main>
+- Base branch: <main, or epic/<slug> for a card of an epic with an agreed epic branch>
 - Links / files / prior decisions: <...>
