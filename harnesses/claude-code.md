@@ -157,6 +157,6 @@ git -C <target-repo> branch -D feat/<id>-<slug>
 rm -f /tmp/add-<id>-prompt.md /tmp/add-<id>-result.json
 ```
 
-For an epic branch, clean up card worktrees and card branches as usual, but clean up `epic/<slug>` and its worktree only after its final PR is merged.
+For an epic branch, clean up card worktrees and card branches as usual (`git branch -D feat/<id>-<slug>` is allowed once GitHub confirms that card PR is merged into `epic/<slug>`), but clean up `epic/<slug>` and its worktree only after its final PR is merged.
 
 Deleting the item's own local branch as part of this cleanup is expected. Deleting a remote branch outside normal post-merge cleanup needs explicit approval.
