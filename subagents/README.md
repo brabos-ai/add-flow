@@ -1,6 +1,6 @@
 # Core subagents
 
-Three optional subagents that the Worker ([roles/worker](../roles/worker/SKILL.md)) dispatches **on demand**. They are not a fourth layer: the Worker stays responsible for the Intent, the commits, the PR and the result JSON.
+Three optional subagents that the Worker ([roles/worker](../roles/worker/SKILL.md)) dispatches **on demand**. They are helpers inside an execution session, not execution specialists ([roles/specialists](../roles/specialists/README.md)): the Worker stays responsible for the Intent, the commits, the PR and the result JSON.
 
 | Subagent | Access | Use it for |
 |---|---|---|

@@ -20,6 +20,7 @@ jobs:
         run: |
           missing=0
           for f in README.md LICENSE roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/worker/SKILL.md \
+                   roles/specialists/README.md roles/specialists/front-end.md \
                    contracts/intent.md contracts/result.schema.json contracts/settings.md contracts/settings.schema.json contracts/settings.example.json harnesses/claude-code.md harnesses/antigravity.md \
                    plugins/README.md bot-factory/README.md .github/workflows/ci.yml .gitignore \
                    plugins/board/README.md \
@@ -186,6 +187,8 @@ jobs:
             HOME="$H" ./install.sh --from . --provider "$p"
             [ -L "$SKILL" ] && [ -f "$SKILL/SKILL.md" ]
             [ -f "$H/.add-flow/VERSION" ] && grep -Eq '^local \([0-9a-f]+\)$' "$H/.add-flow/VERSION"
+            cmp roles/specialists/README.md "$H/.add-flow/roles/specialists/README.md"
+            cmp roles/specialists/front-end.md "$H/.add-flow/roles/specialists/front-end.md"
             for n in explorer reviewer implementer; do
               [ -L "$AGENTS/add-flow-$n.$EXT" ] && [ -f "$AGENTS/add-flow-$n.$EXT" ]
             done
@@ -441,6 +444,10 @@ jobs:
               if (-not (Test-Path (Join-Path $skill "SKILL.md"))) { throw "$($p.Name): SKILL.md missing" }
               $ver = (Get-Content -Raw (Join-Path $h ".add-flow/VERSION")).Trim()
               if ($ver -notmatch '^local \([0-9a-f]+\)$') { throw "$($p.Name): unexpected VERSION '$ver'" }
+              foreach ($n in @("README.md", "front-end.md")) {
+                $sf = Join-Path $h ".add-flow/roles/specialists/$n"
+                if (-not (Test-Path $sf)) { throw "$($p.Name): missing $sf" }
+              }
               foreach ($n in @("explorer", "reviewer", "implementer")) {
                 $af = Join-Path $agents "add-flow-$n.$ext"
                 if (-not (Test-Path $af)) { throw "$($p.Name): missing $af" }
@@ -965,6 +972,36 @@ jobs:
           print("ok   language tag outside pt-BR/en-US accepted")
           PY
 
+      - name: Execution specialists catalog and user specialist naming rule
+        run: |
+          set -euo pipefail
+          head -1 roles/specialists/front-end.md | grep -qx -- '---'
+          grep -qx 'name: front-end' roles/specialists/front-end.md
+          grep -Eq '^description: .+' roles/specialists/front-end.md
+          grep -q '^| `development`' roles/specialists/README.md
+          grep -q '^| `front-end`' roles/specialists/README.md
+          echo "ok   built-in specialists are listed"
+
+          # Run the listing command documented in the catalog against sample files.
+          B="$(mktemp -d)"
+          trap 'rm -rf "$B"' EXIT
+          awk '/^```bash$/{on=1; next} /^```$/{on=0} on' roles/specialists/README.md | sed 's/<project>/acme-shop/' > "$B/list.sh"
+          [ -s "$B/list.sh" ]
+          [ -z "$(HOME="$B" bash "$B/list.sh")" ]
+          echo "ok   no specialists folder: only the built-in ones"
+          D="$B/.add-flow/projects/acme-shop/specialists"
+          mkdir -p "$D"
+          for n in backend data-2 2fa Backend -x my_spec "my spec" development front-end code-review; do
+            echo "focus" > "$D/$n.md"
+          done
+          echo "x" > "$D/notes.txt"
+          HOME="$B" bash "$B/list.sh" | LC_ALL=C sort > "$B/got"
+          printf '%s\n' "available: 2fa" "available: backend" "available: data-2" \
+            "ignored: -x.md" "ignored: Backend.md" "ignored: code-review.md" "ignored: development.md" \
+            "ignored: front-end.md" "ignored: my spec.md" "ignored: my_spec.md" "ignored: notes.txt" | LC_ALL=C sort > "$B/want"
+          diff "$B/want" "$B/got"
+          echo "ok   valid names available; invalid and reserved names ignored"
+
       - name: install.sh keeps ~/.add-flow/projects across install, update and uninstall
         run: |
           set -euo pipefail
@@ -974,9 +1011,17 @@ jobs:
           P="$H/.add-flow/projects/acme-shop/settings.json"
           mkdir -p "$(dirname "$P")"
           cp contracts/settings.example.json "$P"
+          printf '%s\n' '---' 'name: backend' 'description: "API and database cards"' '---' 'Focus on the API.' > "$B/backend.md"
+          S="$(dirname "$P")/specialists/backend.md"
+          mkdir -p "$(dirname "$S")"
+          cp "$B/backend.md" "$S"
           HOME="$H" ./install.sh --from . --provider claude >/dev/null
-          cmp -s contracts/settings.example.json "$P"
-          echo "ok   install.sh: install kept projects/"
+          cmp contracts/settings.example.json "$P"
+          cmp "$B/backend.md" "$S"
+          HOME="$H" ./install.sh --from . --provider claude >/dev/null
+          cmp contracts/settings.example.json "$P"
+          cmp "$B/backend.md" "$S"
+          echo "ok   install.sh: install and reinstall kept settings.json and specialists/"
 
           BARE="$B/bare.git"; SEED="$B/seed"
           git init -q --bare -b main "$BARE"
@@ -996,15 +1041,20 @@ jobs:
           HOME="$HU" ./install.sh --repo "$BARE" --ref v0.1.0 --provider claude >/dev/null
           mkdir -p "$(dirname "$PU")"
           cp contracts/settings.example.json "$PU"
+          SU="$(dirname "$PU")/specialists/backend.md"
+          mkdir -p "$(dirname "$SU")"
+          cp "$B/backend.md" "$SU"
           HOME="$HU" "$HU/.add-flow/install.sh" --update --repo "$BARE" >/dev/null
           grep -q "v0.2.0" "$HU/.add-flow/VERSION"
-          cmp -s contracts/settings.example.json "$PU"
-          echo "ok   install.sh: update kept projects/"
+          cmp contracts/settings.example.json "$PU"
+          cmp "$B/backend.md" "$SU"
+          echo "ok   install.sh: update kept settings.json and specialists/"
 
           HOME="$H" ./install.sh --provider claude --uninstall >/dev/null
           [ ! -e "$H/.add-flow/VERSION" ]
-          cmp -s contracts/settings.example.json "$P"
-          echo "ok   install.sh: uninstall kept projects/"
+          cmp contracts/settings.example.json "$P"
+          cmp "$B/backend.md" "$S"
+          echo "ok   install.sh: uninstall kept settings.json and specialists/"
 
       - name: install.ps1 keeps ~/.add-flow/projects across install, update and uninstall (pwsh)
         shell: pwsh
@@ -1018,10 +1068,19 @@ jobs:
             $p = Join-Path $h ".add-flow/projects/acme-shop/settings.json"
             New-Item -ItemType Directory -Path (Split-Path $p) -Force | Out-Null
             Copy-Item contracts/settings.example.json $p
+            $spec = Join-Path $b "backend.md"
+            Set-Content -LiteralPath $spec -Value @("---", "name: backend", 'description: "API and database cards"', "---", "Focus on the API.")
+            $s = Join-Path (Split-Path $p) "specialists/backend.md"
+            New-Item -ItemType Directory -Path (Split-Path $s) -Force | Out-Null
+            Copy-Item $spec $s
             $env:USERPROFILE = $h
             ./install.ps1 -From . -Provider claude | Out-Host
             if ((Get-FileHash $p).Hash -ne (Get-FileHash contracts/settings.example.json).Hash) { throw "install lost projects/" }
-            Write-Host "ok   install.ps1: install kept projects/"
+            if ((Get-FileHash $s).Hash -ne (Get-FileHash $spec).Hash) { throw "install lost specialists/" }
+            ./install.ps1 -From . -Provider claude | Out-Host
+            if ((Get-FileHash $p).Hash -ne (Get-FileHash contracts/settings.example.json).Hash) { throw "reinstall lost projects/" }
+            if ((Get-FileHash $s).Hash -ne (Get-FileHash $spec).Hash) { throw "reinstall lost specialists/" }
+            Write-Host "ok   install.ps1: install and reinstall kept settings.json and specialists/"
 
             $bare = Join-Path $b "bare.git"; $seed = Join-Path $b "seed"
             git init -q --bare -b main $bare
@@ -1044,16 +1103,21 @@ jobs:
             ./install.ps1 -Repo $bare -Ref v0.1.0 -Provider claude | Out-Host
             New-Item -ItemType Directory -Path (Split-Path $pu) -Force | Out-Null
             Copy-Item contracts/settings.example.json $pu
+            $su = Join-Path (Split-Path $pu) "specialists/backend.md"
+            New-Item -ItemType Directory -Path (Split-Path $su) -Force | Out-Null
+            Copy-Item $spec $su
             & (Join-Path $hu ".add-flow/install.ps1") -Update -Repo $bare | Out-Host
             if ((Get-Content -Raw (Join-Path $hu ".add-flow/VERSION")) -notmatch "v0.2.0") { throw "update did not move to v0.2.0" }
             if ((Get-FileHash $pu).Hash -ne (Get-FileHash contracts/settings.example.json).Hash) { throw "update lost projects/" }
-            Write-Host "ok   install.ps1: update kept projects/"
+            if ((Get-FileHash $su).Hash -ne (Get-FileHash $spec).Hash) { throw "update lost specialists/" }
+            Write-Host "ok   install.ps1: update kept settings.json and specialists/"
 
             $env:USERPROFILE = $h
             ./install.ps1 -Provider claude -Uninstall | Out-Host
             if (Test-Path (Join-Path $h ".add-flow/VERSION")) { throw "uninstall left VERSION" }
             if ((Get-FileHash $p).Hash -ne (Get-FileHash contracts/settings.example.json).Hash) { throw "uninstall lost projects/" }
-            Write-Host "ok   install.ps1: uninstall kept projects/"
+            if ((Get-FileHash $s).Hash -ne (Get-FileHash $spec).Hash) { throw "uninstall lost specialists/" }
+            Write-Host "ok   install.ps1: uninstall kept settings.json and specialists/"
           } finally {
             $env:USERPROFILE = $prev
             Remove-Item -LiteralPath $b -Recurse -Force -ErrorAction SilentlyContinue

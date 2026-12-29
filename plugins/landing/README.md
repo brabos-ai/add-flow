@@ -1,6 +1,6 @@
 # Plugin: landing
 
-Optional skill for landing pages, **off by default**. It applies to a card only when the Intent lists it in `Skills:`.
+Optional skill for landing pages, **off by default**. It applies to a card only when the Intent lists it in `Skills:`. It is applied by the execution specialist the Tech Lead chose for the card (`development`, `front-end` or one of the user's own), called the Worker below, with the same rules for all of them.
 
 ## Activation
 

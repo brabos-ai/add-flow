@@ -6,16 +6,28 @@ installers. There is no CLI and no runtime, and nothing is ever installed into a
 
 After you approve the plan, the team automatically builds, reviews and merges the work. Validating the final delivery yourself before merge is optional: choose `ask-stakeholder` for the merge preference during setup or onboarding.
 
-## The 3 layers
+## Two layers
 
-| Layer | Role | Access | Owns |
-|---|---|---|---|
-| 1 | **PM** — [`roles/pm/SKILL.md`](roles/pm/SKILL.md) | Read-only | The Intent (`contracts/intent.md`) with `WHEN`/`THEN` acceptance criteria, independent PR review, merge gate and merge on GitHub |
-| 2 | **Tech Lead** — [`roles/tech-lead/SKILL.md`](roles/tech-lead/SKILL.md) | Read-only on code | Isolated git worktree, launching and resuming the Worker, validating CI + evidence + `noreply` authorship, handoff to the PM, cleanup of merged items when starting the next one |
-| 3 | **Worker** — [`roles/worker/SKILL.md`](roles/worker/SKILL.md) | Read-write, only inside its own worktree | A disposable headless coding session (`claude -p`) that implements the Intent, commits, pushes, opens the PR and returns [`contracts/result.schema.json`](contracts/result.schema.json) |
+**Orchestration** decides and coordinates. It is made of persistent bots, by default a PM and a Tech Lead:
+
+| Role | Access | Owns |
+|---|---|---|
+| **PM** — [`roles/pm/SKILL.md`](roles/pm/SKILL.md) | Read-only | The Intent (`contracts/intent.md`) with `WHEN`/`THEN` acceptance criteria, independent PR review, merge gate and merge on GitHub |
+| **Tech Lead** — [`roles/tech-lead/SKILL.md`](roles/tech-lead/SKILL.md) | Read-only on code | Isolated git worktree, choosing the execution specialist for each card, launching and resuming its session, validating CI + evidence + `noreply` authorship, handoff to the PM, cleanup of merged items when starting the next one |
+
+**Execution** does the work. It is made of disposable headless coding sessions (`claude -p`), one specialist per card:
+
+| Specialist | Use it for | Instructions |
+|---|---|---|
+| `development` *(default)* | Any code change | The Worker contract, [`roles/worker/SKILL.md`](roles/worker/SKILL.md) |
+| `front-end` | Interface, layout and responsiveness | The Worker contract + [`roles/specialists/front-end.md`](roles/specialists/front-end.md) |
+| your own specialists | Whatever you describe | The Worker contract + `~/.add-flow/projects/<project>/specialists/<name>.md` |
+
+Every specialist runs with the Worker contract, so "the Worker" in these docs means the execution session of any specialist. It is read-write only inside its own worktree, implements the Intent, commits, pushes, opens the PR and returns [`contracts/result.schema.json`](contracts/result.schema.json). The Tech Lead picks the specialist and names it in the handoff. To add yours, see [`roles/specialists/README.md`](roles/specialists/README.md); they stay in place when you update or uninstall Add Flow.
 
 ```
-PM ──intent──▶ Tech Lead ──worktree + claude -p──▶ Worker ──PR + result JSON──▶ Tech Lead ──validated PR──▶ PM approves and merges
+      orchestration                                execution                              orchestration
+PM ──intent──▶ Tech Lead ──worktree + claude -p──▶ specialist ──PR + result JSON──▶ Tech Lead ──validated PR──▶ PM approves and merges
 ```
 
 ## Core subagents (on demand)
@@ -35,9 +47,10 @@ Add Flow lives in **this** repository and in the bots' own instructions. On a ta
 ## Layout
 
 ```
-roles/pm/SKILL.md            Layer 1 contract
-roles/tech-lead/SKILL.md     Layer 2 contract
-roles/worker/SKILL.md        Layer 3 contract (installed as the add-flow-worker skill, or injected into the prompt)
+roles/pm/SKILL.md            Orchestration: PM contract
+roles/tech-lead/SKILL.md     Orchestration: Tech Lead contract
+roles/worker/SKILL.md        Execution: Worker contract, used by every specialist (installed as the add-flow-worker skill, or injected into the prompt)
+roles/specialists/           Execution: specialist catalog, selection rule and the front-end focus
 subagents/                   3 core subagents dispatched on demand by the Worker (explorer, reviewer, implementer)
 contracts/intent.md          Input template: problem, goal, what we expect, WHEN/THEN criteria, decisions, open questions, optional Skills
 contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
@@ -120,7 +133,7 @@ curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh 
 
 - The repository used at install time is saved in `~/.add-flow/REPO` and reused by `--check-update` / `-CheckUpdate` and `--update` / `-Update`. An explicit `--repo` / `-Repo`, or `ADD_FLOW_REPO`, takes priority. Credentials embedded in a URL are not saved. Installs without a saved repo use the default repository.
 - Installs of v0.1.0 do not have these flags. Reinstall once to get `--update` / `-Update`.
-- `--update` / `-Update` updates only an install that came from a release. If the install came from `--from` or from a `--ref` that is not a release tag, it warns and asks for an explicit reinstall. If already on the latest release, it says so and changes nothing. If there is no installation, it fails with a clear message. It keeps the third-party pre-check and preserves `cache/` and `wikis/`.
+- `--update` / `-Update` updates only an install that came from a release. If the install came from `--from` or from a `--ref` that is not a release tag, it warns and asks for an explicit reinstall. If already on the latest release, it says so and changes nothing. If there is no installation, it fails with a clear message. It keeps the third-party pre-check and preserves `cache/`, `wikis/` and `projects/` (project settings and your own specialists).
 
 ### Supported providers
 
@@ -134,14 +147,14 @@ curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh 
 | `zcode` | `~/.agents/skills/add-flow-worker` | `~/.zcode/agents/add-flow-<name>.md` | Markdown | `tools` + `disallowedTools: Write, Edit, NotebookEdit` for read-only |
 
 - **Version tracking:** each install writes `~/.add-flow/VERSION` (e.g. `v0.1.0 (abc1234)`, `main (abc1234)`, or `local (abc1234)` for `--from`).
-- **Idempotent updates:** re-running updates the kit files and rendered subagents in place while keeping `~/.add-flow/cache/` and `~/.add-flow/wikis/`.
+- **Idempotent updates:** re-running updates the kit files and rendered subagents in place while keeping `~/.add-flow/cache/`, `~/.add-flow/wikis/` and `~/.add-flow/projects/`.
 - **Atomic third-party protection:** before writing anything, the installer checks the skill path and all 3 subagent paths. If any target already exists and was not created by `add-flow`, it refuses to overwrite it, leaves it untouched, and aborts with `"move it away and re-run"`.
-- **Uninstall:** `--uninstall` / `-Uninstall` (with `--provider <name>` when not `claude`) removes that provider's managed skill link and 3 managed subagents. The skill shared by `codex` and `zcode` is kept while the other one is still installed, and the kit files and `~/.add-flow/VERSION` are removed only when no provider remains installed. Third-party files, `cache/` and `wikis/` are preserved. Installing a second provider keeps the first one's subagents working.
+- **Uninstall:** `--uninstall` / `-Uninstall` (with `--provider <name>` when not `claude`) removes that provider's managed skill link and 3 managed subagents. The skill shared by `codex` and `zcode` is kept while the other one is still installed, and the kit files and `~/.add-flow/VERSION` are removed only when no provider remains installed. Third-party files, `cache/`, `wikis/` and `projects/` (project settings and your own specialists) are preserved. Installing a second provider keeps the first one's subagents working.
 
 ## Quickstart
 
 1. **PM** writes an Intent from [`contracts/intent.md`](contracts/intent.md) and sends it to the Tech Lead.
-2. **Tech Lead** creates a worktree outside the target checkout and starts the Worker with the Worker contract, the Intent and the result schema (exact commands in the harness of the project's provider, `harnesses/<provider>.md`: [`claude-code`](harnesses/claude-code.md) by default, or [`antigravity`](harnesses/antigravity.md)). With the skill installed, the prompt only names it; otherwise the contract file is injected into the prompt:
+2. **Tech Lead** chooses the execution specialist (`development` by default), creates a worktree outside the target checkout and starts the Worker with the Worker contract, the focus of the specialist when it is not `development`, the Intent and the result schema (exact commands in the harness of the project's provider, `harnesses/<provider>.md`: [`claude-code`](harnesses/claude-code.md) by default, or [`antigravity`](harnesses/antigravity.md)). With the skill installed, the prompt only names it; otherwise the contract file is injected into the prompt:
 
    ```bash
    git -C <target-repo> fetch origin
@@ -152,7 +165,7 @@ curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh 
    ```
 
 3. **Worker** implements, commits with a `noreply` email, pushes, opens the PR and returns the result JSON.
-4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, then hands the PR to the PM.
+4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, then hands the PR to the PM, naming the specialist that did the card.
 5. **PM** reviews the PR against the Intent and approves or rejects. The PM merges **only** the full head SHA it reviewed, after the stakeholder's explicit approval (or directly after PM approval + green CI when configured in project onboarding).
 
 ## Optional epic branch
