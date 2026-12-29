@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brabos-ai/agent-add/contracts/settings.schema.json",
+  "title": "agent-add project settings v1",
+  "description": "Settings of one project, stored at ~/.agent-add/projects/<project>/settings.json. Never store tokens or secrets. Unknown fields are rejected.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project",
+    "repository"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Settings schema version. A breaking change bumps it.",
+      "type": "integer",
+      "const": 1
+    },
+    "project": {
+      "description": "Project folder name: <owner>-<repo> in lowercase, for example brabos-ai-agent-add.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "strategic": {
+      "description": "Marks a strategic project. Default false.",
+      "type": "boolean",
+      "default": false
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "base_branch"
+      ],
+      "properties": {
+        "target": {
+          "description": "owner/repo",
+          "type": "string",
+          "pattern": "^[^/\\s]+/[^/\\s]+$"
+        },
+        "base_branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "worker_harness": {
+          "description": "harnesses/<provider>.md. Default claude-code.",
+          "enum": [
+            "claude-code",
+            "antigravity",
+            "codex",
+            "cursor",
+            "opencode",
+            "zcode"
+          ]
+        }
+      }
+    },
+    "preferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "merge": {
+          "description": "not set means onboarding has not run. ask-stakeholder is the default.",
+          "enum": [
+            "not set",
+            "ask-stakeholder",
+            "direct"
+          ]
+        },
+        "release_and_deploy": {
+          "description": "ask-stakeholder is the default.",
+          "enum": [
+            "not set",
+            "ask-stakeholder",
+            "automatic-release"
+          ]
+        },
+        "task_board": {
+          "enum": [
+            "not set",
+            "board",
+            "chat-and-prs"
+          ]
+        },
+        "context_plugins": {
+          "description": "knowledge-graph-and-wiki is the default.",
+          "enum": [
+            "not set",
+            "knowledge-graph-and-wiki",
+            "wiki-only",
+            "none"
+          ]
+        },
+        "language": {
+          "description": "not set, or a language tag such as pt-BR, en-US, or another language the user specifies.",
+          "type": "string",
+          "pattern": "^(not set|[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*)$"
+        },
+        "e2e": {
+          "description": "pm-validates is the default when there is a UI or testable flow.",
+          "enum": [
+            "not set",
+            "pm-validates",
+            "review-only"
+          ]
+        },
+        "deletions": {
+          "description": "stakeholder-sign-off is the default.",
+          "enum": [
+            "stakeholder-sign-off",
+            "project-autonomy"
+          ]
+        },
+        "e2e_scope": {
+          "description": "Flows, screens or commands the PM validates, and where.",
+          "type": "string"
+        },
+        "style": {
+          "description": "Style preferences, for example short and direct.",
+          "type": "string"
+        },
+        "fix_cycle_cap": {
+          "description": "Lower fix-cycle cap, when the project sets one.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "ci_exceptions": {
+          "description": "CI exceptions already defined for the project.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "plugins": {
+      "description": "Enabled plugins. Skills plugins are activated per card by the Intent, not here.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "transport": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "across-agents"
+            ]
+          }
+        },
+        "board": {
+          "type": "boolean"
+        },
+        "context": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "knowledge-graph",
+              "wiki"
+            ]
+          }
+        }
+      }
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "notion",
+            "trello",
+            "github-issues",
+            "other"
+          ]
+        },
+        "connector": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "columns": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "backlog": {
+              "type": "string",
+              "minLength": 1
+            },
+            "ready": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in_progress": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in_review": {
+              "type": "string",
+              "minLength": 1
+            },
+            "awaiting_release": {
+              "type": "string",
+              "minLength": 1
+            },
+            "done": {
+              "type": "string",
+              "minLength": 1
+            },
+            "waiting_for_stakeholder": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "minLength": 1
+            },
+            "priority": {
+              "type": "string",
+              "minLength": 1
+            },
+            "release_or_epic": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "metadata_fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "next_step_format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vps_host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "user": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "worktree_root": {
+          "description": "Outside the target checkout.",
+          "type": "string",
+          "minLength": 1
+        },
+        "tmux_session_naming": {
+          "type": "string",
+          "minLength": 1
+        },
+        "infra_agent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "board_views": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "stakeholder": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preferences": {
+          "type": "string",
+          "minLength": 1
+        },
+        "merge_question": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "commit_email": {
+      "description": "Must use the GitHub noreply address.",
+      "type": "string",
+      "pattern": "^[^\\s@]+@users\\.noreply\\.github\\.com$"
+    }
+  }
+}

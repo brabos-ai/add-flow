@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Agent ADD user-level installer (Linux/macOS).
 # Installs the kit into ~/.agent-add/ and links the Worker skill and the 3 core subagents into the provider.
-# Never touches a target project repository. Never removes ~/.agent-add/cache or ~/.agent-add/wikis.
+# Never touches a target project repository. Never removes ~/.agent-add/cache, ~/.agent-add/wikis or ~/.agent-add/projects.
 set -euo pipefail
 
 DEFAULT_REPO="https://github.com/brabos-ai/agent-add.git"
@@ -29,7 +29,7 @@ Usage: install.sh [--from <dir>] [--repo <url>] [--ref <ref>] [--provider <name>
   --repo <url>        Repository to clone (default: https://github.com/brabos-ai/agent-add.git, env AGENT_ADD_REPO)
   --ref <ref>         Tag, branch or commit SHA to install (default: latest vX.Y.Z release tag or main, env AGENT_ADD_REF)
   --provider <name>   Provider: claude, codex, antigravity, cursor, opencode, zcode (default: claude)
-  --uninstall         Remove this provider's links (and the kit files if no other provider remains); keeps cache/ and wikis/
+  --uninstall         Remove this provider's links (and the kit files if no other provider remains); keeps cache/, wikis/ and projects/
   --check-update      Report whether a newer release exists (changes nothing)
   --update            Update the kit and every installed provider to the latest release
   -h, --help          Show this help
@@ -544,7 +544,7 @@ if [ "$UNINSTALL" -eq 1 ]; then
       rm -rf "$DEST/$item"
     done
     rm -f "$DEST/VERSION" "$DEST/REPO"
-    echo "removed kit files from $DEST (kept cache/ and wikis/ if present)"
+    echo "removed kit files from $DEST (kept cache/, wikis/ and projects/ if present)"
   fi
   exit 0
 fi

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "project": "brabos-ai-agent-add",
+  "strategic": false,
+  "repository": {
+    "target": "brabos-ai/agent-add",
+    "base_branch": "main",
+    "worker_harness": "claude-code"
+  },
+  "preferences": {
+    "merge": "ask-stakeholder",
+    "release_and_deploy": "ask-stakeholder",
+    "task_board": "chat-and-prs",
+    "context_plugins": "knowledge-graph-and-wiki",
+    "language": "pt-BR",
+    "e2e": "pm-validates",
+    "deletions": "stakeholder-sign-off"
+  },
+  "plugins": {
+    "transport": [],
+    "board": false,
+    "context": [
+      "knowledge-graph",
+      "wiki"
+    ]
+  },
+  "environment": {
+    "vps_host": "vps-codeaddiction",
+    "user": "codeaddiction",
+    "repository_path": "~/projects/agent-add",
+    "worktree_root": "~/projects/agent-add-wt",
+    "tmux_session_naming": "add-<id>-<slug>",
+    "infra_agent": "InfraBot Chief"
+  },
+  "stakeholder": {
+    "channel": "chat",
+    "preferences": "short messages, links instead of copies",
+    "merge_question": "Está pronto, posso fazer o merge?"
+  },
+  "commit_email": "28114086+xmaiconx@users.noreply.github.com"
+}

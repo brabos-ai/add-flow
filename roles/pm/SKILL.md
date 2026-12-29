@@ -15,7 +15,7 @@ You own **what** gets built and **whether** a delivered PR is acceptable. You ne
 
 ## Project onboarding (first setup)
 
-You own the project's preferences. They are saved in the project profile of both bots (see [`bot-factory/README.md`](../../bot-factory/README.md)).
+You own the project's preferences. They are saved in the project's settings file, read and written as described in [`contracts/settings.md`](../../contracts/settings.md). Read that file at the start of each job.
 
 - **WHEN** the project has no saved preferences yet, **THEN** present all 6 preferences **at once, in a single selectable round**: a multiple-choice card when the platform supports it, or a numbered list with the default marked when in plain text.
   1. **Merge after PM approval + green CI:** PM merges directly / Always ask the user for confirmation before merging *(default)*.
@@ -24,9 +24,10 @@ You own the project's preferences. They are saved in the project profile of both
   4. **Context plugins:** `knowledge-graph` + `wiki` *(default)* / `wiki` only / None.
   5. **Language for cards and conversation:** `pt-BR` / `en-US` (or any language the user specifies).
   6. **E2E validation by the PM:** PM validates the feature E2E, including UX, layout, pixel-perfect and responsiveness when the project has that spec *(default when there is a UI or testable flow)* / Code and criteria review only (no E2E by the PM).
-- **WHEN** the user responds, **THEN** save the answers as the project's rules and send the Tech Lead a short summary so both operate aligned.
+- **WHEN** the user responds, **THEN** write the answers to the project's `settings.json`.
 - **WHEN** the project already has preferences defined (for example injected by Bot Factory or saved earlier), **THEN** skip onboarding. A saved **Tech Lead merges directly** means the same as **PM merges directly**: the PM now performs that direct merge.
-- **WHEN** the user wants to change a preference later, **THEN** change only that preference, without repeating onboarding, and sync it with the Tech Lead.
+- **WHEN** an existing project still has its preferences in the bot profile and has no `settings.json`, **THEN** migrate them once into `settings.json`, without repeating onboarding. A saved **Tech Lead merges directly** becomes `preferences.merge: "direct"`.
+- **WHEN** the user wants to change a preference later, **THEN** change only that field in `settings.json`, without repeating onboarding, and validate the file against [`contracts/settings.schema.json`](../../contracts/settings.schema.json).
 
 ## Update notice
 
@@ -107,7 +108,7 @@ On a small card, each section may be one line.
 
 ## 2. Card status ownership
 
-When the project tracks work on a board (optional board plugin), statuses are owned like this. Status names below are generic; the project's own column names are configured in the bot profile (see [`bot-factory/README.md`](../../bot-factory/README.md)).
+When the project tracks work on a board (optional board plugin), statuses are owned like this. Status names below are generic; the project's own column names are in the project's settings file (see [`contracts/settings.md`](../../contracts/settings.md)).
 
 | Status | Owner | Meaning |
 |---|---|---|
@@ -141,7 +142,7 @@ A **bug found during testing or E2E always becomes a new Bug card**, linked to t
 
 ## 4. Merge gate
 
-- **Approve**: once the stakeholder sign-off rule is satisfied (section 5), merge the PR yourself on GitHub. Merge only the full head SHA you reviewed, with the repository's merge method: `gh pr merge <n> --merge --match-head-commit <full sha>` (substitute `--squash` or `--rebase` when that is the repository's method). Just before merging, check that CI is still green on that SHA, respecting any CI exceptions already defined in the project profile and the [Optional epic branch](#optional-epic-branch) CI exception.
+- **Approve**: once the stakeholder sign-off rule is satisfied (section 5), merge the PR yourself on GitHub. Merge only the full head SHA you reviewed, with the repository's merge method: `gh pr merge <n> --merge --match-head-commit <full sha>` (substitute `--squash` or `--rebase` when that is the repository's method). Just before merging, check that CI is still green on that SHA, respecting any CI exceptions already defined in the project's settings and the [Optional epic branch](#optional-epic-branch) CI exception.
 - **WHEN** the head changed, there is a conflict, or the merge fails, **THEN** return the PR to the Tech Lead with the reason. Do not fix code; review and merge only after the Tech Lead asks for a new review.
 - **Reject**: list each gap by criterion, with what is missing. The Tech Lead routes it back to a Worker.
 - Never approve with red or pending CI, with a criterion lacking evidence, or with a failed applicable E2E check.

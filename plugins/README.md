@@ -7,7 +7,7 @@ Agent ADD works with **no plugins**. This file defines the extension points and 
 - A plugin is **optional** and **off by default**. Without it, the team works through direct messages between bots and the Intent/result contracts.
 - A plugin **never writes into the target repository** and never creates a remote docs branch there. Its data lives in Agent ADD's own storage or in an external service. Zero-footprint holds with or without plugins.
 - A plugin never changes the layer boundaries: PM and Tech Lead stay read-only on code, the Worker stays inside its worktree, and the merge gate stays with the PM.
-- A plugin is enabled per project, in the bots' instructions, not by files committed to the target repository.
+- A plugin is enabled per project, in the project's settings (`plugins` in `settings.json`), not by files committed to the target repository.
 - Roles refer to a plugin only by its category. Swapping one implementation for another must not require editing `roles/`.
 
 ## Categories

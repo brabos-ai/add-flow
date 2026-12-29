@@ -1,6 +1,6 @@
 # Agent ADD user-level installer (Windows / PowerShell).
 # Installs the kit into ~/.agent-add/ and links the Worker skill and the 3 core subagents into the provider.
-# Never touches a target project repository. Never removes ~/.agent-add/cache or ~/.agent-add/wikis.
+# Never touches a target project repository. Never removes ~/.agent-add/cache, ~/.agent-add/wikis or ~/.agent-add/projects.
 [CmdletBinding()]
 param(
   [string]$From = "",
@@ -30,7 +30,7 @@ Usage: install.ps1 [-From <dir>] [-Repo <url>] [-Ref <ref>] [-Provider <name>] [
   -Repo <url>        Repository to clone (default: https://github.com/brabos-ai/agent-add.git, env AGENT_ADD_REPO)
   -Ref <ref>         Tag, branch or commit SHA to install (default: latest vX.Y.Z release tag or main, env AGENT_ADD_REF)
   -Provider <name>   Provider: claude, codex, antigravity, cursor, opencode, zcode (default: claude)
-  -Uninstall         Remove this provider's links (and the kit files if no other provider remains); keeps cache/ and wikis/
+  -Uninstall         Remove this provider's links (and the kit files if no other provider remains); keeps cache/, wikis/ and projects/
   -CheckUpdate       Report whether a newer release exists (changes nothing)
   -Update            Update the kit and every installed provider to the latest release
   -Help              Show this help
@@ -600,7 +600,7 @@ if ($Uninstall) {
     if (Test-Path -LiteralPath $verFile) { Remove-Item -LiteralPath $verFile -Force }
     $repoFile = Join-Path $Dest "REPO"
     if (Test-Path -LiteralPath $repoFile) { Remove-Item -LiteralPath $repoFile -Force }
-    Write-Host "removed kit files from $Dest (kept cache/ and wikis/ if present)"
+    Write-Host "removed kit files from $Dest (kept cache/, wikis/ and projects/ if present)"
   }
   exit 0
 }

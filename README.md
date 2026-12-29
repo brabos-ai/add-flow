@@ -39,6 +39,8 @@ roles/worker/SKILL.md        Layer 3 contract (installed as the agent-add-worker
 subagents/                   3 core subagents dispatched on demand by the Worker (explorer, reviewer, implementer)
 contracts/intent.md          Input template: problem, goal, what we expect, WHEN/THEN criteria, decisions, open questions, optional Skills
 contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
+contracts/settings.md        Project settings file: where it lives, and how it is read and written
+contracts/settings.schema.json Schema of ~/.agent-add/projects/<project>/settings.json
 harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
 harnesses/antigravity.md     Harness for Antigravity (agy -p)
 plugins/README.md            Extension points: transport, board, code context, skills

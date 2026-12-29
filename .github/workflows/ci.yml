@@ -20,7 +20,7 @@ jobs:
         run: |
           missing=0
           for f in README.md roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/worker/SKILL.md \
-                   contracts/intent.md contracts/result.schema.json harnesses/claude-code.md harnesses/antigravity.md \
+                   contracts/intent.md contracts/result.schema.json contracts/settings.md contracts/settings.schema.json contracts/settings.example.json harnesses/claude-code.md harnesses/antigravity.md \
                    plugins/README.md bot-factory/README.md .github/workflows/ci.yml .gitignore \
                    plugins/board/README.md \
                    plugins/knowledge-graph/README.md plugins/wiki/README.md \
@@ -897,6 +897,133 @@ jobs:
           } finally {
             $env:USERPROFILE = $prev
             Remove-Item -LiteralPath $h -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Project settings schema, example and unknown-field rejection
+        run: |
+          python3 -m pip install --quiet jsonschema
+          python3 - <<'PY'
+          import copy, json
+          from jsonschema import Draft202012Validator
+          schema = json.load(open("contracts/settings.schema.json"))
+          Draft202012Validator.check_schema(schema)
+          example = json.load(open("contracts/settings.example.json"))
+          v = Draft202012Validator(schema)
+          errors = list(v.iter_errors(example))
+          assert not errors, errors[0].message
+          print("ok   contracts/settings.example.json is valid")
+
+          def rejects(doc, label):
+              assert list(v.iter_errors(doc)), f"accepted: {label}"
+              print(f"ok   rejected {label}")
+
+          bad = copy.deepcopy(example); bad["token"] = "x"
+          rejects(bad, "unknown top-level field")
+          bad = copy.deepcopy(example); bad["preferences"]["mcp"] = "x"
+          rejects(bad, "unknown nested field")
+          bad = copy.deepcopy(example); bad["commit_email"] = "person@example.com"
+          rejects(bad, "non-noreply commit email")
+          bad = copy.deepcopy(example); bad["preferences"]["merge"] = "sometimes"
+          rejects(bad, "merge value outside the enum")
+          bad = copy.deepcopy(example); bad["schema_version"] = 2
+          rejects(bad, "unknown schema version")
+          ok = copy.deepcopy(example); ok["preferences"]["language"] = "es"
+          assert not list(v.iter_errors(ok)), "language tag es rejected"
+          print("ok   language tag outside pt-BR/en-US accepted")
+          PY
+
+      - name: install.sh keeps ~/.agent-add/projects across install, update and uninstall
+        run: |
+          set -euo pipefail
+          B="$(mktemp -d "/tmp/agent add projects.XXXXXX")"
+          trap 'rm -rf "$B"' EXIT
+          H="$B/home"
+          P="$H/.agent-add/projects/brabos-ai-agent-add/settings.json"
+          mkdir -p "$(dirname "$P")"
+          cp contracts/settings.example.json "$P"
+          HOME="$H" ./install.sh --from . --provider claude >/dev/null
+          cmp -s contracts/settings.example.json "$P"
+          echo "ok   install.sh: install kept projects/"
+
+          BARE="$B/bare.git"; SEED="$B/seed"
+          git init -q --bare -b main "$BARE"
+          git init -q -b main "$SEED"
+          git -C "$SEED" config user.name CI
+          git -C "$SEED" config user.email ci@users.noreply.github.com
+          cp -R README.md roles contracts harnesses plugins bot-factory install.sh install.ps1 subagents "$SEED/"
+          git -C "$SEED" add .
+          git -C "$SEED" commit -q -m v1
+          git -C "$SEED" tag v0.1.0
+          echo "<!-- v0.2.0 -->" >> "$SEED/README.md"
+          git -C "$SEED" commit -q -am v2
+          git -C "$SEED" tag v0.2.0
+          git -C "$SEED" push -q "$BARE" main --tags
+          HU="$B/home-upd"
+          PU="$HU/.agent-add/projects/brabos-ai-agent-add/settings.json"
+          HOME="$HU" ./install.sh --repo "$BARE" --ref v0.1.0 --provider claude >/dev/null
+          mkdir -p "$(dirname "$PU")"
+          cp contracts/settings.example.json "$PU"
+          HOME="$HU" "$HU/.agent-add/install.sh" --update --repo "$BARE" >/dev/null
+          grep -q "v0.2.0" "$HU/.agent-add/VERSION"
+          cmp -s contracts/settings.example.json "$PU"
+          echo "ok   install.sh: update kept projects/"
+
+          HOME="$H" ./install.sh --provider claude --uninstall >/dev/null
+          [ ! -e "$H/.agent-add/VERSION" ]
+          cmp -s contracts/settings.example.json "$P"
+          echo "ok   install.sh: uninstall kept projects/"
+
+      - name: install.ps1 keeps ~/.agent-add/projects across install, update and uninstall (pwsh)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $b = Join-Path ([IO.Path]::GetTempPath()) ("agent-add-projects-" + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $b | Out-Null
+          $prev = $env:USERPROFILE
+          try {
+            $h = Join-Path $b "home"
+            $p = Join-Path $h ".agent-add/projects/brabos-ai-agent-add/settings.json"
+            New-Item -ItemType Directory -Path (Split-Path $p) -Force | Out-Null
+            Copy-Item contracts/settings.example.json $p
+            $env:USERPROFILE = $h
+            ./install.ps1 -From . -Provider claude | Out-Host
+            if ((Get-FileHash $p).Hash -ne (Get-FileHash contracts/settings.example.json).Hash) { throw "install lost projects/" }
+            Write-Host "ok   install.ps1: install kept projects/"
+
+            $bare = Join-Path $b "bare.git"; $seed = Join-Path $b "seed"
+            git init -q --bare -b main $bare
+            git init -q -b main $seed
+            git -C $seed config user.name CI
+            git -C $seed config user.email ci@users.noreply.github.com
+            foreach ($item in "README.md","roles","contracts","harnesses","plugins","bot-factory","install.sh","install.ps1","subagents") {
+              Copy-Item -Recurse $item (Join-Path $seed $item)
+            }
+            git -C $seed add .
+            git -C $seed commit -q -m v1
+            git -C $seed tag v0.1.0
+            Add-Content (Join-Path $seed "README.md") "<!-- v0.2.0 -->"
+            git -C $seed commit -q -am v2
+            git -C $seed tag v0.2.0
+            git -C $seed push -q $bare main --tags
+            $hu = Join-Path $b "home-upd"
+            $pu = Join-Path $hu ".agent-add/projects/brabos-ai-agent-add/settings.json"
+            $env:USERPROFILE = $hu
+            ./install.ps1 -Repo $bare -Ref v0.1.0 -Provider claude | Out-Host
+            New-Item -ItemType Directory -Path (Split-Path $pu) -Force | Out-Null
+            Copy-Item contracts/settings.example.json $pu
+            & (Join-Path $hu ".agent-add/install.ps1") -Update -Repo $bare | Out-Host
+            if ((Get-Content -Raw (Join-Path $hu ".agent-add/VERSION")) -notmatch "v0.2.0") { throw "update did not move to v0.2.0" }
+            if ((Get-FileHash $pu).Hash -ne (Get-FileHash contracts/settings.example.json).Hash) { throw "update lost projects/" }
+            Write-Host "ok   install.ps1: update kept projects/"
+
+            $env:USERPROFILE = $h
+            ./install.ps1 -Provider claude -Uninstall | Out-Host
+            if (Test-Path (Join-Path $h ".agent-add/VERSION")) { throw "uninstall left VERSION" }
+            if ((Get-FileHash $p).Hash -ne (Get-FileHash contracts/settings.example.json).Hash) { throw "uninstall lost projects/" }
+            Write-Host "ok   install.ps1: uninstall kept projects/"
+          } finally {
+            $env:USERPROFILE = $prev
+            Remove-Item -LiteralPath $b -Recurse -Force -ErrorAction SilentlyContinue
           }
 
       - name: Commit author and committer emails are noreply
