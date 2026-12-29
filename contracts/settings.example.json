@@ -1,0 +1,40 @@
+{
+  "pm": {
+    "schema_version": 1,
+    "project": "acme-shop",
+    "strategic": false,
+    "repository": {
+      "target": "acme/shop",
+      "base_branch": "main"
+    },
+    "preferences": {
+      "merge": "ask-stakeholder",
+      "release_and_deploy": "ask-stakeholder",
+      "task_board": "chat-and-prs",
+      "context_plugins": "knowledge-graph-and-wiki",
+      "language": "pt-BR",
+      "e2e": "pm-validates",
+      "deletions": "stakeholder-sign-off"
+    },
+    "plugins": {
+      "across-agents": false
+    },
+    "stakeholder": {
+      "channel": "chat",
+      "preferences": "short messages, links instead of copies",
+      "merge_question": "Está pronto, posso fazer o merge?"
+    },
+    "commit_email": "123456+octocat@users.noreply.github.com"
+  },
+  "tech-lead": {
+    "environment": {
+      "vps_host": "example-host",
+      "user": "example-user",
+      "repository_path": "~/projects/shop",
+      "worktree_root": "~/projects/shop-wt",
+      "tmux_session_naming": "add-<id>-<slug>",
+      "infra_agent": "Example Infra Agent"
+    },
+    "worker_harness": "claude-code"
+  }
+}

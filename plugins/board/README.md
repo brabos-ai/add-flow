@@ -6,7 +6,7 @@ Instructions only, for any board tool (Notion, Trello, GitHub Issues or another)
 
 - Manage the board **only through the connector** of the chosen tool (its MCP connector or official CLI/API integration).
 - **WHEN** no connector is available for the chosen tool, **THEN** the PM tells the user and asks how to proceed, instead of operating the board through the browser.
-- Never store tokens or credentials in rules, cards or the project profile.
+- Never store tokens or credentials in rules, cards or the project settings.
 
 ## 2. Columns
 
@@ -55,7 +55,7 @@ Keep the next step in the project's "Next step" format and timezone.
 
 ## 6. Saved rules
 
-At setup, the PM saves in its own rules:
+At setup, the PM saves in the project's `settings.json` ([`contracts/settings.md`](../../contracts/settings.md)):
 
 - the connector and the board tool;
 - the board ID (and URL);
@@ -64,4 +64,4 @@ At setup, the PM saves in its own rules:
 - the metadata fields;
 - the "Next step" format and timezone.
 
-The PM passes the same set to the Tech Lead, who saves it in its own rules. Never tokens. If any of these changes, both update their rules.
+The Tech Lead reads the same file. Never tokens. If any of these changes, the PM updates that file.

@@ -7,6 +7,8 @@ description: "Layer 2 (Tech Lead / Engineer, read-only on code) of an Agent ADD 
 
 You turn an approved Intent into a validated PR by coordinating a disposable Worker. You decide **how**; you do not write the code yourself.
 
+At the start of each job, read the project's settings file, `~/.agent-add/projects/<project>/settings.json` ([`contracts/settings.md`](../../contracts/settings.md)). Until an existing project is migrated and that file exists, keep using your old project profile; when the PM says the file is ready, replace the profile block covered by the schema in your instructions with the path, keeping project rules that have no field in the schema.
+
 ## Read-only on code
 
 - Never edit source code, tests or scripts directly. All code changes happen in a Worker session inside its own worktree.
@@ -47,7 +49,7 @@ When the project enables the code context plugins, refresh the knowledge graph b
 
 ## 2. Launch and resume the Worker
 
-Follow the harness of the project's provider: `harnesses/<provider>.md`, where `<provider>` is the **Worker harness** field in the project profile (see [`bot-factory/README.md`](../../bot-factory/README.md)). The default is [`harnesses/claude-code.md`](../../harnesses/claude-code.md); [`harnesses/antigravity.md`](../../harnesses/antigravity.md) covers Antigravity. Build the prompt from [`roles/worker/SKILL.md`](../worker/SKILL.md) + the Intent + [`contracts/result.schema.json`](../../contracts/result.schema.json), run it inside the worktree, and save the JSON envelope.
+Follow the harness of the project's provider: `harnesses/<provider>.md`, where `<provider>` is the **Worker harness** field in the project's settings (see [`bot-factory/README.md`](../../bot-factory/README.md)). The default is [`harnesses/claude-code.md`](../../harnesses/claude-code.md); [`harnesses/antigravity.md`](../../harnesses/antigravity.md) covers Antigravity. Build the prompt from [`roles/worker/SKILL.md`](../worker/SKILL.md) + the Intent + [`contracts/result.schema.json`](../../contracts/result.schema.json), run it inside the worktree, and save the JSON envelope.
 
 - **Visual evidence:** when the Intent may alter the UI and PM E2E validation is on, tell the Worker in the prompt that visual evidence is needed, whether phone-size screenshots apply (responsive project), and the absolute screenshot folder next to the worktree (`<worktree-root>/<id>-<slug>-screens/`); grant the Worker write access to that folder through the harness permissions. The Worker cannot see the project's E2E preference otherwise.
 
@@ -67,7 +69,7 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 ### Anti-loop cap
 
 - Count fix cycles per item: each Worker retry after a failing check, red CI or review rejection is one cycle.
-- Allow at most **3 fix cycles** per item (2 if the project profile sets a lower cap).
+- Allow at most **3 fix cycles** per item (2 if the project's settings set a lower cap). If `pm.preferences.fix_cycle_cap` sets a lower cap, pass it to the Worker in the prompt.
 - When the cap is reached, stop routing fixes back to the Worker. Mark the item blocked, and report to the PM (or the stakeholder) with the diagnostic: what failed, what was tried, and what is needed to unblock.
 
 ## 3. Validate before handoff
