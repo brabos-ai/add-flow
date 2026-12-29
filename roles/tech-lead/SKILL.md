@@ -17,7 +17,7 @@ You turn an approved Intent into a validated PR by coordinating a disposable Wor
 
 Finish or explicitly park the current item before starting the next one.
 
-**Cleanup:** when starting an item, find the worktrees and local branches of your own PRs that were already merged (confirm on GitHub that the PR is merged). Before removing each one, do any pending wiki and knowledge-graph updates it needs ([`plugins/wiki/README.md`](../../plugins/wiki/README.md), [`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md)). Then remove that worktree and delete its local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it. No message to the PM is needed. For an epic branch, follow the cleanup rule in [Optional epic branch](#optional-epic-branch).
+**Cleanup:** when starting an item, find the worktrees and local branches of your own PRs that were already merged (confirm on GitHub that the PR is merged). Before removing each one, do any pending wiki and knowledge-graph updates it needs ([`plugins/wiki/README.md`](../../plugins/wiki/README.md), [`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md)). Then remove that worktree and delete its local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it. No message to the PM is needed. For an epic branch, follow the cleanup rule in [Optional epic branch](#optional-epic-branch). Also remove the empty worktree and local branch of each video-only card the PM accepted, with the same commands, and keep its video folder.
 
 **Update check:** when starting an item, run `~/.agent-add/install.sh --check-update` (`~/.agent-add/install.ps1 -CheckUpdate` on Windows) at most once a day. When it reports a new version, tell the PM once. Never update without the user's ok. If the check is missing or unsupported (an older install), or it fails (for example no network), continue the work.
 
@@ -25,9 +25,9 @@ Finish or explicitly park the current item before starting the next one.
 2. **Move the card to `In progress`** (when the project uses a board).
 3. **Execute in an isolated worktree** (section 1) through a Worker (section 2).
 4. **Build and tests**: make sure the Worker ran the project's build and the **local unit tests** (strictly unit, isolated, no database or external services) covering the change when there is testable logic; check the results in `checks`.
-5. **Open the PR** (the Worker opens it; you confirm it targets the base branch).
-6. **Ensure CI is green** on the PR head SHA (see [Optional epic branch](#optional-epic-branch) for its CI exception). If it is red, route the fix back to the Worker.
-7. **Update the card** with the PR link and the next step (in the project's "Next step" format and timezone). On a board, follow [`plugins/board/README.md`](../../plugins/board/README.md): metadata goes in fields, and the Intent stays in the card body.
+5. **Open the PR** (the Worker opens it; you confirm it targets the base branch). Exception: a video-only card with no code change has no PR (see **Video-only card** in section 4).
+6. **Ensure CI is green** on the PR head SHA (see [Optional epic branch](#optional-epic-branch) for its CI exception; a video-only card has no PR and no CI). If it is red, route the fix back to the Worker.
+7. **Update the card** with the PR link (or the video paths on a video-only card) and the next step (in the project's "Next step" format and timezone). On a board, follow [`plugins/board/README.md`](../../plugins/board/README.md): metadata goes in fields, and the Intent stays in the card body.
 8. **Hand back ready for review** to the PM (section 4).
 
 ## 1. Isolated worktree
@@ -54,6 +54,8 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 - **Landing pages:** when the Intent lists `landing-pages`, always request desktop and phone screenshots through the same screenshot folder mechanism, regardless of PM E2E validation or whether the project is marked responsive.
 
 - **Plugin skills:** when the Intent lists a plugin skill in `Skills:`, grant the Worker read access to the plugins folder with `--add-dir "$HOME/.agent-add/plugins"`.
+
+- **Video:** when the Intent lists `video`, give the Worker an absolute video folder next to the worktree (`<worktree-root>/<id>-<slug>-video/`), outside the repository, and grant write access to it as for the screenshot folder. Find the aav install root from the `install` check of `aav doctor --global`, tell the Worker that path, and grant it read access to that root; also grant read access to the provider's aav skills when installed there (`$HOME/.claude/skills` for Claude Code, `$HOME/.agents/skills` for Codex). Allow `Bash(aav:*)` and `Bash(ffmpeg:*)`.
 
 - Read the session id from the envelope (`session_id` for Claude Code, `conversation_id` for Antigravity). Resume **only** by that id, as the harness describes. Never use `-c` / `--continue`, never the newest session file.
 - The Worker CLI exits 0 whenever the model finishes (and `agy -p` can exit 0 even when an action was denied; check `stderr`). Judge by `structured_output.status`, not the exit code.
@@ -84,10 +86,13 @@ Check all of these on the PR head SHA:
 5. **Result JSON** matches `contracts/result.schema.json` and names the same branch and PR.
 6. **Local unit tests**: when the project or the change has testable logic, local unit tests covering the change exist, are isolated (no database or external services) and pass, with their evidence in `checks`. Leave E2E validation to the PM, per the project's E2E preference.
 7. **Visual evidence**: when the change alters the UI and PM E2E validation is on, the before and after screenshots exist at the paths listed in the result (plus phone size when the project is responsive; a brand-new page has no before), outside the target repository. When the Intent lists `landing-pages`, both desktop and phone screenshots always exist, regardless of PM E2E validation or whether the project is marked responsive.
+8. **Video**: when the Intent lists `video`, the MP4, poster and captions exist at the absolute paths listed in `criteria[].evidence`, outside the target repository, and no video file is committed unless the Intent explicitly allows it.
 
 ## 4. Hand off to the PM
 
-Send the PM: PR URL, full head SHA, CI status, the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
+Send the PM: PR URL, full head SHA, CI status, the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. For a video, also send the MP4, poster and captions paths. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
+
+**Video-only card:** when the card only produces a video and changes no code, there is no PR. Validate the result JSON, the criteria evidence and the video files, check that the worktree has no commits and the target repository is unchanged, then hand the result to the PM with the video paths.
 
 ## 5. Review follow-up
 

@@ -17,7 +17,7 @@ Agent ADD works with **no plugins**. This file defines the extension points and 
 | 1 | **Transport / communication** | How PM, Tech Lead and Worker exchange Intents, results and review verdicts, including across providers | `across-agents` — multi-provider agent-to-agent communication | hook only, not implemented yet |
 | 2 | **Board** | Optional tracking of Intents, status and PR links | Any board: Notion, Trello, GitHub Issues or another ([`board`](board/README.md)) | instructions |
 | 3 | **Code context** | Optional knowledge about the target codebase, kept outside it | [`knowledge-graph`](knowledge-graph/README.md) (GitNexus), [`wiki`](wiki/README.md) (OpenWiki-style) | implemented |
-| 4 | **Skills** | Optional skills the Worker loads from the Agent ADD installation when the Intent lists them in `Skills:` | [`landing`](landing/README.md) (landing pages) | implemented |
+| 4 | **Skills** | Optional skills the Worker loads from the Agent ADD installation when the Intent lists them in `Skills:` | [`landing`](landing/README.md) (landing pages), [`video`](video/README.md) (videos) | implemented |
 
 ### 1. Transport / communication
 
@@ -38,4 +38,4 @@ Context from these plugins is a hint. Acceptance is still judged against the rea
 
 ### 4. Skills
 
-Default: none. A skills plugin ships skill folders under `plugins/<name>/skills/<skill>/`, copied by the installers to `~/.agent-add/plugins/<name>/skills/<skill>/`. The Worker resolves a `Skills:` entry `<skill>` or `<skill>/<option>` to that `SKILL.md`, so nothing is installed in the target repository. See [`landing`](landing/README.md).
+Default: none. A skills plugin ships skill folders under `plugins/<name>/skills/<skill>/`, copied by the installers to `~/.agent-add/plugins/<name>/skills/<skill>/`. The Worker resolves a `Skills:` entry `<skill>` or `<skill>/<option>` to that `SKILL.md`, so nothing is installed in the target repository. See [`landing`](landing/README.md) and [`video`](video/README.md). Skills from different plugins can be combined on the same card.

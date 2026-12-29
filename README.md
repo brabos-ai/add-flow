@@ -137,7 +137,7 @@ By default, each card goes straight to the project's base branch. When an epic's
 
 ## Plugins
 
-Optional, off by default, and always outside the target repository. Four categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues), **skills**: [`landing`](plugins/landing/README.md) (landing pages, loaded by the Worker from `~/.agent-add/plugins/landing/` when the Intent lists `Skills: landing-pages/<preset>`) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
+Optional, off by default, and always outside the target repository. Four categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues), **skills**: [`landing`](plugins/landing/README.md) (landing pages, loaded by the Worker from `~/.agent-add/plugins/landing/` when the Intent lists `Skills: landing-pages/<preset>`), [`video`](plugins/video/README.md) (videos produced with Anything as Video when the Intent lists `Skills: video`) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
 
 ## Status
 

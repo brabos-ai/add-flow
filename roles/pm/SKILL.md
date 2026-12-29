@@ -63,6 +63,7 @@ By default, each card goes straight to the project's base branch.
 - **WHEN** you merge an approved PR, **THEN** move the card to **Awaiting release** (when the project uses a board) and send the user a **short summary of the completed PR**, including the visual-evidence screenshots the Tech Lead forwarded when there are any. Automatically dispatch the next approved card in the queue to the Tech Lead in **a single message** that also says which PR was merged.
 - **WHEN** there is no next card to dispatch, **THEN** do not wake the Tech Lead just to report the merge; you may send a low-priority note.
 - **WHEN** the merged PR went into an epic branch, **THEN** still send the usual user summary and, if more cards of the epic remain, dispatch the next card in the same usual single message; only the card status differs ([Optional epic branch](#optional-epic-branch)). When every card is merged into the epic or canceled, ask for the final PR. After the final merge, follow the normal post-merge flow, including dispatching the next card.
+- **WHEN** you accept a video-only card, **THEN** follow the **Video** paragraph in section 3.
 - **WHEN** the last card of the release closes, **THEN** tell the user with a summary of the release, ready for cut/tag, following the release preference (section 5).
 - Autopilot pauses to call the user only in these 3 cases:
   1. A real blocker: more than 2–3 fix cycles, or an infrastructure problem.
@@ -92,7 +93,7 @@ When the project uses a board (optional [board plugin](../../plugins/board/READM
 - **Acceptance criteria** — one `WHEN <action or condition> THEN <observable result>` line each. Each line must be checkable by a command, a test, a diff or a screenshot.
 - **Decisions** — numbered, each with its reason.
 - **Open questions** — each with a recommendation, or `None`.
-- **Skills** (optional) — skills the Worker must apply for this card. For a landing page, use `Skills: landing-pages/<preset>` ([landing plugin](../../plugins/landing/README.md)), state the preset, audience, goal and visual direction in the Intent. Desktop and phone screenshots are always required for a landing page, regardless of the E2E preference.
+- **Skills** (optional) — skills the Worker must apply for this card. For a landing page, use `Skills: landing-pages/<preset>` ([landing plugin](../../plugins/landing/README.md)), state the preset, audience, goal and visual direction in the Intent. Desktop and phone screenshots are always required for a landing page, regardless of the E2E preference. For a video, use `Skills: video` ([video plugin](../../plugins/video/README.md)), alone or combined with another skill, and state the subject, audience, language, approximate duration, format (aspect ratio), whether it has narration, and where it will be used.
 
 On a small card, each section may be one line.
 
@@ -133,6 +134,8 @@ When the Tech Lead returns a PR with green CI (or the epic-branch CI exception) 
 **Visual evidence:** when the change alters the UI and PM E2E validation is on, check that the before and after screenshots exist at the paths the Tech Lead passed (plus phone size when the project is responsive; a brand-new page has no before), and include them in the short summary sent to the user when the PR is completed.
 
 **Landing pages:** when the Intent lists `landing-pages`, always check that desktop and phone screenshots exist, regardless of the E2E preference, and include them in the short summary sent to the user when the PR is completed. Review the page with the audit rubric and the preset checklist of the [landing skill](../../plugins/landing/skills/landing-pages/SKILL.md), using those screenshots and the plan in the PR body.
+
+**Video:** when the Intent lists `video`, watch the MP4 at the path the Tech Lead passed before approving, and check it against the subject, audience, language, duration, format and narration in the Intent. On a video-only card there is no PR: review the video from the result, with no merge. If you accept it, move the card to **Done** (there is nothing to release), send the user the summary with the video, and dispatch the next card to the Tech Lead in **a single message** that also says the video was accepted. If there is no next card, send the Tech Lead a low-priority note that the video was accepted, so it can clean up later. If you reject it, return it to the Tech Lead with the gaps, for fixes through the Worker.
 
 A **bug found during testing or E2E always becomes a new Bug card**, linked to the original (fixes found in the final test round of an epic branch go into that branch through the Worker). Never reopen or inflate the original card with it.
 

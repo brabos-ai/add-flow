@@ -45,6 +45,8 @@ Each open question with a recommendation, or `None` when everything is closed. *
 
 A skill shipped by a plugin is named `<skill>` or `<skill>/<option>`. For the optional landing plugin: `Skills: landing-pages/<preset>`, with `<preset>` one of `saas-modern`, `minimal`, `vsl`, `infoproduct-launch`, `immersive-showcase`. For a landing page, also state the audience, the goal and the visual direction, and ask for visual evidence on desktop and phone.
 
+For the optional video plugin: `Skills: video`, alone or combined with another skill, for example `Skills: landing-pages/vsl, video`. For a video, state the subject, audience, language, approximate duration, format (aspect ratio), whether it has narration, and where it will be used. Say explicitly if the video file may be committed; otherwise it stays out of git.
+
 ## Context / references
 
 - Target repository: <owner/repo>

@@ -32,6 +32,7 @@ jobs:
                    plugins/landing/skills/landing-pages/references/presets/vsl.md \
                    plugins/landing/skills/landing-pages/references/presets/infoproduct-launch.md \
                    plugins/landing/skills/landing-pages/references/presets/immersive-showcase.md \
+                   plugins/video/README.md plugins/video/skills/video/SKILL.md \
                    install.sh install.ps1 \
                    subagents/README.md subagents/explorer.md subagents/reviewer.md subagents/implementer.md; do
             if [ -f "$f" ]; then echo "ok      $f"; else echo "MISSING $f"; missing=1; fi
@@ -841,6 +842,58 @@ jobs:
               if ((Get-FileHash "plugins/landing/$f").Hash -ne (Get-FileHash $dst).Hash) { throw "differs $f" }
             }
             Write-Host "ok   install.ps1 copied the landing plugin to ~/.agent-add/plugins/landing"
+          } finally {
+            $env:USERPROFILE = $prev
+            Remove-Item -LiteralPath $h -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Video plugin is installed and its skill resolves from Skills
+        run: |
+          set -euo pipefail
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+          HOME="$TMP/sh" ./install.sh --from . --provider claude >/dev/null
+          for f in README.md skills/video/SKILL.md; do
+            cmp "plugins/video/$f" "$TMP/sh/.agent-add/plugins/video/$f"
+          done
+          echo "ok   install.sh copied the video plugin to ~/.agent-add/plugins/video"
+          for skill in landing-pages video; do
+            found="$(ls "$TMP/sh"/.agent-add/plugins/*/skills/"$skill"/SKILL.md)"
+            grep -qx "name: $skill" "$found"
+            echo "ok   Skills entry $skill resolves to $found"
+          done
+          python3 - <<'PY2'
+          import json
+          from jsonschema import Draft202012Validator
+          schema = json.load(open("contracts/result.schema.json"))
+          video_only = {
+            "v": 1, "status": "done", "summary": "video produced", "branch": "feat/x-video",
+            "commits": [], "files_changed": [], "checks": [],
+            "criteria": [{"criterion": "WHEN the video is requested THEN the MP4 exists", "met": True,
+                          "evidence": "mp4: /tmp/x-video/video.mp4; poster: /tmp/x-video/poster.png; captions: /tmp/x-video/captions.srt"}],
+            "pr": None, "ci": None, "needs_approval": False, "reason": None,
+          }
+          errors = list(Draft202012Validator(schema).iter_errors(video_only))
+          assert not errors, errors
+          print("ok   result schema accepts a video-only result with pr null")
+          PY2
+
+      - name: install.ps1 installs the video plugin (pwsh)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $h = Join-Path ([System.IO.Path]::GetTempPath()) ("agent add video " + [System.Guid]::NewGuid().ToString("N"))
+          $prev = $env:USERPROFILE
+          try {
+            $env:USERPROFILE = $h
+            New-Item -ItemType Directory -Path $h | Out-Null
+            ./install.ps1 -From . -Provider claude | Out-Host
+            foreach ($f in @("README.md", "skills/video/SKILL.md")) {
+              $dst = Join-Path $h ".agent-add/plugins/video/$f"
+              if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) { throw "missing $dst" }
+              if ((Get-FileHash "plugins/video/$f").Hash -ne (Get-FileHash $dst).Hash) { throw "differs $f" }
+            }
+            Write-Host "ok   install.ps1 copied the video plugin to ~/.agent-add/plugins/video"
           } finally {
             $env:USERPROFILE = $prev
             Remove-Item -LiteralPath $h -Recurse -Force -ErrorAction SilentlyContinue

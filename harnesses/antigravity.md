@@ -70,6 +70,7 @@ agy -p "$PROMPT" \
 ```
 
 - When the Intent lists a plugin skill in `Skills:`, add `--add-dir "$HOME/.agent-add/plugins"` so the Worker can read it, including on resume.
+- When the Intent lists `video`, also add `--add-dir` for the video folder and for the aav install root reported by `aav doctor --global` (the absolute path), including on resume. aav installs skills only for Claude Code and Codex, so Antigravity reads `<install-root>/skills/aav-explain/SKILL.md`.
 - Grant only the permissions the Intent needs. Pre-authorize them in `~/.gemini/antigravity-cli/settings.json` when needed. Do not default to `--dangerously-skip-permissions`.
 - The Intent file lives outside the target repository (for example next to the worktree), so nothing is added to the target.
 - Model choice: `gemini-4-hydrogen-high` suits implementation. Use a stronger Gemini model (for example `gemini-4-neon-high`) for hard tasks.
@@ -158,5 +159,7 @@ rm -f /tmp/add-<id>-prompt.md /tmp/add-<id>-result.json /tmp/add-<id>-result.err
 ```
 
 For an epic branch, clean up card worktrees and card branches as usual (`git branch -D feat/<id>-<slug>` is allowed once GitHub confirms that card PR is merged into `epic/<slug>`), but clean up `epic/<slug>` and its worktree only after its final PR is merged.
+
+For a video-only card the PM accepted, remove its empty worktree and local branch the same way when starting the next item, and keep its video folder.
 
 Deleting the item's own local branch as part of this cleanup is expected. Deleting a remote branch outside normal post-merge cleanup needs explicit approval.
