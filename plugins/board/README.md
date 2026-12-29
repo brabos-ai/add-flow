@@ -37,6 +37,7 @@ If the tool has its own fields (select, priority, relation), use those fields in
 ## 4. Card body
 
 - The **Intent always goes in the card body** (the page content or issue description), in the shape of [contracts/intent.md](../../contracts/intent.md).
+- The PM records the result of an [adversarial planning review](../adversarial-review/README.md) in one comment on the card, leaving the Intent in the card body. If the board has no comments, add the record to the Intent's **Decisions** section in the same body.
 - Fields and properties hold **only metadata**: status, priority, owner, release, next step, PR link.
 - **Never** write the Intent into a field, a subpage or a separate file. If a card already has the Intent in a field, move it to the body and clear the field.
 

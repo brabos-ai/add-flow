@@ -18,7 +18,7 @@ The core role contracts in `roles/` are generic and carry no project IDs. The pr
 2. **Create the PM bot** with the PM template + the path of the project's settings file.
 3. **Create the Tech Lead (Engineer) bot** with the Tech Lead template + the path of the project's settings file. The Engineer environment (VPS host/user, repo path, worktree root **outside** the target checkout, infra agent for escalation) is stored in that file.
 4. **Set the commit identity** on the machine/user that runs Workers: `git config user.email` must end with `@users.noreply.github.com`.
-5. **Plugins** (transport, board, code context) follow the project's preferences (see Project preferences below); until they are set, they stay off unless the stakeholder enables them, recorded in the project's settings. Skills plugins are activated per card by the Intent's `Skills:` field. See [`plugins/README.md`](../plugins/README.md).
+5. **Plugins** (transport, board, code context) follow the project's preferences (see Project preferences below); until they are set, they stay off unless the stakeholder enables them, recorded in the project's settings. **Exception for new projects:** Bot Factory turns on [`adversarial-review`](../plugins/adversarial-review/README.md) by default, unless the stakeholder declines, and records its harness and model. Use the project's Worker harness (`tech-lead.worker_harness`, default `claude-code`): `fable` for `claude-code`, or `gemini-4-neon-high` for `antigravity`. If the project's harness is another one, ask the stakeholder which harness and model to use. Existing projects migrated to settings.json keep it off until the PM turns it on with the stakeholder's ok. Skills plugins are activated per card by the Intent's `Skills:` field. See [`plugins/README.md`](../plugins/README.md).
 6. **Verify zero-footprint:** `git -C <target-repo> status --porcelain` is empty and no Agent ADD file exists in the target repository after setup.
 
 ## Project preferences (onboarding)
@@ -82,6 +82,7 @@ Stakeholder communication:  # pm.stakeholder
   Merge question: <"It's ready — can I merge?" | "Está pronto, posso fazer o merge?">  # pm.stakeholder.merge_question
 
 Plugins enabled: <not-set | none | transport: across-agents | board: ... | code context: knowledge-graph + wiki (default) | wiki only>  # pm.plugins.across-agents; pm.preferences.task_board; pm.preferences.context_plugins
+Adversarial planning review: <true | false>, <claude-code | antigravity>, <model>  # pm.plugins "adversarial-review"; pm.adversarial_review.harness, pm.adversarial_review.model
 Wiki Notion parent page (optional): <id or URL>  # pm.wiki.notion_parent_page
 Commit email: <id>+<login>@users.noreply.github.com  # pm.commit_email
 ```

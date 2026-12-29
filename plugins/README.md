@@ -4,7 +4,7 @@ Agent ADD works with **no plugins**. This file defines the extension points and 
 
 ## Contract
 
-- A plugin is **optional** and **off by default**. Without it, the team works through direct messages between bots and the Intent/result contracts.
+- A plugin is **optional** and **off by default**, with one exception: Bot Factory turns on [`adversarial-review`](adversarial-review/README.md) for new projects unless the stakeholder declines. Without any plugins, the team works through direct messages between bots and the Intent/result contracts.
 - A plugin **never writes into the target repository** and never creates a remote docs branch there. Its data lives in Agent ADD's own storage or in an external service. Zero-footprint holds with or without plugins.
 - A plugin never changes the layer boundaries: PM and Tech Lead stay read-only on code, the Worker stays inside its worktree, and the merge gate stays with the PM.
 - A plugin is enabled per project, in the project's settings, not by files committed to the target repository. The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`; `pm.plugins` is a map of booleans for the plugins those preferences do not cover, for example `{"across-agents": false}`.
@@ -18,6 +18,7 @@ Agent ADD works with **no plugins**. This file defines the extension points and 
 | 2 | **Board** | Optional tracking of Intents, status and PR links | Any board: Notion, Trello, GitHub Issues or another ([`board`](board/README.md)) | instructions |
 | 3 | **Code context** | Optional knowledge about the target codebase, kept outside it | [`knowledge-graph`](knowledge-graph/README.md) (GitNexus), [`wiki`](wiki/README.md) (OpenWiki-style) | implemented |
 | 4 | **Skills** | Optional skills the Worker loads from the Agent ADD installation when the Intent lists them in `Skills:` | [`landing`](landing/README.md) (landing pages), [`video`](video/README.md) (videos) | implemented |
+| 5 | **Planning review** | Optional second look at the Intent before dispatch to the Tech Lead | [`adversarial-review`](adversarial-review/README.md) | instructions |
 
 ### 1. Transport / communication
 
@@ -39,3 +40,7 @@ Context from these plugins is a hint. Acceptance is still judged against the rea
 ### 4. Skills
 
 Default: none. A skills plugin ships skill folders under `plugins/<name>/skills/<skill>/`, copied by the installers to `~/.agent-add/plugins/<name>/skills/<skill>/`. The Worker resolves a `Skills:` entry `<skill>` or `<skill>/<option>` to that `SKILL.md`, so nothing is installed in the target repository. See [`landing`](landing/README.md) and [`video`](video/README.md). Skills from different plugins can be combined on the same card.
+
+### 5. Planning review
+
+Enabled by `pm.plugins` `"adversarial-review"`. The PM runs one read-only review of the Intent through the harness configured in `pm.adversarial_review`. See [`adversarial-review`](adversarial-review/README.md).

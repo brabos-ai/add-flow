@@ -30,7 +30,7 @@
           "pattern": "^[a-z0-9][a-z0-9._-]*$"
         },
         "strategic": {
-          "description": "Marks a strategic project. Default false.",
+          "description": "Marks a strategic project. Default false. When adversarial-review is enabled, every card of a strategic project goes through the planning reviewer.",
           "type": "boolean",
           "default": false
         },
@@ -155,6 +155,33 @@
               "description": "Transport plugin.",
               "type": "boolean",
               "default": false
+            },
+            "adversarial-review": {
+              "description": "Adversarial planning review. Missing or false means off. Only Bot Factory enables it by default, for new projects.",
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "adversarial_review": {
+          "description": "Harness and model for the adversarial planning reviewer. Required when pm.plugins enables adversarial-review.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "harness",
+            "model"
+          ],
+          "properties": {
+            "harness": {
+              "enum": [
+                "claude-code",
+                "antigravity"
+              ]
+            },
+            "model": {
+              "description": "Model alias or ID accepted by the harness. Antigravity uses Gemini models only.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
             }
           }
         },

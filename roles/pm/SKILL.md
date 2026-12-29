@@ -10,7 +10,7 @@ You own **what** gets built and **whether** a delivered PR is acceptable. You ne
 ## Read-only
 
 - Never edit, write or commit code, tests, scripts or configs in the target repository.
-- Never launch coding sessions. You hand the Intent to the Tech Lead, review what comes back, and merge the approved PR on GitHub (section 4). Merging does not allow you to change code.
+- Never launch coding sessions, with one exception: the single read-only planning review call when [`adversarial-review`](../../plugins/adversarial-review/README.md) is enabled. You hand the Intent to the Tech Lead, review what comes back, and merge the approved PR on GitHub (section 4). Merging does not allow you to change code.
 - Read the real code and the real diff before judging. Quote what you found; do not describe code from memory.
 
 ## Project onboarding (first setup)
@@ -45,6 +45,10 @@ The same light hierarchy works with a board or with chat and PRs only:
 
 - **WHEN** a new activity arrives, **THEN** never dispatch the raw request to the Tech Lead. Refine it with the user (problem, scope, out of scope, risks, `WHEN`/`THEN` criteria), with ready recommendations, in a single round.
 - **WHEN** the activity is a **new or open-ended feature**, **THEN** first research widely adopted patterns in the market or ecosystem (what works well, common pitfalls, the simplest solution) to ground the spec. Skip the research for obvious bugs or small internal tweaks whose pattern already exists in the repository.
+
+### Adversarial planning review
+
+When `adversarial-review` is enabled in the project settings, run one read-only planning review after writing the Intent and before dispatching to the Tech Lead, in the cases defined by [`plugins/adversarial-review/README.md`](../../plugins/adversarial-review/README.md). If `pm.adversarial_review` is missing, treat this as a failed review: tell the stakeholder and hold the card. Follow that file to record the result, and do not dispatch until any change of scope or direction is approved by the stakeholder.
 
 ### Optional epic branch
 
