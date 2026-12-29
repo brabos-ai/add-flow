@@ -7,7 +7,7 @@ description: Produces a video requested by a card with Anything as Video (aav), 
 
 Skill of the optional `video` plugin. It is off by default and applies to a card only when the Intent lists `video` in `Skills:`. It can be combined with another skill, such as `landing-pages`. It is read from the Agent ADD installation (`~/.agent-add/plugins/video/`); nothing is installed in the target repository.
 
-The engine is Anything as Video (aav), installed at user level in `~/.aav` with the `aav` command in `~/.aav/bin`. Never install or use aav with `--project`, and pass `--global` so a project install is never picked up.
+The engine is Anything as Video (aav), installed globally outside the target repository (by default `~/.aav`). The `install` check of `aav doctor --global` reports its install root. Never install or use aav with `--project`, and pass `--global` to every aav command that accepts it (all production commands except `aav source`, which works on the run folder), so a project install is never picked up.
 
 ## Input from the Intent
 
@@ -17,17 +17,17 @@ aav supports `en-US` and `pt-BR`. Formats are `16:9`, `9:16`, `4:5`, `1:1`, `3:4
 
 ## Check aav
 
-1. `command -v aav` (or `~/.aav/bin/aav`). If aav is not installed, stop with `status: "needs-approval"` and say how to install it at user level:
+1. `command -v aav`. If aav is not installed, stop with `status: "needs-approval"` and say how to install it at user level:
    - Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/brabos-ai/anything-as-video/main/install.sh | sh -s -- --providers claude`
    - Windows: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/anything-as-video/main/install.ps1))) -Providers claude`
    - Then `aav setup`, and `aav setup --voice` for narration.
-2. `aav doctor --global`. If render dependencies are missing, stop with `status: "needs-approval"` and name the missing setup. `aav setup` downloads heavy dependencies (render engine, Chromium, voice models): never run it, or any other heavy install, and never use a paid service, without the user's ok.
+2. `aav doctor --global`. If render dependencies are missing, stop with `status: "needs-approval"` and name the missing setup. Warnings about optional parts such as transcription and documents do not block unless the video needs them; voice is needed only with narration. `aav setup` downloads heavy dependencies (render engine, Chromium, voice models): never run it, or any other heavy install, and never use a paid service, without the user's ok.
 
 ## Produce
 
-1. Follow the installed `aav-explain` skill (`~/.claude/skills/aav-explain/SKILL.md` for Claude Code, `~/.agents/skills/aav-explain/SKILL.md` for Codex). It leads the flow and calls the other aav skills when needed.
-2. Create the run inside the video folder given by the Tech Lead, outside the repository: `aav plan <inputs> --global --out <video-folder> --title "..." --lang <en-US|pt-BR> --format <aspect>`.
-3. The card already asks for the video, so do not wait for plan approval. Render with `aav render <run> --offline`, then do the final review with `aav review <run>` and fix and render again as `aav-explain` describes.
+1. Follow the installed `aav-explain` skill from the provider's skill folder when present (`~/.claude/skills/aav-explain/SKILL.md` for Claude Code, `~/.agents/skills/aav-explain/SKILL.md` for Codex); otherwise read `<install-root>/skills/aav-explain/SKILL.md`, as on Antigravity. It leads the flow and calls the other aav skills when needed.
+2. Create the run inside the video folder given by the Tech Lead, outside the repository: `aav plan <inputs> --global --out <video-folder>/<run-name> --title "..." --lang <en-US|pt-BR>`. `--out` is the run folder itself and must not exist or must be empty. Set the aspect ratio in `video.spec.json` as `"format": {"preset": "<aspect>"}`, or use `--draft --format <aspect>`: `--format` only applies with `--draft`.
+3. The card already asks for the video, so do not wait for plan approval. Render with `aav render <run> --global --offline`, then do the final review with `aav review <run> --global` and fix and render again as `aav-explain` describes.
 4. Outputs in the run folder: `video.mp4` and `captions.srt`. aav has no poster file; export one frame as `poster.png` in the run folder, for example `ffmpeg -ss 1 -i video.mp4 -frames:v 1 poster.png`.
 5. Without narration, the video still has captions. With narration, use a voice of the video language. Never use a voice with a non-commercial license in a public video: `piper_faber` is not for commercial use, so do not use it in a public video.
 

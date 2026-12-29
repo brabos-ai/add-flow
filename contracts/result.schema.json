@@ -13,7 +13,7 @@
       "const": 1
     },
     "status": {
-      "description": "done: the Intent is implemented, the PR is open and every criterion is met. stopped: a gate or refusal ended the run on purpose. needs-approval: the run waits on an answer or approval. blocked: the fix-cycle cap (2-3 cycles) was reached; reason holds the diagnostic. failed: an unplanned error.",
+      "description": "done: the Intent is implemented, the PR is open (or null on a video-only card with no code change) and every criterion is met. stopped: a gate or refusal ended the run on purpose. needs-approval: the run waits on an answer or approval. blocked: the fix-cycle cap (2-3 cycles) was reached; reason holds the diagnostic. failed: an unplanned error.",
       "type": "string",
       "enum": ["done", "stopped", "needs-approval", "blocked", "failed"]
     },

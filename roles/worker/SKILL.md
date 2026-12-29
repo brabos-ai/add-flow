@@ -61,7 +61,7 @@ Never commit or push with a personal email. Never put secrets, tokens or persona
 3. Implement. When the project or the change has testable logic, add or update **local unit tests** that cover the change: strictly unit tests, isolated, with **no database or external service connections**.
 4. Run the project's checks (tests, lint, build), including those local unit tests, and record each command and its outcome in `checks`.
 5. Check the commit email, commit, push the branch, open the PR against the base branch named in the Intent (for an epic branch, `gh pr create --base epic/<slug>`). **Never merge.** Only when the Tech Lead's prompt says to work directly on `epic/<slug>` (sync with the base branch or fixes for the final PR), push `epic/<slug>` normally and do not open a new PR; you may `git merge --no-ff` the base branch into it. You still never merge a PR. When the card only produces a video and changes no code, do not commit, push or open a PR: return the result with `pr: null`. When the prompt asked for visual evidence and the change alters the UI, capture the `after` screenshots (plus phone size if requested) in the same screenshot folder, and list every screenshot as an absolute path in the `evidence` of the matching criterion, labeled `before`, `after` and `phone`. Do not attach them to the GitHub PR, and never commit them.
-6. Check CI (`gh pr checks`) and fill `ci`.
+6. Check CI (`gh pr checks`) and fill `ci`. On a video-only card with no PR, set `ci` to null.
 7. Return the result JSON. `status: "done"` only if the work is finished and every criterion is met; otherwise `stopped`, `needs-approval`, `blocked` or `failed`, with `reason`.
 
 ## Subagents on demand

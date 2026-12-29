@@ -14,7 +14,7 @@ The PM states in the Intent the subject, audience, language, approximate duratio
 
 ## Engine
 
-The engine is [Anything as Video](https://github.com/brabos-ai/anything-as-video) (aav), driven by its `aav-explain` skill. This plugin is a thin instruction layer: [`skills/video/SKILL.md`](skills/video/SKILL.md). It does not copy aav code or skills. aav is installed at user level (`~/.aav`), never with `--project`.
+The engine is [Anything as Video](https://github.com/brabos-ai/anything-as-video) (aav), driven by its `aav-explain` skill. This plugin is a thin instruction layer: [`skills/video/SKILL.md`](skills/video/SKILL.md). It does not copy aav code or skills. aav is installed globally (`~/.aav` by default; `aav doctor --global` reports the install root), never with `--project`.
 
 ## Where the skill lives
 
