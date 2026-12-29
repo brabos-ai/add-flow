@@ -5,7 +5,7 @@
 set -euo pipefail
 
 DEFAULT_REPO="https://github.com/brabos-ai/agent-add.git"
-KIT_ITEMS=(README.md roles contracts harnesses plugins bot-factory install.sh install.ps1 subagents)
+KIT_ITEMS=(README.md LICENSE roles contracts harnesses plugins bot-factory install.sh install.ps1 subagents)
 SUBAGENTS=(explorer reviewer implementer)
 SKILL_NAME="agent-add-worker"
 

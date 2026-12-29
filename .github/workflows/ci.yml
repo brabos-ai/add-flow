@@ -1096,7 +1096,7 @@ jobs:
           git init -q -b main "$T/seed"
           git -C "$T/seed" config user.name CI
           git -C "$T/seed" config user.email ci@users.noreply.github.com
-          cp -R README.md roles contracts harnesses plugins bot-factory install.sh install.ps1 subagents "$T/seed/"
+          cp -R README.md LICENSE roles contracts harnesses plugins bot-factory install.sh install.ps1 subagents "$T/seed/"
           git -C "$T/seed" add .
           git -C "$T/seed" commit -q -m v1
           git -C "$T/seed" tag v0.3.0
@@ -1119,6 +1119,7 @@ jobs:
           for h in "$T/default" "$T/codex"; do
             [ "$(cat "$h/.agent-add/REPO")" = "https://github.com/brabos-ai/agent-add.git" ]
             grep -q '^v0.3.0 ' "$h/.agent-add/VERSION"
+            cmp "$T/seed/LICENSE" "$h/.agent-add/LICENSE"
           done
 
           git -C "$T/seed" commit -q --allow-empty -m v2
@@ -1146,7 +1147,7 @@ jobs:
             git init -q -b main $seed
             git -C $seed config user.name CI
             git -C $seed config user.email ci@users.noreply.github.com
-            foreach ($item in "README.md","roles","contracts","harnesses","plugins","bot-factory","install.sh","install.ps1","subagents") {
+            foreach ($item in "README.md","LICENSE","roles","contracts","harnesses","plugins","bot-factory","install.sh","install.ps1","subagents") {
               Copy-Item -Recurse $item (Join-Path $seed $item)
             }
             git -C $seed add .
@@ -1189,6 +1190,9 @@ jobs:
             foreach ($h in @($defaultHome, $codexHome)) {
               $saved = (Get-Content -Raw (Join-Path $h ".agent-add/REPO")).Trim()
               if ($saved -ne "https://github.com/brabos-ai/agent-add.git") { throw "unexpected saved repository: $saved" }
+              $installedLicense = Join-Path $h ".agent-add/LICENSE"
+              if (-not (Test-Path -LiteralPath $installedLicense -PathType Leaf)) { throw "LICENSE not installed" }
+              if ((Get-FileHash -LiteralPath $installedLicense).Hash -ne (Get-FileHash -LiteralPath (Join-Path $seed "LICENSE")).Hash) { throw "installed LICENSE differs" }
             }
 
             git -C $seed commit -q --allow-empty -m v2

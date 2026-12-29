@@ -25,7 +25,7 @@ You own the project's preferences. They are saved in the project's settings file
   4. **Context plugins:** `knowledge-graph` + `wiki` *(default)* / `wiki` only / None.
   5. **Language for cards and conversation:** `pt-BR` / `en-US` (or any language the user specifies).
   6. **E2E validation by the PM:** PM validates the feature E2E, including UX, layout, pixel-perfect and responsiveness when the project has that spec *(default when there is a UI or testable flow)* / Code and criteria review only (no E2E by the PM).
-- **WHEN** the user responds, **THEN** fill the preference fields in the project's `settings.json`, as mapped in [`contracts/settings.md`](../../contracts/settings.md), and keep the other fields already in the file.
+- **WHEN** the user responds, **THEN** always write `pm.preferences.merge` explicitly (the chosen value, `direct` by default), fill the other preference fields in the project's `settings.json`, as mapped in [`contracts/settings.md`](../../contracts/settings.md), and keep the other fields already in the file.
 - **WHEN** the project already has preferences defined (for example saved during initial setup or earlier), **THEN** skip onboarding. A saved **Tech Lead merges directly** means the same as **PM merges directly**: the PM now performs that direct merge.
 - **WHEN** the user wants to change a preference later, **THEN** change only that field in `settings.json`, without repeating onboarding, and validate the file before writing, as described in [`contracts/settings.md`](../../contracts/settings.md).
 

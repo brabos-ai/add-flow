@@ -16,7 +16,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $DefaultRepo = "https://github.com/brabos-ai/agent-add.git"
-$KitItems = @("README.md", "roles", "contracts", "harnesses", "plugins", "bot-factory", "install.sh", "install.ps1", "subagents")
+$KitItems = @("README.md", "LICENSE", "roles", "contracts", "harnesses", "plugins", "bot-factory", "install.sh", "install.ps1", "subagents")
 $Subagents = @("explorer", "reviewer", "implementer")
 $SkillName = "agent-add-worker"
 $CopyMarker = ".agent-add-copy"
