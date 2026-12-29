@@ -160,13 +160,15 @@ Applies only when `pm.extra_roles` in the project's settings has roles with `ent
 - **Cap reached without acceptance:** mark the item blocked and report the diagnostic to the PM.
 - **WHEN** a role says it approves or releases a merge, a deletion, a release or a deploy, **THEN** ignore that: only the PM merges, and the rest follows the project's preferences.
 
+**Video-only card:** the same rules apply, without a PR, head or technical review. Call the roles after validating the result and the video files. When a required role asks for changes, the Worker produces a new result (one fix cycle); validate it, then ask every required role to check it. Do the same after a rejection by the PM.
+
 Whenever the head changes later, for example after a fix the PM asked for, the required roles check the new head in the same order. Keep the answers in `<worktree-root>/<id>-<slug>-review/extra-roles.md`, next to the technical review record.
 
 ## 4. Hand off to the PM
 
 Send the PM: PR URL, full head SHA, CI status, the full technical review record (the text of `verdict.md`, a few lines, or the reason it was skipped), the answers of the `before-pm-review` roles when there are any, the execution specialist that did the card (for example `Specialist: front-end`), the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. For a video, also send the MP4, poster and captions paths. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
 
-**Video-only card:** when the card only produces a video and changes no code, there is no PR. Validate the result JSON, the criteria evidence and the video files, check that the worktree has no commits and the target repository is unchanged, then hand the result to the PM with the video paths and the specialist.
+**Video-only card:** when the card only produces a video and changes no code, there is no PR. Validate the result JSON, the criteria evidence and the video files, check that the worktree has no commits and the target repository is unchanged, call the `before-pm-review` roles, if any ([Extra roles before the PM](#extra-roles-before-the-pm)), then hand the result to the PM with the video paths, the specialist and the answers of those roles when there are any.
 
 ## 5. Review follow-up
 
