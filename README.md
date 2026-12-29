@@ -4,6 +4,8 @@ A lean protocol/kit for **24/7 autonomous agent teams** that ship code through p
 It is a set of role contracts, two small data contracts, harness guides, and optional user-level
 installers. There is no CLI and no runtime, and nothing is ever installed into a target repository.
 
+After you approve the plan, the team automatically builds, reviews and merges the work. Validating the final delivery yourself before merge is optional: choose `ask-stakeholder` for the merge preference during setup or onboarding.
+
 ## The 3 layers
 
 | Layer | Role | Access | Owns |
@@ -24,7 +26,7 @@ The Worker can dispatch three subagents ([subagents/README.md](subagents/README.
 
 Agent ADD lives in **this** repository and in the bots' own instructions. On a target project it leaves nothing behind:
 
-- no file installed in the target repository (no `.codeadd/`, no skills folder, no config);
+- no file installed in the target repository (no skills folder, no config);
 - no remote docs branch and no docs commits;
 - the Intent and the result travel in prompts and messages, or in an optional external board plugin;
 - worktrees are created **outside** the target checkout and removed by the Tech Lead when starting the next item after the merge;
@@ -47,7 +49,7 @@ plugins/README.md            Extension points: transport, board, code context, s
 plugins/knowledge-graph/     Code context plugin: GitNexus index outside the target repo
 plugins/wiki/                Code context plugin: architectural wiki outside the target repo
 plugins/adversarial-review/  Planning review plugin: read-only review of the Intent before dispatch
-bot-factory/README.md        How [CODE] Bot Factory creates project bots on this model
+bot-factory/README.md        How to set up a PM and Tech Lead on any bot provider
 install.sh                   User-level installer for Linux/macOS
 install.ps1                  User-level installer for Windows (PowerShell)
 ```
@@ -61,28 +63,47 @@ translated into the selected provider's native format. Nothing is written to any
 By default (without `--from` or `--ref`), the installers fetch the **latest GitHub Release tag** (`vX.Y.Z`)
 and fall back to `main` if no release tag has been published yet.
 
-```bash
-# Linux/macOS: latest release tag (or main if no release exists yet), default provider: claude
-./install.sh
+### One-line install
 
+Linux/macOS (default provider: `claude`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.sh | bash
+
+# Choose another provider
+curl -fsSL https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.sh | bash -s -- --provider codex
+```
+
+Windows (PowerShell):
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1)))
+
+# Choose another provider
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1))) -Provider codex
+```
+
+Providers: `claude`, `codex`, `antigravity`, `cursor`, `opencode`, `zcode`. These commands install from the repository over HTTPS and save it, so `--update` / `-Update` keeps working. Git is required.
+
+### Other install options
+
+```bash
 # Linux/macOS: pin a specific release tag, branch or commit SHA
-./install.sh --ref v0.1.0
-./install.sh --ref main --provider codex
+curl -fsSL https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.sh | bash -s -- --ref v0.3.0
 
 # Linux/macOS: from a local checkout (CI, tests)
 ./install.sh --from . --provider cursor
 
-# Private repo: clone over SSH so --check-update and --update can reach it later.
+# Private fork: clone over SSH so --check-update and --update can reach it later.
 # AGENT_ADD_REPO is treated as an explicit --repo.
-./install.sh --repo git@github.com:brabos-ai/agent-add.git
+./install.sh --repo git@github.com:<owner>/agent-add.git
 ```
 
 ```powershell
 # Windows (PowerShell): junction, no Admin or Developer Mode needed; falls back to a copy
-.\install.ps1
-.\install.ps1 -Ref v0.1.0 -Provider codex
+.\install.ps1 -Ref v0.3.0 -Provider codex
 .\install.ps1 -From . -Provider opencode
-.\install.ps1 -Repo git@github.com:brabos-ai/agent-add.git
+.\install.ps1 -Repo git@github.com:<owner>/agent-add.git
 ```
 
 ### Check for updates and update
@@ -140,8 +161,12 @@ By default, each card goes straight to the project's base branch. When an epic's
 
 ## Plugins
 
-Optional, off by default, and always outside the target repository. Five categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues), **skills**: [`landing`](plugins/landing/README.md) (landing pages, loaded by the Worker from `~/.agent-add/plugins/landing/` when the Intent lists `Skills: landing-pages/<preset>`), [`video`](plugins/video/README.md) (videos produced with Anything as Video when the Intent lists `Skills: video`), **planning review**: [`adversarial-review`](plugins/adversarial-review/README.md) (off by default, except that Bot Factory enables it for new projects unless the stakeholder declines) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
+Optional, off by default, and always outside the target repository. Five categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues), **skills**: [`landing`](plugins/landing/README.md) (landing pages, loaded by the Worker from `~/.agent-add/plugins/landing/` when the Intent lists `Skills: landing-pages/<preset>`), [`video`](plugins/video/README.md) (videos produced with Anything as Video when the Intent lists `Skills: video`), **planning review**: [`adversarial-review`](plugins/adversarial-review/README.md) (off by default, except that initial setup enables it for new projects unless the stakeholder declines) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
 
 ## Status
 
 Published releases: [GitHub Releases](https://github.com/brabos-ai/agent-add/releases). Multi-provider user-level installers (`claude`, `codex`, `antigravity`, `cursor`, `opencode`, `zcode`), code context plugins, PM onboarding, the 3 core subagents and the board plugin instructions implemented; transport plugin not yet.
+
+## License
+
+[MIT](LICENSE). See the individual plugins for third-party attributions.

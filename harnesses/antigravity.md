@@ -1,6 +1,6 @@
 # Harness: Antigravity (`agy -p`)
 
-How the Tech Lead starts and resumes a disposable Worker session with Antigravity. The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md). Based on the code-addiction Antigravity harness, adapted to Agent ADD (nothing is installed into the target repository).
+How the Tech Lead starts and resumes a disposable Worker session with Antigravity. The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md). Nothing is installed into the target repository.
 
 ## Rules
 

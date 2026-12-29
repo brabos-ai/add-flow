@@ -8,7 +8,7 @@
       "base_branch": "main"
     },
     "preferences": {
-      "merge": "ask-stakeholder",
+      "merge": "direct",
       "release_and_deploy": "ask-stakeholder",
       "task_board": "chat-and-prs",
       "context_plugins": "knowledge-graph-and-wiki",

@@ -46,7 +46,7 @@ Never commit or push with a personal email. Never put secrets, tokens or persona
 
 ## Zero-footprint in the target repository
 
-- Do not add Agent ADD files, `.codeadd/`, skill files, notes or scratch files to the target repository.
+- Do not add Agent ADD files, skill files, notes or scratch files to the target repository.
 - Do not push docs branches.
 - Keep temporary files outside the repository or untracked, and remove them before finishing. Visual-evidence screenshots are not temporary files: keep them, because the PM sends them to the user after merge.
 - Commit only what the Intent requires.
