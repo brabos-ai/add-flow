@@ -69,7 +69,7 @@ agy -p "$PROMPT" \
   --mode accept-edits > result.json 2> result.err
 ```
 
-- When the Intent lists a plugin skill in `Skills:`, add `--add-dir ~/.agent-add/plugins` so the Worker can read it, including on resume.
+- When the Intent lists a plugin skill in `Skills:`, add `--add-dir "$HOME/.agent-add/plugins"` so the Worker can read it, including on resume.
 - Grant only the permissions the Intent needs. Pre-authorize them in `~/.gemini/antigravity-cli/settings.json` when needed. Do not default to `--dangerously-skip-permissions`.
 - The Intent file lives outside the target repository (for example next to the worktree), so nothing is added to the target.
 - Model choice: `gemini-4-hydrogen-high` suits implementation. Use a stronger Gemini model (for example `gemini-4-neon-high`) for hard tasks.

@@ -18,7 +18,7 @@ The core role contracts in `roles/` are generic and carry no project IDs. Everyt
 2. **Create the PM bot** with the PM template + the project profile.
 3. **Create the Tech Lead (Engineer) bot** with the Tech Lead template + the project profile, including the Engineer environment (VPS host/user, repo path, worktree root **outside** the target checkout, infra agent for escalation).
 4. **Set the commit identity** on the machine/user that runs Workers: `git config user.email` must end with `@users.noreply.github.com`.
-5. **Plugins** (transport, board, code context, skills) follow the project's preferences (see Project preferences below); until they are set, they stay off unless the stakeholder enables them, in the bots' instructions. See [`plugins/README.md`](../plugins/README.md).
+5. **Plugins** (transport, board, code context) follow the project's preferences (see Project preferences below); until they are set, they stay off unless the stakeholder enables them, in the bots' instructions. Skills plugins are activated per card by the Intent's `Skills:` field. See [`plugins/README.md`](../plugins/README.md).
 6. **Verify zero-footprint:** `git -C <target-repo> status --porcelain` is empty and no Agent ADD file exists in the target repository after setup.
 
 ## Project preferences (onboarding)

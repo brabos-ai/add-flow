@@ -10,7 +10,7 @@ Optional skill for landing pages, **off by default**. It applies to a card only 
 Skills: landing-pages/<preset>
 ```
 
-`<preset>` is one of `saas-modern`, `minimal`, `vsl`, `infoproduct-launch`, `immersive-showcase`. The PM also states the audience, the goal, and the visual direction in the Intent, and asks for visual evidence on desktop and phone. For a brand-new page there is no `before` screenshot.
+`<preset>` is one of `saas-modern`, `minimal`, `vsl`, `infoproduct-launch`, `immersive-showcase`. The PM also states the audience, the goal, and the visual direction in the Intent. The Tech Lead always requests desktop and phone screenshots through the existing screenshot folder mechanism, and checks that both exist. For a brand-new page there is no `before` screenshot.
 
 ## Where the skill lives
 

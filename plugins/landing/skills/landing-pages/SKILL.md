@@ -9,7 +9,7 @@ Skill of the optional `landing` plugin for planning, writing, building, and audi
 
 ## Preset Router
 
-Use the preset named in `Skills: landing-pages/<preset>`. If the Intent names none, pick by offer and traffic context and say which one in the result:
+Use the preset named in `Skills: landing-pages/<preset>`. If the Intent names an unknown preset, stop with `status: "needs-approval"` and name it in `reason`. If the Intent names none, pick by offer and traffic context and say which one in the result:
 
 | Preset | Best For | Primary Mechanism | File |
 |---|---|---|---|
@@ -25,7 +25,7 @@ Load ONLY the selected preset file alongside this skill.
 
 The PM defines in the Intent the preset, the audience, the goal, and the visual direction. The Worker plans and builds. The PM reviews with the Audit Rubric below.
 
-1. **Plan (Worker)**: Read the selected preset and the Intent. Before building, write a short plan in your reply (never a file in the target repository) with the structure below, and lock section order, copy draft, offer stack, proof slots, and tracking events:
+1. **Plan (Worker)**: Read the selected preset and the Intent. Before building, draft a short plan with the structure below, and lock section order, copy draft, offer stack, proof slots, and tracking events. Include this plan in the PR body (never as a file in the target repository):
 
    ```markdown
    ## Landing Page — Structure & Copy (preset: <name>)
@@ -38,7 +38,7 @@ The PM defines in the Intent the preset, the audience, the goal, and the visual 
    - CWV & SEO targets: ...
    ```
 
-2. **Build (Worker)**: Build the planned section hierarchy and copy while honoring project tokens and existing components. Wire conversion events, semantic landmarks, structured metadata, and media sizing. When visual evidence is requested, capture desktop and phone screenshots of the page; a brand-new page has no `before`.
+2. **Build (Worker)**: Build the planned section hierarchy and copy while honoring project tokens and existing components. Wire conversion events, semantic landmarks, structured metadata, and media sizing. Always capture desktop and phone screenshots of the page in the screenshot folder given by the Tech Lead, regardless of the E2E preference or whether the project is marked responsive; a brand-new page has no `before`.
 3. **Review (PM)**: Audit the implementation against the Audit Rubric below and the preset's checklist, using the desktop and phone screenshots.
 
 ## Visual & Conversion Precedence
@@ -107,7 +107,7 @@ When the page sells a product, plan, or launch offer:
 
 In review, verify every item and report failures as findings:
 1. **Above-the-Fold Clarity:** value prop, target audience, and primary CTA visible without scrolling on mobile and desktop.
-2. **Message & Preset Fidelity:** section order, copy, and offer stack match the Worker's plan, the Intent, and the chosen preset.
+2. **Message & Preset Fidelity:** section order, copy, and offer stack match the Worker's plan in the PR body, the Intent, and the chosen preset.
 3. **Integrity Gate:** zero fabricated scarcity, zero fake testimonials/logos/metrics, zero unverified superlatives or AI-tell filler.
 4. **Visual Token Respect:** uses the project's tokens or the visual direction in the Intent; primary CTA stands out cleanly.
 5. **Technical / CWV / A11y:** proper image dimensions, semantic headings, contrast, keyboard focus, reduced-motion, no horizontal overflow.
