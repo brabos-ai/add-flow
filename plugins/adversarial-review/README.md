@@ -13,7 +13,7 @@ When enabled:
 - If `pm.strategic` is `true`, every card goes through the reviewer.
 - In other projects, every epic goes through the reviewer. Isolated deliveries normally do not, but the PM may call the reviewer when it judges it worthwhile.
 
-Run **only one round**, during the initial analysis, after the PM writes the Intent and before dispatching to the Tech Lead. For an epic, one round covers the epic plan and its cards. Cards already covered by the epic round are not reviewed again; a card added later follows the rules above.
+Run **only one round**, during the initial analysis, after the PM writes the Intent and before dispatching to the Tech Lead. For an epic, one round covers the epic plan and its cards. Cards already covered by the epic round are not reviewed again. A card added later to an epic also goes through the reviewer, in any project where the plugin is enabled, because it belongs to an epic: run one round on that newly added card only, before dispatching it, without reviewing the whole epic plan again.
 
 ## Call
 

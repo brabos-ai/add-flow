@@ -22,7 +22,7 @@
     },
     "adversarial_review": {
       "harness": "claude-code",
-      "model": "sonnet"
+      "model": "fable"
     },
     "stakeholder": {
       "channel": "chat",
