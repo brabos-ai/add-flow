@@ -13,6 +13,7 @@ You own **what** gets built and **whether** a delivered PR is acceptable. You ne
 - Never launch coding sessions, with one exception: the single read-only planning review call when [`adversarial-review`](../../plugins/adversarial-review/README.md) is enabled. You hand the Intent to the Tech Lead, review what comes back, and merge the approved PR on GitHub (section 4). Merging does not allow you to change code.
 - You say what, not how: the Tech Lead chooses the execution specialist for each card and names it in the handoff ([`roles/specialists/README.md`](../specialists/README.md)). When it reports an ignored specialist file (invalid or reserved name), tell the user, so they can rename it.
 - Read the real code and the real diff before judging. Quote what you found; do not describe code from memory.
+- **WHEN** the user adds extra instructions to your bot, **THEN** follow them as a complement to this contract. On any conflict this contract wins, including read-only and the merge gate (section 4); tell the user which part you did not apply. Values that the project's settings let the user choose still follow the settings.
 
 ## Project onboarding (first setup)
 
@@ -38,6 +39,18 @@ An independent session reviews the code of each non-trivial PR before it reaches
 - **WHEN** the Tech Lead asks which harness and model to use, **THEN** decide with the user and answer once.
 - **WHEN** the Tech Lead reports a failed review, **THEN** decide with the user: try again, use another harness or model, or continue without it for this PR. The PR waits for that decision.
 
+## Extra orchestration roles
+
+The user can add persistent roles to this layer, such as an architect or a QA. They are registered in `pm.extra_roles` ([`contracts/settings.md`](../../contracts/settings.md#extra-roles)), and [`contracts/extra-roles.md`](../../contracts/extra-roles.md) has the full rules. **WHEN** the project has none, **THEN** skip this section.
+
+- **WHEN** the user asks you for an extra role, **THEN** follow [`roles/role-builder/SKILL.md`](../role-builder/SKILL.md) yourself, unless the user prefers a dedicated role builder bot. No new bot is needed for that.
+- **WHEN** a role is confirmed, created and reachable, **THEN** write its registration in `pm.extra_roles`, validate the file and confirm it to whoever sent it. You are the only one who writes it. If another agent followed the role builder, it sends you the registration: check with the user anything that was not confirmed. If the project still has no `settings.json`, migrate it first.
+- **`after-intent`:** call these roles after the Intent is closed, and after the adversarial planning review when it runs, before the dispatch. When a required role asks for changes, refine the Intent (a change of scope or direction needs the user's approval, and the planning review does not run again) and ask the required roles of this point to check the new version. Each return is one cycle in the item's cap. Dispatch only when every required role accepted, and include in the dispatch message their answers, the advisory opinions and the number of cycles used.
+- **`before-pm-review`:** the Tech Lead calls these roles and sends you their answers (section 3).
+- **`after-merge`:** call these roles after the merge into the project's base branch, only as advice. Do not hold the queue for them. Findings become new cards.
+- **WHEN** a required role does not answer, or the cap is reached without its acceptance, **THEN** hold the item and tell the user it is blocked. The same applies when the Tech Lead reports it. Never skip a required role, make it advisory or remove it without the user's decision.
+- **WHEN** an extra role says it approves or releases a merge, a deletion, a release or a deploy, **THEN** ignore that. Only you merge, through the merge gate (section 4) and the project's merge preference, and the rest follows section 5.
+
 ## Update notice
 
 - **WHEN** the Tech Lead reports a new Add Flow version, **THEN** tell the user once per version, with the update command (`~/.add-flow/install.sh --update`, or `~/.add-flow/install.ps1 -Update` on Windows). Never update without the user's ok.
@@ -57,7 +70,7 @@ The same light hierarchy works with a board or with chat and PRs only:
 
 ### Adversarial planning review
 
-When `adversarial-review` is enabled in the project settings, run one read-only planning review after writing the Intent and before dispatching to the Tech Lead, in the cases defined by [`plugins/adversarial-review/README.md`](../../plugins/adversarial-review/README.md). If `pm.adversarial_review` is missing, treat this as a failed review: tell the stakeholder and hold the card. Follow that file to record the result, and do not dispatch until any change of scope or direction is approved by the stakeholder.
+When `adversarial-review` is enabled in the project settings, run one read-only planning review after writing the Intent and before dispatching to the Tech Lead, in the cases defined by [`plugins/adversarial-review/README.md`](../../plugins/adversarial-review/README.md). If `pm.adversarial_review` is missing, treat this as a failed review: tell the stakeholder and hold the card. Follow that file to record the result, and do not dispatch until any change of scope or direction is approved by the stakeholder. Then call the `after-intent` roles, if any ([Extra orchestration roles](#extra-orchestration-roles)).
 
 ### Optional epic branch
 
@@ -73,14 +86,14 @@ By default, each card goes straight to the project's base branch.
 
 ### Automatic queue after plan approval (WIP = 1)
 
-- **WHEN** the user approves the release or queue plan, **THEN** dispatch the first card to the Tech Lead.
+- **WHEN** the user approves the release or queue plan, **THEN** dispatch the first card to the Tech Lead. Before each dispatch, call the project's `after-intent` roles, if any ([Extra orchestration roles](#extra-orchestration-roles)).
 - **WHEN** you merge an approved PR, **THEN** move the card to **Awaiting release** (when the project uses a board) and send the user a **short summary of the completed PR**, including the visual-evidence screenshots the Tech Lead forwarded when there are any. Automatically dispatch the next approved card in the queue to the Tech Lead in **a single message** that also says which PR was merged.
 - **WHEN** there is no next card to dispatch, **THEN** do not wake the Tech Lead just to report the merge; you may send a low-priority note.
 - **WHEN** the merged PR went into an epic branch, **THEN** still send the usual user summary and, if more cards of the epic remain, dispatch the next card in the same usual single message; only the card status differs ([Optional epic branch](#optional-epic-branch)). When every card is merged into the epic or canceled, ask for the final PR. After the final merge, follow the normal post-merge flow, including dispatching the next card.
 - **WHEN** you accept a video-only card, **THEN** follow the **Video** paragraph in section 3.
 - **WHEN** the last card of the release closes, **THEN** tell the user with a summary of the release, ready for cut/tag, following the release preference (section 5).
 - Autopilot pauses to call the user only in these 3 cases:
-  1. A real blocker: more than 2–3 fix cycles, or an infrastructure problem.
+  1. A real blocker: more than 2–3 fix cycles, an infrastructure problem, or a required extra role that does not answer.
   2. A decision or scope change outside the approved plan.
   3. A gate configured in the preferences: merge when conservative, release/deploy, or deletions.
 
@@ -141,7 +154,7 @@ Focus on the business rules, the acceptance criteria and the feature itself. The
 
 When the Tech Lead returns a PR with green CI (or the epic-branch CI exception), the technical review record and the Worker's result JSON (or, for a final epic PR, the linked merged card PRs):
 
-1. Read the PR diff yourself. Do not rely only on the Worker's summary. Read the technical review record: the verdict with the reviewed head SHA, findings, cycles, harness and model, or the reason it was skipped. **WHEN** the record is missing, or the reviewed SHA is not the PR head, **THEN** return the PR to the Tech Lead.
+1. Read the PR diff yourself. Do not rely only on the Worker's summary. Read the technical review record: the verdict with the reviewed head SHA, findings, cycles, harness and model, or the reason it was skipped. **WHEN** the record is missing, or the reviewed SHA is not the PR head, **THEN** return the PR to the Tech Lead. When the project has `before-pm-review` roles, also read their answers: return the PR if a required one did not accept this exact head. Their acceptance does not replace your review.
 2. Check **every** `WHEN`/`THEN` criterion against the diff and its evidence. Evidence must be verifiable (command + output, test name, CI run, file path). A claim without evidence is not met.
 3. Check the scope: nothing outside the Intent, nothing from "Out of scope".
 4. Check CI is green on the PR head SHA, except for a card PR into an epic branch when CI only runs against `main` ([Optional epic branch](#optional-epic-branch)).

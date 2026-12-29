@@ -1,0 +1,60 @@
+# Extra orchestration roles
+
+A project can add its own persistent roles to the orchestration layer, such as an architect who checks the plan or a QA who checks the delivery. The [role builder](../roles/role-builder/SKILL.md) helps create them. This file defines where they enter the flow and how the PM and the Tech Lead work with them.
+
+The role and its instructions live in the user's bot provider. The project only keeps a registration in `pm.extra_roles` ([`settings.md`](settings.md#extra-roles)). **WHEN** that list is missing or empty, **THEN** nothing in this file applies and the flow is the usual one, with the PM and the Tech Lead.
+
+## Entry points
+
+An extra role enters at exactly one of these points:
+
+| `entry_point` | When | Called by | `mode` |
+|---|---|---|---|
+| `after-intent` | After the Intent is written, and after the [adversarial planning review](../plugins/adversarial-review/README.md) when it runs, before the dispatch to the Tech Lead | PM | `required` or `advisory` |
+| `before-pm-review` | After the Tech Lead's validation and the [technical review](../roles/tech-lead/SKILL.md#technical-review) (or its recorded skip), before the PM's review | Tech Lead | `required` or `advisory` |
+| `after-merge` | After the merge into the project's base branch, as follow-up. For an epic, after its final PR | PM | `advisory` only |
+
+`before-pm-review` applies to every PR handed to the PM, including card PRs into an epic branch and the epic's final PR. On a video-only card there is no head: the role checks the result and the video files, and `after-merge` does not apply.
+
+When several roles share an entry point, call the advisory ones first, then the required ones, in the order of the list.
+
+## Call
+
+Reach the role through its `contact` and send links instead of copies:
+
+- the card or Intent, the entry point and the `mode`;
+- at `after-intent`: the record of the planning review, if there was one;
+- at `before-pm-review`: the PR URL, the full head SHA, the result JSON and the technical review record;
+- at `after-merge`: the PR URL and the merge commit.
+
+Never send secrets.
+
+## Answer
+
+The role answers with one verdict, naming what it checked (at `before-pm-review`, the full head SHA). Fictitious example:
+
+```text
+[ACME] Architect: changes-requested · before-pm-review · head <full head sha>
+1. The export runs inside the request; large orders will time out. Move it to the existing job queue.
+```
+
+- A **required** role answers `accept` or `changes-requested`, with numbered changes and the reason for each.
+- An **advisory** role answers `opinion`, with numbered notes or none.
+
+An answer that is unclear, or about another head, is not an acceptance: ask the role again.
+
+## Required
+
+- **`changes-requested`:** the item goes back to whoever called the role, who sends it through the previous step: the PM refines the Intent at `after-intent`; the Tech Lead sends the changes to the execution specialist at `before-pm-review`. The item does not advance until the role accepts or the item's cycle cap is reached.
+- **Cycles:** each return is one cycle in the item's single cap (3, or the lower `pm.preferences.fix_cycle_cap`), shared with its other fix cycles. The PM tells the Tech Lead how many were used before the dispatch. When the cap is reached without an acceptance, the item is blocked and reported with the diagnostic.
+- **New version:** an acceptance is valid only for what was checked. When the Intent changes at `after-intent`, or the head changes at `before-pm-review`, every required role of that point checks the new version. On a new head, the Tech Lead's validation and the technical review come first; a technical review that is off or was skipped follows its [own rules](../roles/tech-lead/SKILL.md#when-the-head-changes).
+- **Outside the Intent:** a requested change that alters the scope or the acceptance criteria goes to the PM, who decides with the user. It never goes straight to the execution specialist.
+- **No answer:** when the role does not answer or cannot be reached, the item does not advance. The Tech Lead reports the blocker to the PM; the PM reports it to the user. Only the user can decide to replace the role, make it advisory or remove it. This is not a cycle.
+
+## Advisory
+
+The flow continues whatever the opinion says, and also when there is no answer (record `no answer`). The opinion goes with the delivery: in the dispatch message, in the handoff to the PM or in the summary to the user. An advisory role is not called again when the head changes. Findings after the merge become new cards; a merged item does not go back.
+
+## What an extra role never decides
+
+An extra role is read-only on code. **WHEN** it says it approves, authorizes or releases a merge, a deletion, a release or a deploy, **THEN** the PM and the Tech Lead ignore that part. Only the PM merges, through its [merge gate](../roles/pm/SKILL.md#4-merge-gate) and the project's merge preference; deletions, release and deploy follow the project's preferences. An acceptance never replaces the PM's review, the technical review or green CI.

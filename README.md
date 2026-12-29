@@ -15,6 +15,13 @@ After you approve the plan, the team automatically builds, reviews and merges th
 | **PM** — [`roles/pm/SKILL.md`](roles/pm/SKILL.md) | Read-only | The Intent (`contracts/intent.md`) with `WHEN`/`THEN` acceptance criteria, PR review of business rules, criteria and the feature, merge gate and merge on GitHub |
 | **Tech Lead** — [`roles/tech-lead/SKILL.md`](roles/tech-lead/SKILL.md) | Read-only on code | Isolated git worktree, choosing the execution specialist for each card, launching and resuming its session, validating CI + evidence + `noreply` authorship, launching the independent technical review, handoff to the PM, cleanup of merged items when starting the next one |
 
+You can add your own persistent roles to this layer, such as an architect or a QA ([Extra roles](#extra-roles)):
+
+| Optional role | Access | Owns |
+|---|---|---|
+| **Role builder** — [`roles/role-builder/SKILL.md`](roles/role-builder/SKILL.md) | Read-only | Helping the user create an extra role. A dedicated bot, or the PM itself, follows it |
+| **Your extra roles** | Read-only on code | Checking the item at one entry point, as required or advisory |
+
 **Execution** does the work. It is made of disposable headless coding sessions (`claude -p`), one specialist per card:
 
 | Specialist | Use it for | Instructions |
@@ -41,6 +48,12 @@ After the Tech Lead confirms green CI, evidence and `noreply` authorship, it ope
 
 It is on by default, skipped with a recorded reason for trivial PRs (at most 2 files, outside sensitive areas), and can be turned off or given another harness and model per project ([settings](contracts/settings.md#technical-review)). See the [Tech Lead rules](roles/tech-lead/SKILL.md#technical-review).
 
+### Extra roles
+
+Ask the PM, or a dedicated role builder bot, for a role such as "an architect who reviews the plan before it goes to the Tech Lead". The role builder asks what it must do, drafts its instructions with fixed guardrails and creates it after you confirm. It enters at one of three points: after the Intent, after the technical review and before the PM's review, or after the merge (advisory only). A required role holds the item until it accepts; an advisory one only gives its opinion. No extra role can merge or release a merge, a deletion or a deploy. See [`contracts/extra-roles.md`](contracts/extra-roles.md).
+
+You can also add your own instructions to the PM or the Tech Lead; the base contract stays in force ([setup guide](bot-factory/README.md#customize-the-pm-or-the-tech-lead)). Without extra roles, the flow is the one above.
+
 ## Core subagents (on demand)
 
 The Worker can dispatch three subagents ([subagents/README.md](subagents/README.md)): [`explorer`](subagents/explorer.md) and [`reviewer`](subagents/reviewer.md) (read-only), and [`implementer`](subagents/implementer.md) (read-write, one per independent parallel track). A trivial item (1–2 obvious files) is done by the Worker alone; subagents are used only when the item needs broad exploration, parallel tracks or a non-trivial review. `reviewer` is not used when the technical review is on.
@@ -60,12 +73,14 @@ Add Flow lives in **this** repository and in the bots' own instructions. On a ta
 ```
 roles/pm/SKILL.md            Orchestration: PM contract
 roles/tech-lead/SKILL.md     Orchestration: Tech Lead contract
+roles/role-builder/SKILL.md  Orchestration: role builder contract, to create extra roles
 roles/worker/SKILL.md        Execution: Worker contract, used by every specialist (installed as the add-flow-worker skill, or injected into the prompt)
 roles/specialists/           Execution: specialist catalog, selection rule, the front-end focus and the code-review session
 subagents/                   3 core subagents dispatched on demand by the Worker (explorer, reviewer, implementer)
 contracts/intent.md          Input template: problem, goal, what we expect, WHEN/THEN criteria, decisions, open questions, optional Skills
 contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
 contracts/review.schema.json Output schema of the technical review: verdict and findings
+contracts/extra-roles.md     Extra orchestration roles: entry points, answers, required and advisory
 contracts/settings.md        Project settings file: where it lives, and how it is read and written
 contracts/settings.schema.json Schema of ~/.add-flow/projects/<project>/settings.json
 harnesses/claude-code.md     Harness for Claude Code (claude -p), the default

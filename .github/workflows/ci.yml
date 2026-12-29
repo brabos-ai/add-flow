@@ -19,9 +19,9 @@ jobs:
       - name: Required files exist
         run: |
           missing=0
-          for f in README.md LICENSE roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/worker/SKILL.md \
+          for f in README.md LICENSE roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/role-builder/SKILL.md roles/worker/SKILL.md \
                    roles/specialists/README.md roles/specialists/front-end.md roles/specialists/code-review.md \
-                   contracts/intent.md contracts/result.schema.json contracts/review.schema.json contracts/settings.md contracts/settings.schema.json contracts/settings.example.json harnesses/claude-code.md harnesses/antigravity.md \
+                   contracts/intent.md contracts/result.schema.json contracts/review.schema.json contracts/extra-roles.md contracts/settings.md contracts/settings.schema.json contracts/settings.example.json harnesses/claude-code.md harnesses/antigravity.md \
                    plugins/README.md bot-factory/README.md .github/workflows/ci.yml .gitignore \
                    plugins/board/README.md \
                    plugins/knowledge-graph/README.md plugins/wiki/README.md \
@@ -191,6 +191,8 @@ jobs:
             cmp roles/specialists/front-end.md "$H/.add-flow/roles/specialists/front-end.md"
             cmp roles/specialists/code-review.md "$H/.add-flow/roles/specialists/code-review.md"
             cmp contracts/review.schema.json "$H/.add-flow/contracts/review.schema.json"
+            cmp roles/role-builder/SKILL.md "$H/.add-flow/roles/role-builder/SKILL.md"
+            cmp contracts/extra-roles.md "$H/.add-flow/contracts/extra-roles.md"
             for n in explorer reviewer implementer; do
               [ -L "$AGENTS/add-flow-$n.$EXT" ] && [ -f "$AGENTS/add-flow-$n.$EXT" ]
             done
@@ -446,7 +448,7 @@ jobs:
               if (-not (Test-Path (Join-Path $skill "SKILL.md"))) { throw "$($p.Name): SKILL.md missing" }
               $ver = (Get-Content -Raw (Join-Path $h ".add-flow/VERSION")).Trim()
               if ($ver -notmatch '^local \([0-9a-f]+\)$') { throw "$($p.Name): unexpected VERSION '$ver'" }
-              foreach ($n in @("roles/specialists/README.md", "roles/specialists/front-end.md", "roles/specialists/code-review.md", "contracts/review.schema.json")) {
+              foreach ($n in @("roles/specialists/README.md", "roles/specialists/front-end.md", "roles/specialists/code-review.md", "contracts/review.schema.json", "roles/role-builder/SKILL.md", "contracts/extra-roles.md")) {
                 $sf = Join-Path $h ".add-flow/$n"
                 if (-not (Test-Path $sf)) { throw "$($p.Name): missing $sf" }
               }
@@ -994,6 +996,37 @@ jobs:
           rejects(review({"harness": "claude-code"}), "technical_review harness without model")
           rejects(review({"model": "fable"}), "technical_review model without harness")
           rejects(review({"extra": 1}), "unknown technical_review field")
+
+          assert "extra_roles" not in example["pm"], "the example must cover a file without extra roles"
+          def roles(*items):
+              doc = copy.deepcopy(example)
+              doc["pm"]["extra_roles"] = list(items)
+              return doc
+          def role(**changes):
+              item = {"name": "[ACME] Architect", "contact": "@acme-architect",
+                      "entry_point": "after-intent", "mode": "required"}
+              item.update(changes)
+              return {k: val for k, val in item.items() if val is not None}
+          v040 = review(None)
+          v040["pm"]["extra_roles"] = [role()]
+          accepts(v040, "v0.4.0 file that gains an extra role")
+          accepts(roles(), "empty extra_roles")
+          for point in ("after-intent", "before-pm-review"):
+              for mode in ("required", "advisory"):
+                  accepts(roles(role(entry_point=point, mode=mode)), f"{mode} role at {point}")
+          accepts(roles(role(entry_point="after-merge", mode="advisory")), "advisory role at after-merge")
+          accepts(roles(role(), role(name="[ACME] QA", contact="@acme-qa", entry_point="before-pm-review")), "two extra roles")
+          rejects(roles(role(entry_point="after-merge")), "required role at after-merge")
+          rejects(roles(role(entry_point="before-merge")), "entry point outside the three allowed")
+          rejects(roles(role(mode="blocking")), "unknown extra role mode")
+          for field in ("name", "contact", "entry_point", "mode"):
+              rejects(roles(role(**{field: None})), f"extra role without {field}")
+          rejects(roles(role(instructions="You are...")), "extra role instructions in settings")
+          rejects(roles(role(token="x")), "extra role token field")
+          rejects(roles(role(contact="line one\nline two")), "multi-line extra role contact")
+          rejects(roles(role(), role()), "duplicated extra role")
+          misplaced = copy.deepcopy(example); misplaced["tech-lead"]["extra_roles"] = [role()]
+          rejects(misplaced, "extra_roles outside the pm section")
           PY
 
       - name: Technical review verdict schema and documented session
@@ -1172,6 +1205,46 @@ jobs:
           diff "$B/want" "$B/got"
           echo "ok   valid names available; invalid and reserved names ignored"
 
+      - name: Role builder, fixed guardrails and extra role entry points
+        run: |
+          python3 - <<'PY'
+          import json, re
+          from jsonschema import Draft202012Validator
+          read = lambda p: open(p, encoding="utf-8").read()
+          builder = read("roles/role-builder/SKILL.md")
+          assert re.match(r"---\nname: add-flow-role-builder\ndescription: \".+\"\n---\n", builder), "frontmatter"
+          assert "Bot Factory" not in builder
+          print("ok   role builder frontmatter")
+
+          template = re.search(r"^## Instruction template of the new role\n+```text\n(.*?)^```", builder, re.S | re.M).group(1)
+          guardrails = template.split("Fixed guardrails", 1)[1]
+          for rule in ("read-only on code", "Never merge, and never approve or authorize a merge",
+                       "Never authorize or perform a deletion, a release or a deploy",
+                       "Never change the scope or the acceptance criteria"):
+              assert rule in guardrails, f"missing fixed guardrail: {rule}"
+          print("ok   new roles get the fixed guardrails")
+
+          schema = json.load(open("contracts/settings.schema.json"))
+          extra = schema["properties"]["pm"]["properties"]["extra_roles"]
+          points = extra["items"]["properties"]["entry_point"]["enum"]
+          documented = re.findall(r"^\| `([a-z-]+)` \|", read("contracts/extra-roles.md"), re.M)
+          assert documented == points, (documented, points)
+          for point in points:
+              assert f"`{point}`" in builder and f"`{point}`" in read("roles/pm/SKILL.md"), point
+          assert "`before-pm-review`" in read("roles/tech-lead/SKILL.md")
+          print("ok   entry points match the schema: " + ", ".join(points))
+
+          section = read("contracts/settings.md").split("### Extra roles\n", 1)[1]
+          sample = json.loads(re.search(r"```json\n(.*?)```", section, re.S).group(1))
+          Draft202012Validator(extra).validate(sample)
+          print("ok   documented registration is valid")
+
+          guide = read("bot-factory/README.md")
+          assert "## Instruction template (Role builder" in guide
+          assert "roles/role-builder/SKILL.md" in guide.split("## Instruction template (Role builder", 1)[1]
+          print("ok   role builder template is in the setup guide")
+          PY
+
       - name: install.sh keeps ~/.add-flow/projects across install, update and uninstall
         run: |
           set -euo pipefail
@@ -1180,16 +1253,23 @@ jobs:
           H="$B/home"
           P="$H/.add-flow/projects/acme-shop/settings.json"
           mkdir -p "$(dirname "$P")"
-          cp contracts/settings.example.json "$P"
+          # The example plus one extra role: it must survive and stay valid after an update.
+          python3 - "$B/settings.json" <<'PY'
+          import json, sys
+          doc = json.load(open("contracts/settings.example.json"))
+          doc["pm"]["extra_roles"] = [{"name": "[ACME] QA", "contact": "@acme-qa", "entry_point": "before-pm-review", "mode": "required"}]
+          json.dump(doc, open(sys.argv[1], "w"), indent=2)
+          PY
+          cp "$B/settings.json" "$P"
           printf '%s\n' '---' 'name: backend' 'description: "API and database cards"' '---' 'Focus on the API.' > "$B/backend.md"
           S="$(dirname "$P")/specialists/backend.md"
           mkdir -p "$(dirname "$S")"
           cp "$B/backend.md" "$S"
           HOME="$H" ./install.sh --from . --provider claude >/dev/null
-          cmp contracts/settings.example.json "$P"
+          cmp "$B/settings.json" "$P"
           cmp "$B/backend.md" "$S"
           HOME="$H" ./install.sh --from . --provider claude >/dev/null
-          cmp contracts/settings.example.json "$P"
+          cmp "$B/settings.json" "$P"
           cmp "$B/backend.md" "$S"
           echo "ok   install.sh: install and reinstall kept settings.json and specialists/"
 
@@ -1210,19 +1290,21 @@ jobs:
           PU="$HU/.add-flow/projects/acme-shop/settings.json"
           HOME="$HU" ./install.sh --repo "$BARE" --ref v0.1.0 --provider claude >/dev/null
           mkdir -p "$(dirname "$PU")"
-          cp contracts/settings.example.json "$PU"
+          cp "$B/settings.json" "$PU"
           SU="$(dirname "$PU")/specialists/backend.md"
           mkdir -p "$(dirname "$SU")"
           cp "$B/backend.md" "$SU"
           HOME="$HU" "$HU/.add-flow/install.sh" --update --repo "$BARE" >/dev/null
           grep -q "v0.2.0" "$HU/.add-flow/VERSION"
-          cmp contracts/settings.example.json "$PU"
+          cmp "$B/settings.json" "$PU"
+          python3 -c 'import json, sys; from jsonschema import validate; validate(json.load(open(sys.argv[1])), json.load(open(sys.argv[2])))' \
+            "$PU" "$HU/.add-flow/contracts/settings.schema.json"
           cmp "$B/backend.md" "$SU"
           echo "ok   install.sh: update kept settings.json and specialists/"
 
           HOME="$H" ./install.sh --provider claude --uninstall >/dev/null
           [ ! -e "$H/.add-flow/VERSION" ]
-          cmp contracts/settings.example.json "$P"
+          cmp "$B/settings.json" "$P"
           cmp "$B/backend.md" "$S"
           echo "ok   install.sh: uninstall kept settings.json and specialists/"
 
