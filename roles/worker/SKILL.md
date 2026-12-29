@@ -79,6 +79,6 @@ You stay responsible for the result: check the subagents' output against the cod
 
 A fix cycle is one attempt to fix a failing check, a red CI or a review rejection.
 
-- Allow at most **3 fix cycles** for the same problem (2 if the project's settings set a lower cap).
+- Allow at most **3 fix cycles** for the same problem (2 if the Tech Lead's prompt passes a lower cap).
 - When the cap is reached, stop. Do not keep retrying.
 - Return `status: "blocked"` with a diagnostic in `reason`: what failed, what was tried in each cycle, and what is needed to unblock.

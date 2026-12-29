@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "project": "brabos-ai-agent-add",
+  "project": "acme-shop",
   "strategic": false,
   "repository": {
-    "target": "brabos-ai/agent-add",
+    "target": "acme/shop",
     "base_branch": "main",
     "worker_harness": "claude-code"
   },
@@ -17,25 +17,20 @@
     "deletions": "stakeholder-sign-off"
   },
   "plugins": {
-    "transport": [],
-    "board": false,
-    "context": [
-      "knowledge-graph",
-      "wiki"
-    ]
+    "transport": []
   },
   "environment": {
-    "vps_host": "vps-codeaddiction",
-    "user": "codeaddiction",
-    "repository_path": "~/projects/agent-add",
-    "worktree_root": "~/projects/agent-add-wt",
+    "vps_host": "example-host",
+    "user": "example-user",
+    "repository_path": "~/projects/shop",
+    "worktree_root": "~/projects/shop-wt",
     "tmux_session_naming": "add-<id>-<slug>",
-    "infra_agent": "InfraBot Chief"
+    "infra_agent": "Example Infra Agent"
   },
   "stakeholder": {
     "channel": "chat",
     "preferences": "short messages, links instead of copies",
     "merge_question": "Está pronto, posso fazer o merge?"
   },
-  "commit_email": "28114086+xmaiconx@users.noreply.github.com"
+  "commit_email": "123456+octocat@users.noreply.github.com"
 }

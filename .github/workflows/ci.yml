@@ -938,7 +938,7 @@ jobs:
           B="$(mktemp -d "/tmp/agent add projects.XXXXXX")"
           trap 'rm -rf "$B"' EXIT
           H="$B/home"
-          P="$H/.agent-add/projects/brabos-ai-agent-add/settings.json"
+          P="$H/.agent-add/projects/acme-shop/settings.json"
           mkdir -p "$(dirname "$P")"
           cp contracts/settings.example.json "$P"
           HOME="$H" ./install.sh --from . --provider claude >/dev/null
@@ -959,7 +959,7 @@ jobs:
           git -C "$SEED" tag v0.2.0
           git -C "$SEED" push -q "$BARE" main --tags
           HU="$B/home-upd"
-          PU="$HU/.agent-add/projects/brabos-ai-agent-add/settings.json"
+          PU="$HU/.agent-add/projects/acme-shop/settings.json"
           HOME="$HU" ./install.sh --repo "$BARE" --ref v0.1.0 --provider claude >/dev/null
           mkdir -p "$(dirname "$PU")"
           cp contracts/settings.example.json "$PU"
@@ -982,7 +982,7 @@ jobs:
           $prev = $env:USERPROFILE
           try {
             $h = Join-Path $b "home"
-            $p = Join-Path $h ".agent-add/projects/brabos-ai-agent-add/settings.json"
+            $p = Join-Path $h ".agent-add/projects/acme-shop/settings.json"
             New-Item -ItemType Directory -Path (Split-Path $p) -Force | Out-Null
             Copy-Item contracts/settings.example.json $p
             $env:USERPROFILE = $h
@@ -1006,7 +1006,7 @@ jobs:
             git -C $seed tag v0.2.0
             git -C $seed push -q $bare main --tags
             $hu = Join-Path $b "home-upd"
-            $pu = Join-Path $hu ".agent-add/projects/brabos-ai-agent-add/settings.json"
+            $pu = Join-Path $hu ".agent-add/projects/acme-shop/settings.json"
             $env:USERPROFILE = $hu
             ./install.ps1 -Repo $bare -Ref v0.1.0 -Provider claude | Out-Host
             New-Item -ItemType Directory -Path (Split-Path $pu) -Force | Out-Null

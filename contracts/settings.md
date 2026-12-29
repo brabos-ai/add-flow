@@ -6,24 +6,54 @@ Each project's settings live in one JSON file:
 ~/.agent-add/projects/<project>/settings.json
 ```
 
-`<project>` is `<owner>-<repo>` in lowercase, for example `brabos-ai-agent-add`. The file is validated by [`settings.schema.json`](settings.schema.json). `schema_version` is `1`. Unknown fields are rejected. Never store tokens or secrets in it.
+The file is on the project's environment machine, under the user that runs the Tech Lead's work, so the PM and the Tech Lead read the same file.
 
-This file is the only description of how settings are read and written, so the storage can later move to a central service without changing the roles.
+`<project>` is `<owner>-<repo>` in lowercase, for example `acme-shop` for `acme/shop`. [`settings.schema.json`](settings.schema.json) defines the format. `schema_version` is `1`. Unknown fields are rejected. Never store tokens or secrets in it.
+
+This is the only description of how settings are read and written, so the storage can later move to a central service without changing the roles.
+
+## Validation
+
+- **Validate** with any JSON Schema draft 2020-12 validator against the installed `~/.agent-add/contracts/settings.schema.json`. Validate every change before writing it.
 
 ## Read
 
-At the start of each job, the PM and the Tech Lead read `settings.json` for the project. The bot profile keeps only the path of that file.
+At the start of each job, the PM and the Tech Lead read `settings.json` for the project and validate it. The bot profile keeps only the path of that file, and names the machine and user when the bot is not on that machine.
+
+If the file is invalid, do not use it: report the error to the PM instead of guessing values.
 
 ## Write
 
-- **Onboarding** writes the file once, with the answers to the 6 preferences and the other project fields.
+- **Write atomically:** write the whole file to a temporary file in the same directory, then rename it over `settings.json`.
+- **Onboarding** runs if the preference fields are missing or `not set`. It fills the preference fields and keeps the other fields already in the file, which Bot Factory may have created. If the file does not exist, it creates it with the required project and repository fields.
 - **Changing a preference** changes only that field, then validates the whole file against the schema.
-- **Migration:** if an existing project still has its preferences in the bot profile and has no `settings.json`, the PM writes the file once from that profile, without repeating onboarding. A saved **Tech Lead merges directly** becomes `preferences.merge: "direct"`.
+- **Migration:** if an existing project still has its preferences in the bot profile and has no `settings.json`, the PM writes the file once from that profile, without repeating onboarding. A saved **Tech Lead merges directly** becomes `preferences.merge: "direct"`. After writing the file, the PM replaces the old profile in its own instructions with the path and tells the Tech Lead once to do the same. Until the file exists, the Tech Lead keeps using its old profile.
 
 Preferences are no longer copied between bot profiles.
+
+## Onboarding answers
+
+| Onboarding answer | Field | Value |
+|---|---|---|
+| PM merges directly | `preferences.merge` | `direct` |
+| Always ask the user for confirmation before merging | `preferences.merge` | `ask-stakeholder` |
+| Always ask the user for confirmation (release and deploy) | `preferences.release_and_deploy` | `ask-stakeholder` |
+| Automatic release, only deploy asks for confirmation | `preferences.release_and_deploy` | `automatic-release` |
+| A board, any tool | `preferences.task_board` | `board` |
+| Chat and PRs only | `preferences.task_board` | `chat-and-prs` |
+| `knowledge-graph` + `wiki` | `preferences.context_plugins` | `knowledge-graph-and-wiki` |
+| `wiki` only | `preferences.context_plugins` | `wiki-only` |
+| None (context plugins) | `preferences.context_plugins` | `none` |
+| PM validates the feature E2E | `preferences.e2e` | `pm-validates` |
+| Code and criteria review only | `preferences.e2e` | `review-only` |
+| `pt-BR`, `en-US` or any language the user specifies | `preferences.language` | that language tag |
+
+A preference left for later is `not set`.
 
 ## Fields
 
 The schema covers the former project profile: repository data, the 6 onboarding preferences, deletions, enabled plugins, board, Tech Lead environment, stakeholder communication and commit email. `strategic` is a boolean, default `false`, and only marks a strategic project.
+
+The board plugin is enabled by `preferences.task_board` (`board`) and the context plugins by `preferences.context_plugins`. `plugins` holds only what those preferences do not cover: `plugins.transport`.
 
 See [`settings.example.json`](settings.example.json) for a valid example.

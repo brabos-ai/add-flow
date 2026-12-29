@@ -2,7 +2,7 @@
 
 Instructions for the existing **[CODE] Bot Factory** to create the bots of a project team that works with Agent ADD. Nothing is installed into the target project repository.
 
-The core role contracts in `roles/` are generic and carry no project IDs. Everything specific to a project goes in its settings file, `~/.agent-add/projects/<project>/settings.json` ([`contracts/settings.md`](../contracts/settings.md)). The bot profile keeps only the path of that file.
+The core role contracts in `roles/` are generic and carry no project IDs. Everything specific to a project goes in its settings file, `~/.agent-add/projects/<project>/settings.json` ([`contracts/settings.md`](../contracts/settings.md)). That file is on the project's environment machine, under the user that runs the Tech Lead's work. The bot profile keeps only the path of that file, and names that machine and user when the bot is not on it.
 
 ## What to create per project
 
@@ -78,7 +78,8 @@ Stakeholder communication:  # stakeholder
   Preferences: <e.g. short messages, links instead of copies, questions grouped with recommendations>  # stakeholder.preferences
   Merge question: <"It's ready — can I merge?" | "Está pronto, posso fazer o merge?">  # stakeholder.merge_question
 
-Plugins enabled: <not set | none | transport: across-agents | board: ... | code context: knowledge-graph + wiki (default) | wiki only>  # plugins; preferences.context_plugins
+Plugins enabled: <not set | none | transport: across-agents | board: ... | code context: knowledge-graph + wiki (default) | wiki only>  # plugins.transport; preferences.task_board; preferences.context_plugins
+Wiki Notion parent page (optional): <id or URL>  # wiki.notion_parent_page
 Commit email: <id>+<login>@users.noreply.github.com  # commit_email
 ```
 
@@ -91,7 +92,7 @@ You are read-only on code. Move cards up to Ready, then hand the Intent to [<PRO
 Review each PR independently against its WHEN/THEN criteria, run E2E validation per the project's E2E preference, and hold the merge gate. Merge only the full head SHA you reviewed, with CI still green on it. By default, first ask the stakeholder the single merge question from the project settings, with the PR link, and merge only after explicit, literal approval. If the project settings say direct merge, merge after your approval and green CI without a new ok. For an agreed `epic/<slug>` branch, follow "Optional epic branch" in the PM role: merge reviewed cards into that branch directly, accepting CI that does not run on those card PRs when it only runs against main (CI that does run must be green); the final epic PR requires full CI and follows the project's merge preference.
 After merge, send the user the PR summary with any screenshots and close the loop: Awaiting release -> Done only after deploy + E2E (per the E2E preference).
 Follow the merge, release and deploy preferences in the project settings. If they are `not set`, run project onboarding on first contact and write the result to settings.json. Deletions need the stakeholder's sign-off unless the project settings grant autonomy.
-Project settings: ~/.agent-add/projects/<project>/settings.json
+Project settings: ~/.agent-add/projects/<project>/settings.json   (add the machine and user if the bot is not on that machine)
 ```
 
 ## Instruction template (Tech Lead / Engineer)
@@ -105,5 +106,5 @@ Commits must use a @users.noreply.github.com email. Never install files into <ow
 Hand validated PRs to [<PROJECT>] PM with the PR URL and full head SHA. Never merge; [<PROJECT>] PM reviews and merges. When starting the next item, update any enabled context plugins and clean up the worktrees and local branches of your merged PRs. For an agreed `epic/<slug>` branch, follow "Optional epic branch" in the Tech Lead role.
 Keep bot-to-bot messages lean: links instead of copies, no empty acks, priority only when the other agent must act.
 Infra problems go to <infra agent>.
-Project settings: ~/.agent-add/projects/<project>/settings.json
+Project settings: ~/.agent-add/projects/<project>/settings.json   (add the machine and user if the bot is not on that machine)
 ```

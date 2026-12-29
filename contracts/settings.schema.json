@@ -17,7 +17,7 @@
       "const": 1
     },
     "project": {
-      "description": "Project folder name: <owner>-<repo> in lowercase, for example brabos-ai-agent-add.",
+      "description": "Project folder name: <owner>-<repo> in lowercase, for example acme-shop for acme/shop.",
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9._-]*$"
     },
@@ -137,7 +137,7 @@
       }
     },
     "plugins": {
-      "description": "Enabled plugins. Skills plugins are activated per card by the Intent, not here.",
+      "description": "Enabled plugins not covered by preferences. Transport only. Board and context plugins are enabled by preferences.task_board and preferences.context_plugins. Skills plugins are activated per card by the Intent, not here.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -146,18 +146,6 @@
           "items": {
             "enum": [
               "across-agents"
-            ]
-          }
-        },
-        "board": {
-          "type": "boolean"
-        },
-        "context": {
-          "type": "array",
-          "items": {
-            "enum": [
-              "knowledge-graph",
-              "wiki"
             ]
           }
         }
@@ -256,6 +244,17 @@
         }
       }
     },
+    "wiki": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "notion_parent_page": {
+          "description": "Notion parent page ID or URL for the optional wiki mirror.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "environment": {
       "type": "object",
       "additionalProperties": false,
@@ -292,7 +291,8 @@
             "minLength": 1
           }
         }
-      }
+      },
+      "description": "The machine and user that run the Tech Lead's work. This machine holds the project's settings file."
     },
     "stakeholder": {
       "type": "object",
