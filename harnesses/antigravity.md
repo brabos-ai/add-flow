@@ -142,7 +142,7 @@ agy -p "<answer or follow-up>" --conversation <conversation_id> \
 
 ## 5. Clean up
 
-After the PR is merged, **and** when the item is canceled or abandoned, from the target checkout:
+When starting the next item, for each of your own PRs confirmed as merged on GitHub, **and** immediately when the item is canceled or abandoned, from the target checkout:
 
 ```bash
 tmux kill-session -t "add-<id>-<slug>"   # only if it is still running
@@ -153,5 +153,7 @@ git -C <target-repo> worktree remove --force ../<target-repo>-wt/<id>-<slug>   #
 git -C <target-repo> branch -D feat/<id>-<slug>
 rm -f /tmp/add-<id>-prompt.md /tmp/add-<id>-result.json /tmp/add-<id>-result.err
 ```
+
+Keep the separate `<worktree-root>/<id>-<slug>-screens/` folders during this cleanup; the PM sends those screenshots to the user.
 
 Deleting the item's own local branch as part of this cleanup is expected. Deleting a remote branch outside normal post-merge cleanup needs explicit approval.
