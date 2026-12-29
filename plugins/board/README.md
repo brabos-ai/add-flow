@@ -48,7 +48,7 @@ If the tool has its own fields (select, priority, relation), use those fields in
 | Start | Tech Lead moves the card to In progress and sets owner and next step |
 | PR opened | Tech Lead adds the PR link, moves to In review (or updates the next step), and sets the next step |
 | Review | PM approves or requests changes; on changes requested, the card returns to In progress with the next step naming the fix |
-| Merge | PM moves the card to Awaiting release |
+| Merge | PM moves the card to Awaiting release. For a card merged into `epic/<slug>`, PM keeps it In progress with a next step saying it is waiting for the final merge; all cards of the epic move to Awaiting release after the final merge |
 | Release | PM moves the card to Done after release and E2E validation (per the E2E preference) |
 
 Keep the next step in the project's "Next step" format and timezone.

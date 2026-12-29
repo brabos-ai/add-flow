@@ -131,6 +131,10 @@ and fall back to `main` if no release tag has been published yet.
 4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, then hands the PR to the PM.
 5. **PM** reviews the PR against the Intent and approves or rejects. The PM merges **only** the full head SHA it reviewed, after the stakeholder's explicit approval (or directly after PM approval + green CI when configured in project onboarding).
 
+## Optional epic branch
+
+By default, each card goes straight to the project's base branch. When an epic's deliveries only work together or one part alone would leave `main` broken, the PM suggests `epic/<slug>` and the user agrees by approving the plan. See the [PM rules](roles/pm/SKILL.md#optional-epic-branch) and [Tech Lead rules](roles/tech-lead/SKILL.md#optional-epic-branch).
+
 ## Plugins
 
 Optional, off by default, and always outside the target repository. Three categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
