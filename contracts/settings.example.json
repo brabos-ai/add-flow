@@ -40,6 +40,11 @@
       "tmux_session_naming": "add-<id>-<slug>",
       "infra_agent": "Example Infra Agent"
     },
-    "worker_harness": "claude-code"
+    "worker_harness": "claude-code",
+    "technical_review": {
+      "enabled": true,
+      "harness": "claude-code",
+      "model": "fable"
+    }
   }
 }

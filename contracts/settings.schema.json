@@ -373,6 +373,38 @@
             "opencode",
             "zcode"
           ]
+        },
+        "technical_review": {
+          "description": "Independent technical review of each non-trivial PR. Optional: when missing, the review is on, with the Worker harness and its default model.",
+          "type": "object",
+          "additionalProperties": false,
+          "dependentRequired": {
+            "harness": [
+              "model"
+            ],
+            "model": [
+              "harness"
+            ]
+          },
+          "properties": {
+            "enabled": {
+              "description": "Missing means true. false turns the technical review off for the project.",
+              "type": "boolean",
+              "default": true
+            },
+            "harness": {
+              "description": "Default: the Worker harness, when it is claude-code or antigravity.",
+              "enum": [
+                "claude-code",
+                "antigravity"
+              ]
+            },
+            "model": {
+              "description": "Model alias or ID accepted by the harness. Default: fable for claude-code, gemini-4-neon-high for antigravity. Antigravity uses Gemini models only.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+            }
+          }
         }
       }
     }

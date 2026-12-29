@@ -20,8 +20,8 @@ jobs:
         run: |
           missing=0
           for f in README.md LICENSE roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/worker/SKILL.md \
-                   roles/specialists/README.md roles/specialists/front-end.md \
-                   contracts/intent.md contracts/result.schema.json contracts/settings.md contracts/settings.schema.json contracts/settings.example.json harnesses/claude-code.md harnesses/antigravity.md \
+                   roles/specialists/README.md roles/specialists/front-end.md roles/specialists/code-review.md \
+                   contracts/intent.md contracts/result.schema.json contracts/review.schema.json contracts/settings.md contracts/settings.schema.json contracts/settings.example.json harnesses/claude-code.md harnesses/antigravity.md \
                    plugins/README.md bot-factory/README.md .github/workflows/ci.yml .gitignore \
                    plugins/board/README.md \
                    plugins/knowledge-graph/README.md plugins/wiki/README.md \
@@ -189,6 +189,8 @@ jobs:
             [ -f "$H/.add-flow/VERSION" ] && grep -Eq '^local \([0-9a-f]+\)$' "$H/.add-flow/VERSION"
             cmp roles/specialists/README.md "$H/.add-flow/roles/specialists/README.md"
             cmp roles/specialists/front-end.md "$H/.add-flow/roles/specialists/front-end.md"
+            cmp roles/specialists/code-review.md "$H/.add-flow/roles/specialists/code-review.md"
+            cmp contracts/review.schema.json "$H/.add-flow/contracts/review.schema.json"
             for n in explorer reviewer implementer; do
               [ -L "$AGENTS/add-flow-$n.$EXT" ] && [ -f "$AGENTS/add-flow-$n.$EXT" ]
             done
@@ -444,8 +446,8 @@ jobs:
               if (-not (Test-Path (Join-Path $skill "SKILL.md"))) { throw "$($p.Name): SKILL.md missing" }
               $ver = (Get-Content -Raw (Join-Path $h ".add-flow/VERSION")).Trim()
               if ($ver -notmatch '^local \([0-9a-f]+\)$') { throw "$($p.Name): unexpected VERSION '$ver'" }
-              foreach ($n in @("README.md", "front-end.md")) {
-                $sf = Join-Path $h ".add-flow/roles/specialists/$n"
+              foreach ($n in @("roles/specialists/README.md", "roles/specialists/front-end.md", "roles/specialists/code-review.md", "contracts/review.schema.json")) {
+                $sf = Join-Path $h ".add-flow/$n"
                 if (-not (Test-Path $sf)) { throw "$($p.Name): missing $sf" }
               }
               foreach ($n in @("explorer", "reviewer", "implementer")) {
@@ -970,16 +972,163 @@ jobs:
           ok = copy.deepcopy(example); ok["pm"]["preferences"]["language"] = "es"
           assert not list(v.iter_errors(ok)), "language tag es rejected"
           print("ok   language tag outside pt-BR/en-US accepted")
+
+          def review(value):
+              doc = copy.deepcopy(example)
+              del doc["tech-lead"]["technical_review"]
+              if value is not None:
+                  doc["tech-lead"]["technical_review"] = value
+              return doc
+          def accepts(doc, label):
+              errors = list(v.iter_errors(doc))
+              assert not errors, f"rejected {label}: {errors[0].message}"
+              print(f"ok   accepted {label}")
+          accepts(review(None), "v0.4.0 file, without technical_review")
+          no_tech_lead = copy.deepcopy(example); del no_tech_lead["tech-lead"]
+          accepts(no_tech_lead, "file without the tech-lead section")
+          accepts(review({}), "empty technical_review")
+          accepts(review({"enabled": False}), "technical_review turned off")
+          accepts(review({"harness": "antigravity", "model": "gemini-4-neon-high"}), "technical_review harness and model")
+          rejects(review({"enabled": "no"}), "non-boolean technical_review.enabled")
+          rejects(review({"harness": "codex", "model": "x"}), "technical_review harness without a review command")
+          rejects(review({"harness": "claude-code"}), "technical_review harness without model")
+          rejects(review({"model": "fable"}), "technical_review model without harness")
+          rejects(review({"extra": 1}), "unknown technical_review field")
           PY
+
+      - name: Technical review verdict schema and documented session
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet jsonschema
+          T="$(mktemp -d)"
+          trap 'rm -rf "$T"' EXIT
+          python3 - "$T" <<'PY'
+          import json, re, sys
+          from jsonschema import Draft202012Validator
+          t = sys.argv[1]
+          schema = json.load(open("contracts/review.schema.json"))
+          Draft202012Validator.check_schema(schema)
+          # Claude Code rejects a --json-schema that has "$schema".
+          assert "$schema" not in schema
+          v = Draft202012Validator(schema)
+          block = {"severity": "blocking", "location": "a.txt:2", "problem": "p", "fix": "f"}
+          approve = {"v": 1, "verdict": "approve", "summary": "s", "findings": [dict(block, severity="non-blocking")], "previous": []}
+          changes = dict(approve, verdict="changes-requested", findings=[block], previous=[{"location": "a.txt:1", "problem": "p", "status": "fixed"}])
+          for doc in (approve, changes, dict(approve, findings=[])):
+              assert not list(v.iter_errors(doc)), doc
+          no_fix = {k: x for k, x in block.items() if k != "fix"}
+          for doc in (dict(approve, verdict="ok"), dict(changes, findings=[no_fix]), dict(changes, findings=[dict(block, location="a.txt")]),
+                      dict(changes, findings=[dict(block, severity="high")]), {k: x for k, x in approve.items() if k != "previous"}):
+              assert list(v.iter_errors(doc)), doc
+          print("ok   review.schema.json accepts valid verdicts and rejects invalid ones")
+
+          # Sample envelopes for the stub CLI below.
+          def out(name, verdict, **env):
+              json.dump(dict(env, structured_output=verdict), open(f"{t}/{name}.json", "w"))
+          out("approve", approve, is_error=False)
+          out("changes", changes, is_error=False)
+          out("agy", approve, status="SUCCESS")
+          out("bad-error", approve, is_error=True)
+          out("bad-status", approve, status="ERROR")
+          out("bad-null", None, is_error=False)
+          out("bad-contradiction", dict(changes, verdict="approve"), is_error=False)
+          out("bad-no-blocking", dict(approve, verdict="changes-requested"), is_error=False)
+          out("bad-no-fix", dict(changes, findings=[no_fix]), is_error=False)
+          open(f"{t}/bad-empty.json", "w").close()
+
+          # Extract the documented commands.
+          doc = open("roles/specialists/code-review.md").read()
+          blocks = re.findall(r"^```bash\n(.*?)^```$", doc, flags=re.S | re.M)
+          assert len(blocks) == 6, len(blocks)
+          for name, text in zip(("setup", "claude", "agy", "check", "read", "clean"), blocks):
+              open(f"{t}/{name}.sh", "w").write(text)
+          PY
+
+          # A target repository with an open PR 7.
+          git init -q --bare "$T/origin.git"
+          git init -q -b main "$T/repo"
+          git -C "$T/repo" config user.name CI
+          git -C "$T/repo" config user.email ci@users.noreply.github.com
+          echo one > "$T/repo/a.txt"; echo ignored.log > "$T/repo/.gitignore"
+          git -C "$T/repo" add . && git -C "$T/repo" commit -q -m base
+          git -C "$T/repo" remote add origin "$T/origin.git"
+          git -C "$T/repo" push -q origin main
+          echo two >> "$T/repo/a.txt"
+          git -C "$T/repo" commit -q -am change
+          HEAD_FULL="$(git -C "$T/repo" rev-parse HEAD)"
+          git -C "$T/repo" push -q origin HEAD:refs/pull/7/head
+          git -C "$T/repo" reset -q --hard origin/main
+          echo "WHEN x THEN y" > "$T/intent.md"
+          echo '{"previous-marker": true}' > "$T/previous.json"
+
+          # Stub CLIs: check what the session receives, then return a sample.
+          mkdir "$T/bin" "$T/home" "$T/tmp"
+          ln -s "$PWD" "$T/home/.add-flow"
+          cat > "$T/bin/claude" <<'SH'
+          #!/usr/bin/env bash
+          set -e
+          if [ "$(basename "$0")" = claude ]; then
+            prompt="$(cat)"
+            case " $* " in *" --restricted --permission-mode plan --tools Read,Grep,Glob "*) ;; *) echo "not read-only" >&2; exit 9 ;; esac
+          else
+            prompt="$(cat ../input/prompt.md)"
+            case " $* " in *" --mode plan --sandbox "*) ;; *) echo "not read-only" >&2; exit 9 ;; esac
+            case " $* " in *" --disable-slash-commands "*) echo "flag disables plan mode" >&2; exit 9 ;; esac
+          fi
+          [ "$(git rev-parse HEAD)" = "$HEAD_FULL" ]
+          for want in "You are the technical reviewer" "WHEN x THEN y" "previous-marker" "+two"; do
+            grep -qF -- "$want" <<<"$prompt" || { echo "prompt lacks: $want" >&2; exit 9; }
+          done
+          case "$SIDE_EFFECT" in
+            file) echo x > new.txt ;;
+            ignored) echo x > ignored.log ;;
+            commit) git -c user.name=CI -c user.email=ci@users.noreply.github.com commit -q --allow-empty -m x ;;
+          esac
+          cat "$SAMPLE"
+          SH
+          chmod +x "$T/bin/claude"; cp "$T/bin/claude" "$T/bin/agy"
+          sed -i -e "s|<target-repo>|$T/repo|" -e 's|<n>|7|' -e 's|<pr-base-branch>|main|' \
+            -e "s|<full head sha>|$HEAD_FULL|" -e "s|<intent-file>|$T/intent.md|" -e 's|<model>|m|' \
+            -e "s|PREVIOUS=\"\"|PREVIOUS=\"$T/previous.json\"|" "$T/setup.sh"
+
+          session() { # cli sample side-effect
+            cat "$T/setup.sh" "$T/$1.sh" "$T/check.sh" "$T/read.sh" "$T/clean.sh" > "$T/run.sh"
+            HOME="$T/home" TMPDIR="$T/tmp" PATH="$T/bin:$PATH" HEAD_FULL="$HEAD_FULL" SAMPLE="$T/$2.json" SIDE_EFFECT="$3" \
+              bash "$T/run.sh" > "$T/out" 2>&1 || { cat "$T/out"; exit 1; }
+            # Always cleaned up, and the target is untouched.
+            [ -z "$(ls -A "$T/tmp")" ]
+            [ "$(git -C "$T/repo" worktree list | wc -l)" -eq 1 ]
+            [ -z "$(git -C "$T/repo" status --porcelain)" ]
+          }
+          for c in "claude approve" "claude changes" "agy agy"; do
+            read -r cli sample <<<"$c"
+            session "$cli" "$sample" none
+            grep -qx "worktree unchanged" "$T/out" && ! grep -q "review failed" "$T/out" && grep -q '"verdict"' "$T/out" || { cat "$T/out"; exit 1; }
+            echo "ok   $cli session: $sample verdict read, worktree removed"
+          done
+          for f in "$T"/bad-*.json; do
+            session claude "$(basename "$f" .json)" none
+            grep -q "review failed: no valid verdict" "$T/out" || { cat "$T/out"; exit 1; }
+            echo "ok   $(basename "$f" .json) is a failed review, worktree removed"
+          done
+          for effect in file ignored commit; do
+            session claude approve "$effect"
+            grep -q "review failed: temporary worktree changed" "$T/out" || { cat "$T/out"; exit 1; }
+            echo "ok   side effect ($effect) is a failed review, worktree removed"
+          done
 
       - name: Execution specialists catalog and user specialist naming rule
         run: |
           set -euo pipefail
-          head -1 roles/specialists/front-end.md | grep -qx -- '---'
-          grep -qx 'name: front-end' roles/specialists/front-end.md
-          grep -Eq '^description: .+' roles/specialists/front-end.md
+          for n in front-end code-review; do
+            head -1 "roles/specialists/$n.md" | grep -qx -- '---'
+            grep -qx "name: $n" "roles/specialists/$n.md"
+            grep -Eq '^description: .+' "roles/specialists/$n.md"
+            grep -q "^| \`$n\`" README.md
+          done
           grep -q '^| `development`' roles/specialists/README.md
           grep -q '^| `front-end`' roles/specialists/README.md
+          grep -q '^| `code-review`' roles/specialists/README.md
           echo "ok   built-in specialists are listed"
 
           # Run the listing command documented in the catalog against sample files.

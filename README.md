@@ -12,8 +12,8 @@ After you approve the plan, the team automatically builds, reviews and merges th
 
 | Role | Access | Owns |
 |---|---|---|
-| **PM** — [`roles/pm/SKILL.md`](roles/pm/SKILL.md) | Read-only | The Intent (`contracts/intent.md`) with `WHEN`/`THEN` acceptance criteria, independent PR review, merge gate and merge on GitHub |
-| **Tech Lead** — [`roles/tech-lead/SKILL.md`](roles/tech-lead/SKILL.md) | Read-only on code | Isolated git worktree, choosing the execution specialist for each card, launching and resuming its session, validating CI + evidence + `noreply` authorship, handoff to the PM, cleanup of merged items when starting the next one |
+| **PM** — [`roles/pm/SKILL.md`](roles/pm/SKILL.md) | Read-only | The Intent (`contracts/intent.md`) with `WHEN`/`THEN` acceptance criteria, PR review of business rules, criteria and the feature, merge gate and merge on GitHub |
+| **Tech Lead** — [`roles/tech-lead/SKILL.md`](roles/tech-lead/SKILL.md) | Read-only on code | Isolated git worktree, choosing the execution specialist for each card, launching and resuming its session, validating CI + evidence + `noreply` authorship, launching the independent technical review, handoff to the PM, cleanup of merged items when starting the next one |
 
 **Execution** does the work. It is made of disposable headless coding sessions (`claude -p`), one specialist per card:
 
@@ -22,17 +22,28 @@ After you approve the plan, the team automatically builds, reviews and merges th
 | `development` *(default)* | Any code change | The Worker contract, [`roles/worker/SKILL.md`](roles/worker/SKILL.md) |
 | `front-end` | Interface, layout and responsiveness | The Worker contract + [`roles/specialists/front-end.md`](roles/specialists/front-end.md) |
 | your own specialists | Whatever you describe | The Worker contract + `~/.add-flow/projects/<project>/specialists/<name>.md` |
+| `code-review` | Technical review of the PR another specialist delivered | [`roles/specialists/code-review.md`](roles/specialists/code-review.md), read-only |
 
-Every specialist runs with the Worker contract, so "the Worker" in these docs means the execution session of any specialist. It is read-write only inside its own worktree, implements the Intent, commits, pushes, opens the PR and returns [`contracts/result.schema.json`](contracts/result.schema.json). The Tech Lead picks the specialist and names it in the handoff. To add yours, see [`roles/specialists/README.md`](roles/specialists/README.md); they stay in place when you update or uninstall Add Flow.
+Every specialist that implements a card runs with the Worker contract, so "the Worker" in these docs means the execution session of any of them. It is read-write only inside its own worktree, implements the Intent, commits, pushes, opens the PR and returns [`contracts/result.schema.json`](contracts/result.schema.json). The Tech Lead picks the specialist and names it in the handoff. To add yours, see [`roles/specialists/README.md`](roles/specialists/README.md); they stay in place when you update or uninstall Add Flow.
 
 ```
       orchestration                                execution                              orchestration
 PM ──intent──▶ Tech Lead ──worktree + claude -p──▶ specialist ──PR + result JSON──▶ Tech Lead ──validated PR──▶ PM approves and merges
+                                                       ▲                              │  ▲
+                                                       └────── blocking findings ─────┤  │ verdict
+                                                                                      ▼  │
+                                                                         code-review (new read-only session)
 ```
+
+### Technical review
+
+After the Tech Lead confirms green CI, evidence and `noreply` authorship, it opens a new, independent, read-only `code-review` session on the PR head. Blocking findings go back to the specialist that wrote the code, within the item's fix-cycle cap. The PM then receives the PR with the verdict and focuses on business rules, acceptance criteria and the feature.
+
+It is on by default, skipped with a recorded reason for trivial PRs (at most 2 files, outside sensitive areas), and can be turned off or given another harness and model per project ([settings](contracts/settings.md#technical-review)). See the [Tech Lead rules](roles/tech-lead/SKILL.md#technical-review).
 
 ## Core subagents (on demand)
 
-The Worker can dispatch three subagents ([subagents/README.md](subagents/README.md)): [`explorer`](subagents/explorer.md) and [`reviewer`](subagents/reviewer.md) (read-only), and [`implementer`](subagents/implementer.md) (read-write, one per independent parallel track). A trivial item (1–2 obvious files) is done by the Worker alone; subagents are used only when the item needs broad exploration, parallel tracks or a non-trivial review.
+The Worker can dispatch three subagents ([subagents/README.md](subagents/README.md)): [`explorer`](subagents/explorer.md) and [`reviewer`](subagents/reviewer.md) (read-only), and [`implementer`](subagents/implementer.md) (read-write, one per independent parallel track). A trivial item (1–2 obvious files) is done by the Worker alone; subagents are used only when the item needs broad exploration, parallel tracks or a non-trivial review. `reviewer` is not used when the technical review is on.
 
 ## Zero-footprint
 
@@ -50,10 +61,11 @@ Add Flow lives in **this** repository and in the bots' own instructions. On a ta
 roles/pm/SKILL.md            Orchestration: PM contract
 roles/tech-lead/SKILL.md     Orchestration: Tech Lead contract
 roles/worker/SKILL.md        Execution: Worker contract, used by every specialist (installed as the add-flow-worker skill, or injected into the prompt)
-roles/specialists/           Execution: specialist catalog, selection rule and the front-end focus
+roles/specialists/           Execution: specialist catalog, selection rule, the front-end focus and the code-review session
 subagents/                   3 core subagents dispatched on demand by the Worker (explorer, reviewer, implementer)
 contracts/intent.md          Input template: problem, goal, what we expect, WHEN/THEN criteria, decisions, open questions, optional Skills
 contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
+contracts/review.schema.json Output schema of the technical review: verdict and findings
 contracts/settings.md        Project settings file: where it lives, and how it is read and written
 contracts/settings.schema.json Schema of ~/.add-flow/projects/<project>/settings.json
 harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
@@ -165,8 +177,8 @@ curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh 
    ```
 
 3. **Worker** implements, commits with a `noreply` email, pushes, opens the PR and returns the result JSON.
-4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, then hands the PR to the PM, naming the specialist that did the card.
-5. **PM** reviews the PR against the Intent and approves or rejects. The PM merges **only** the full head SHA it reviewed, after the stakeholder's explicit approval (or directly after PM approval + green CI when configured in project onboarding).
+4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, runs the [technical review](#technical-review) in a new session, then hands the PR to the PM with the verdict, naming the specialist that did the card.
+5. **PM** reviews the PR against the Intent, validates the feature and approves or rejects. The PM merges **only** the full head SHA it reviewed, after the stakeholder's explicit approval (or directly after PM approval + green CI when configured in project onboarding).
 
 ## Optional epic branch
 
