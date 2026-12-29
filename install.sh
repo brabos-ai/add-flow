@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Agent ADD user-level installer (Linux/macOS).
-# Installs the kit into ~/.agent-add/ and links the Worker skill and the 3 core subagents into the provider.
-# Never touches a target project repository. Never removes ~/.agent-add/cache, ~/.agent-add/wikis or ~/.agent-add/projects.
+# Add Flow user-level installer (Linux/macOS).
+# Installs the kit into ~/.add-flow/ and links the Worker skill and the 3 core subagents into the provider.
+# Never touches a target project repository. Never removes ~/.add-flow/cache, ~/.add-flow/wikis or ~/.add-flow/projects.
 set -euo pipefail
 
-DEFAULT_REPO="https://github.com/brabos-ai/agent-add.git"
+DEFAULT_REPO="https://github.com/brabos-ai/add-flow.git"
 KIT_ITEMS=(README.md LICENSE roles contracts harnesses plugins bot-factory install.sh install.ps1 subagents)
 SUBAGENTS=(explorer reviewer implementer)
-SKILL_NAME="agent-add-worker"
+SKILL_NAME="add-flow-worker"
 
-DEST="$HOME/.agent-add"
+DEST="$HOME/.add-flow"
 FROM=""
 PROVIDER="claude"
-REPO="${AGENT_ADD_REPO:-$DEFAULT_REPO}"
+REPO="${ADD_FLOW_REPO:-$DEFAULT_REPO}"
 REPO_EXPLICIT=0
-if [ -n "${AGENT_ADD_REPO:-}" ]; then REPO_EXPLICIT=1; fi
-REF="${AGENT_ADD_REF:-}"
+if [ -n "${ADD_FLOW_REPO:-}" ]; then REPO_EXPLICIT=1; fi
+REF="${ADD_FLOW_REF:-}"
 UNINSTALL=0
 CHECK_UPDATE=0
 UPDATE=0
@@ -26,8 +26,8 @@ usage() {
 Usage: install.sh [--from <dir>] [--repo <url>] [--ref <ref>] [--provider <name>] [--uninstall] [--check-update] [--update]
 
   --from <dir>        Install from a local checkout (default: clone latest release tag, fallback to main)
-  --repo <url>        Repository to clone (default: https://github.com/brabos-ai/agent-add.git, env AGENT_ADD_REPO)
-  --ref <ref>         Tag, branch or commit SHA to install (default: latest vX.Y.Z release tag or main, env AGENT_ADD_REF)
+  --repo <url>        Repository to clone (default: https://github.com/brabos-ai/add-flow.git, env ADD_FLOW_REPO)
+  --ref <ref>         Tag, branch or commit SHA to install (default: latest vX.Y.Z release tag or main, env ADD_FLOW_REF)
   --provider <name>   Provider: claude, codex, antigravity, cursor, opencode, zcode (default: claude)
   --uninstall         Remove this provider's links (and the kit files if no other provider remains); keeps cache/, wikis/ and projects/
   --check-update      Report whether a newer release exists (changes nothing)
@@ -97,30 +97,30 @@ TARGET="$DEST/roles/worker"
 cleanup() { [ -n "$TMP" ] && rm -rf "$TMP"; return 0; }
 trap cleanup EXIT
 
-# Remove the provider link only if agent-add created it (a symlink to our Worker dir).
+# Remove the provider link only if add-flow created it (a symlink to our Worker dir).
 remove_link() {
   if [ -L "$LINK" ]; then
     if [ "$(readlink "$LINK")" = "$TARGET" ]; then
       rm -f "$LINK"
       echo "removed link $LINK"
     else
-      echo "kept $LINK: symlink not created by agent-add (points to $(readlink "$LINK"))"
+      echo "kept $LINK: symlink not created by add-flow (points to $(readlink "$LINK"))"
     fi
   elif [ -e "$LINK" ]; then
-    echo "kept $LINK: not a symlink created by agent-add"
+    echo "kept $LINK: not a symlink created by add-flow"
   fi
 }
 
-agent_link() { printf '%s' "$AGENTS_DIR/agent-add-$1.$AGENT_EXT"; }
+agent_link() { printf '%s' "$AGENTS_DIR/add-flow-$1.$AGENT_EXT"; }
 agent_target() {
   if [ "$PROVIDER" = "claude" ]; then
     printf '%s' "$DEST/subagents/$1.md"
   else
-    printf '%s' "$DEST/subagents/.rendered/$PROVIDER/agent-add-$1.$AGENT_EXT"
+    printf '%s' "$DEST/subagents/.rendered/$PROVIDER/add-flow-$1.$AGENT_EXT"
   fi
 }
 
-# Remove a subagent file only if agent-add created it (a symlink to our subagents dir).
+# Remove a subagent file only if add-flow created it (a symlink to our subagents dir).
 remove_agent() {
   local link target
   link="$(agent_link "$1")"
@@ -130,10 +130,10 @@ remove_agent() {
       rm -f "$link"
       echo "removed link $link"
     else
-      echo "kept $link: symlink not created by agent-add (points to $(readlink "$link"))"
+      echo "kept $link: symlink not created by add-flow (points to $(readlink "$link"))"
     fi
   elif [ -e "$link" ]; then
-    echo "kept $link: not a symlink created by agent-add"
+    echo "kept $link: not a symlink created by add-flow"
   fi
 }
 
@@ -144,7 +144,7 @@ check_agent() {
   target="$(agent_target "$1")"
   if [ -L "$link" ]; then
     if [ "$(readlink "$link")" != "$target" ]; then
-      die "$link is a symlink to $(readlink "$link"), not created by agent-add; move it away and re-run"
+      die "$link is a symlink to $(readlink "$link"), not created by add-flow; move it away and re-run"
     fi
   elif [ -e "$link" ]; then
     die "$link exists and is not a symlink; move it away and re-run"
@@ -271,17 +271,17 @@ provider_agent_target() {
   if [ "$1" = "claude" ]; then
     printf '%s' "$DEST/subagents/$2.md"
   else
-    printf '%s' "$DEST/subagents/.rendered/$1/agent-add-$2.$(provider_agent_ext "$1")"
+    printf '%s' "$DEST/subagents/.rendered/$1/add-flow-$2.$(provider_agent_ext "$1")"
   fi
 }
 
-# True if provider $1 still has at least one subagent link created by agent-add.
+# True if provider $1 still has at least one subagent link created by add-flow.
 provider_installed() {
   local dir ext name link
   dir="$(provider_agents_dir "$1")"
   ext="$(provider_agent_ext "$1")"
   for name in "${SUBAGENTS[@]}"; do
-    link="$dir/agent-add-$name.$ext"
+    link="$dir/add-flow-$name.$ext"
     if [ -L "$link" ] && [ "$(readlink "$link")" = "$(provider_agent_target "$1" "$name")" ]; then
       return 0
     fi
@@ -289,7 +289,7 @@ provider_installed() {
   return 1
 }
 
-# codex and zcode share ~/.agents/skills/agent-add-worker.
+# codex and zcode share ~/.agents/skills/add-flow-worker.
 shared_skill_sibling() {
   case "$1" in
     codex) printf 'zcode' ;;
@@ -398,7 +398,7 @@ version_gt() {
 }
 
 installed_version_label() {
-  [ -f "$DEST/VERSION" ] || die "no agent-add installation found ($DEST/VERSION is missing)"
+  [ -f "$DEST/VERSION" ] || die "no add-flow installation found ($DEST/VERSION is missing)"
   head -n 1 "$DEST/VERSION" | tr -d '\r'
 }
 
@@ -430,7 +430,7 @@ precheck_providers() {
     set_provider_paths "$p"
     if [ -L "$LINK" ]; then
       if [ "$(readlink "$LINK")" != "$TARGET" ]; then
-        die "$LINK is a symlink to $(readlink "$LINK"), not created by agent-add; move it away and re-run"
+        die "$LINK is a symlink to $(readlink "$LINK"), not created by add-flow; move it away and re-run"
       fi
     elif [ -e "$LINK" ]; then
       die "$LINK exists and is not a symlink; move it away and re-run"
@@ -467,7 +467,7 @@ if [ "$CHECK_UPDATE" -eq 1 ] || [ "$UPDATE" -eq 1 ]; then
       echo "installed from a non-release source; --update will not switch automatically"
     elif version_gt "$latest" "$current"; then
       echo "latest release: $latest"
-      echo "update available: $current -> $latest (run: ~/.agent-add/install.sh --update)"
+      echo "update available: $current -> $latest (run: ~/.add-flow/install.sh --update)"
     else
       echo "latest release: $latest"
       echo "up to date"
@@ -496,7 +496,7 @@ if [ "$CHECK_UPDATE" -eq 1 ] || [ "$UPDATE" -eq 1 ]; then
 
   # Fetch the latest release and run that release's own installer, so kit items
   # or subagents added by the new release are installed. --ref keeps VERSION as the tag.
-  # The fetched copy is outside ~/.agent-add, so replacing the kit cannot break this run.
+  # The fetched copy is outside ~/.add-flow, so replacing the kit cannot break this run.
   TMP="$(mktemp -d)"
   src="$TMP/repo"
   if ! git clone --quiet --depth 1 --branch "$latest" "$REPO" "$src" 2>"$TMP/clone.err"; then
@@ -512,7 +512,7 @@ if [ "$CHECK_UPDATE" -eq 1 ] || [ "$UPDATE" -eq 1 ]; then
       die "update failed for provider $p (exit $rc)"
     fi
   done
-  echo "updated agent-add: $label -> $(head -n 1 "$DEST/VERSION") (providers: ${providers[*]})"
+  echo "updated add-flow: $label -> $(head -n 1 "$DEST/VERSION") (providers: ${providers[*]})"
   exit 0
 fi
 
@@ -552,7 +552,7 @@ fi
 # Pre-flight: refuse before changing anything if any target path belongs to someone else.
 if [ -L "$LINK" ]; then
   if [ "$(readlink "$LINK")" != "$TARGET" ]; then
-    die "$LINK is a symlink to $(readlink "$LINK"), not created by agent-add; move it away and re-run"
+    die "$LINK is a symlink to $(readlink "$LINK"), not created by add-flow; move it away and re-run"
   fi
 elif [ -e "$LINK" ]; then
   die "$LINK exists and is not a symlink; move it away and re-run"
@@ -595,9 +595,9 @@ else
   fi
 fi
 
-[ -f "$SRC/roles/worker/SKILL.md" ] || die "$SRC does not look like an agent-add checkout (missing roles/worker/SKILL.md)"
+[ -f "$SRC/roles/worker/SKILL.md" ] || die "$SRC does not look like an add-flow checkout (missing roles/worker/SKILL.md)"
 for name in "${SUBAGENTS[@]}"; do
-  [ -f "$SRC/subagents/$name.md" ] || die "$SRC does not look like an agent-add checkout (missing subagents/$name.md)"
+  [ -f "$SRC/subagents/$name.md" ] || die "$SRC does not look like an add-flow checkout (missing subagents/$name.md)"
 done
 
 mkdir -p "$DEST"
@@ -648,4 +648,4 @@ if [ -d "$DEST/subagents/.rendered" ]; then
   done
 fi
 
-echo "installed agent-add ($VERSION_LABEL) in $DEST for provider $PROVIDER"
+echo "installed add-flow ($VERSION_LABEL) in $DEST for provider $PROVIDER"

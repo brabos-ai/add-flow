@@ -30,21 +30,21 @@ Pass the schema as **JSON text**, not as a path (`--json-schema` with a path fai
 
 ### With the installed skill (default)
 
-After [`install.sh`](../install.sh) / [`install.ps1`](../install.ps1), Claude Code loads the Worker contract as the user-level skill `agent-add-worker` from `~/.claude/skills/agent-add-worker/SKILL.md`. The prompt only tells the Worker to use that skill, followed by the Intent and the result schema. `<agent-add>` below is `~/.agent-add`.
+After [`install.sh`](../install.sh) / [`install.ps1`](../install.ps1), Claude Code loads the Worker contract as the user-level skill `add-flow-worker` from `~/.claude/skills/add-flow-worker/SKILL.md`. The prompt only tells the Worker to use that skill, followed by the Intent and the result schema. `<add-flow>` below is `~/.add-flow`.
 
 ```bash
-PROMPT="Use the agent-add-worker skill: follow it as your Worker contract for this task.
+PROMPT="Use the add-flow-worker skill: follow it as your Worker contract for this task.
 
 ---
 $(cat intent.md)
 
 ---
 Return your final result as structured output matching this JSON Schema:
-$(cat <agent-add>/contracts/result.schema.json)"
+$(cat <add-flow>/contracts/result.schema.json)"
 
 CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" \
   --output-format json \
-  --json-schema "$(cat <agent-add>/contracts/result.schema.json)" \
+  --json-schema "$(cat <add-flow>/contracts/result.schema.json)" \
   --permission-mode acceptEdits \
   --allowedTools "Bash(git:*)" "Bash(gh:*)" "Bash(npm:*)" > result.json
 ```
@@ -54,24 +54,24 @@ CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" \
 For providers or machines without user-level skills, or when the skill is not installed, put the Worker contract itself in the prompt:
 
 ```bash
-PROMPT="$(cat <agent-add>/roles/worker/SKILL.md)
+PROMPT="$(cat <add-flow>/roles/worker/SKILL.md)
 
 ---
 $(cat intent.md)
 
 ---
 Return your final result as structured output matching this JSON Schema:
-$(cat <agent-add>/contracts/result.schema.json)"
+$(cat <add-flow>/contracts/result.schema.json)"
 
 CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" \
   --output-format json \
-  --json-schema "$(cat <agent-add>/contracts/result.schema.json)" \
+  --json-schema "$(cat <add-flow>/contracts/result.schema.json)" \
   --permission-mode acceptEdits \
   --allowedTools "Bash(git:*)" "Bash(gh:*)" "Bash(npm:*)" > result.json
 ```
 
 - `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`: in a `-p` run the end of the turn ends the run, so background work could be cut off half done.
-- When the Intent lists a plugin skill in `Skills:`, add `--add-dir "$HOME/.agent-add/plugins"` so the Worker can read it, including on resume.
+- When the Intent lists a plugin skill in `Skills:`, add `--add-dir "$HOME/.add-flow/plugins"` so the Worker can read it, including on resume.
 - When the Intent lists `video`, also add `--add-dir` for the video folder and for the aav install root reported by `aav doctor --global` (the absolute path), plus `"$HOME/.claude/skills"` if aav installed its skills there, and allow `Bash(aav:*)` and `Bash(ffmpeg:*)`, including on resume.
 - Grant only the permissions the Intent needs. Adjust `--allowedTools` to the project's toolchain. Do not default to `bypassPermissions`.
 - The Intent file lives outside the target repository (for example next to the worktree), so nothing is added to the target.
@@ -84,39 +84,39 @@ Write the prompt to a file **outside** the target repository and the worktree (f
 
 ```bash
 PROMPT_FILE="/tmp/add-<id>-prompt.md"
-{ printf 'Use the agent-add-worker skill: follow it as your Worker contract for this task.\n'; printf '\n---\n'; cat intent.md; printf '\n---\nReturn your final result as structured output matching this JSON Schema:\n'; cat <agent-add>/contracts/result.schema.json; } > "$PROMPT_FILE"
+{ printf 'Use the add-flow-worker skill: follow it as your Worker contract for this task.\n'; printf '\n---\n'; cat intent.md; printf '\n---\nReturn your final result as structured output matching this JSON Schema:\n'; cat <add-flow>/contracts/result.schema.json; } > "$PROMPT_FILE"
 
 cd ../<target-repo>-wt/<id>-<slug>
 tmux new-session -d -s "add-<id>-<slug>" \
-  'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$(cat /tmp/add-<id>-prompt.md)" --output-format json --json-schema "$(cat <agent-add>/contracts/result.schema.json)" --permission-mode acceptEdits > /tmp/add-<id>-result.json'
+  'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$(cat /tmp/add-<id>-prompt.md)" --output-format json --json-schema "$(cat <add-flow>/contracts/result.schema.json)" --permission-mode acceptEdits > /tmp/add-<id>-result.json'
 tmux ls                      # find the task session
 tmux capture-pane -p -t "add-<id>-<slug>"   # inspect without attaching
 ```
 
-- The example uses the installed skill. Without it, replace the `printf 'Use the agent-add-worker skill...'` part with `cat <agent-add>/roles/worker/SKILL.md`.
+- The example uses the installed skill. Without it, replace the `printf 'Use the add-flow-worker skill...'` part with `cat <add-flow>/roles/worker/SKILL.md`.
 - The single quotes keep `$(cat /tmp/add-<id>-prompt.md)` for the shell inside the tmux session, which expands it there.
 - The envelope goes to `/tmp/add-<id>-result.json`, outside the worktree, so no prompt or result file is left in the target repository (zero-footprint).
 - When the session ends, read `/tmp/add-<id>-result.json` as below, then delete the prompt and result files from `/tmp`.
 
 ## Subagents
 
-The Worker dispatches the core subagents on demand, following [roles/worker/SKILL.md](../roles/worker/SKILL.md#subagents-on-demand): none for a trivial item (1–2 obvious files); `agent-add-explorer`, `agent-add-implementer` and/or `agent-add-reviewer` when the item needs broad exploration, independent parallel tracks or a non-trivial review.
+The Worker dispatches the core subagents on demand, following [roles/worker/SKILL.md](../roles/worker/SKILL.md#subagents-on-demand): none for a trivial item (1–2 obvious files); `add-flow-explorer`, `add-flow-implementer` and/or `add-flow-reviewer` when the item needs broad exploration, independent parallel tracks or a non-trivial review.
 
 ### After install (default)
 
-[`install.sh`](../install.sh) / [`install.ps1`](../install.ps1) copy `subagents/` to `~/.agent-add/subagents/` and install the three definitions as user-level subagents, so Claude Code loads them in every project:
+[`install.sh`](../install.sh) / [`install.ps1`](../install.ps1) copy `subagents/` to `~/.add-flow/subagents/` and install the three definitions as user-level subagents, so Claude Code loads them in every project:
 
 ```
-~/.claude/agents/agent-add-explorer.md     -> ~/.agent-add/subagents/explorer.md
-~/.claude/agents/agent-add-reviewer.md     -> ~/.agent-add/subagents/reviewer.md
-~/.claude/agents/agent-add-implementer.md  -> ~/.agent-add/subagents/implementer.md
+~/.claude/agents/add-flow-explorer.md     -> ~/.add-flow/subagents/explorer.md
+~/.claude/agents/add-flow-reviewer.md     -> ~/.add-flow/subagents/reviewer.md
+~/.claude/agents/add-flow-implementer.md  -> ~/.add-flow/subagents/implementer.md
 ```
 
-On Linux/macOS they are symlinks. On Windows they are file symlinks, or copies with a marker file `agent-add-<name>.md.agent-add-managed` beside them when symlinks are not allowed. Nothing is written to the target repository.
+On Linux/macOS they are symlinks. On Windows they are file symlinks, or copies with a marker file `add-flow-<name>.md.add-flow-managed` beside them when symlinks are not allowed. Nothing is written to the target repository.
 
 ### Fallback: subagents not installed
 
-Without the install, Claude Code does not know these subagents. The Worker then explores, implements and reviews itself. Do not copy the definitions into the target repository's `.claude/agents/` (zero-footprint). If subagents are still wanted, the Tech Lead can define them for that one session with `--agents`, built from the canonical files in `<agent-add>/subagents/`, without writing anything to disk in the target.
+Without the install, Claude Code does not know these subagents. The Worker then explores, implements and reviews itself. Do not copy the definitions into the target repository's `.claude/agents/` (zero-footprint). If subagents are still wanted, the Tech Lead can define them for that one session with `--agents`, built from the canonical files in `<add-flow>/subagents/`, without writing anything to disk in the target.
 
 ## 3. Read the result
 
@@ -137,7 +137,7 @@ Record the `session_id` with the task (`<id>-<slug>`) so later follow-ups resume
 ```bash
 claude -p "<answer or follow-up>" --resume <session_id> \
   --output-format json \
-  --json-schema "$(cat <agent-add>/contracts/result.schema.json)" \
+  --json-schema "$(cat <add-flow>/contracts/result.schema.json)" \
   --permission-mode acceptEdits > result-2.json
 ```
 

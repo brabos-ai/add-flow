@@ -5,7 +5,7 @@ description: High-converting landing pages — CRO, direct-response copy, offer 
 
 # Landing Pages (`landing-pages`)
 
-Skill of the optional `landing` plugin for planning, writing, building, and auditing conversion-focused landing pages. It is off by default and applies to a card only when the Intent lists `Skills: landing-pages/<preset>`. It is read from the Agent ADD installation (`~/.agent-add/plugins/landing/`); nothing is installed in the target repository.
+Skill of the optional `landing` plugin for planning, writing, building, and auditing conversion-focused landing pages. It is off by default and applies to a card only when the Intent lists `Skills: landing-pages/<preset>`. It is read from the Add Flow installation (`~/.add-flow/plugins/landing/`); nothing is installed in the target repository.
 
 ## Preset Router
 

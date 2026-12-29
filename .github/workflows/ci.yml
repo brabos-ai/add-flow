@@ -45,9 +45,9 @@ jobs:
           for name in explorer reviewer implementer; do
             f="subagents/$name.md"
             head -1 "$f" | grep -qx -- '---'
-            grep -qx "name: agent-add-$name" "$f"
+            grep -qx "name: add-flow-$name" "$f"
             grep -Eq '^description: .+' "$f"
-            echo "ok   $f: name agent-add-$name, description present"
+            echo "ok   $f: name add-flow-$name, description present"
           done
           grep -qx 'tools: Read, Grep, Glob' subagents/explorer.md
           grep -qx 'tools: Read, Grep, Glob' subagents/reviewer.md
@@ -91,10 +91,10 @@ jobs:
           python3 -m pip install --quiet jsonschema
           python3 - <<'PY'
           import json
-          from jsonschema.validators import validator_for
+          from jsonschema import Draft202012Validator
           schema = json.load(open("contracts/result.schema.json"))
-          validator_for(schema).check_schema(schema)
-          print("contracts/result.schema.json: valid JSON, valid", schema.get("$schema"))
+          Draft202012Validator.check_schema(schema)
+          print("contracts/result.schema.json: valid JSON, valid Draft 2020-12 schema")
           PY
 
       - name: result.schema.json accepts results with and without wiki_update_needed
@@ -142,7 +142,7 @@ jobs:
           bash -n install.sh
           echo "ok install.sh and install.ps1 exist, install.sh is executable, bash -n passes"
           head -3 roles/worker/SKILL.md | grep -qx -- '---'
-          grep -qx 'name: agent-add-worker' roles/worker/SKILL.md
+          grep -qx 'name: add-flow-worker' roles/worker/SKILL.md
           grep -Eq '^description: .+' roles/worker/SKILL.md
           echo "ok roles/worker/SKILL.md has name/description frontmatter"
 
@@ -150,7 +150,7 @@ jobs:
         run: |
           set -euo pipefail
           bash -n install.sh
-          TMPBASE="$(mktemp -d "/tmp/agent add sh.XXXXXX")"
+          TMPBASE="$(mktemp -d "/tmp/add flow sh.XXXXXX")"
           cleanup() { rm -rf "$TMPBASE"; }
           trap cleanup EXIT
 
@@ -163,20 +163,20 @@ jobs:
 
           provider_paths() {
             case "$1" in
-              claude)      echo ".claude/skills/agent-add-worker|.claude/agents|md" ;;
-              codex)       echo ".agents/skills/agent-add-worker|.codex/agents|toml" ;;
-              antigravity) echo ".gemini/config/skills/agent-add-worker|.gemini/config/agents|md" ;;
-              cursor)      echo ".cursor/skills/agent-add-worker|.cursor/agents|md" ;;
-              opencode)    echo ".config/opencode/skills/agent-add-worker|.config/opencode/agents|md" ;;
-              zcode)       echo ".agents/skills/agent-add-worker|.zcode/agents|md" ;;
+              claude)      echo ".claude/skills/add-flow-worker|.claude/agents|md" ;;
+              codex)       echo ".agents/skills/add-flow-worker|.codex/agents|toml" ;;
+              antigravity) echo ".gemini/config/skills/add-flow-worker|.gemini/config/agents|md" ;;
+              cursor)      echo ".cursor/skills/add-flow-worker|.cursor/agents|md" ;;
+              opencode)    echo ".config/opencode/skills/add-flow-worker|.config/opencode/agents|md" ;;
+              zcode)       echo ".agents/skills/add-flow-worker|.zcode/agents|md" ;;
             esac
           }
 
           for p in claude codex antigravity cursor opencode zcode; do
             H="$TMPBASE/home $p"
-            mkdir -p "$H/.agent-add/cache/demo" "$H/.agent-add/wikis/demo"
-            echo "keep-cache" > "$H/.agent-add/cache/demo/index.txt"
-            echo "keep-wiki" > "$H/.agent-add/wikis/demo/architecture.md"
+            mkdir -p "$H/.add-flow/cache/demo" "$H/.add-flow/wikis/demo"
+            echo "keep-cache" > "$H/.add-flow/cache/demo/index.txt"
+            echo "keep-wiki" > "$H/.add-flow/wikis/demo/architecture.md"
 
             IFS="|" read -r SKILL_REL AGENTS_REL EXT <<< "$(provider_paths "$p")"
             SKILL="$H/$SKILL_REL"
@@ -185,9 +185,9 @@ jobs:
             # 1. Install --from .
             HOME="$H" ./install.sh --from . --provider "$p"
             [ -L "$SKILL" ] && [ -f "$SKILL/SKILL.md" ]
-            [ -f "$H/.agent-add/VERSION" ] && grep -Eq '^local \([0-9a-f]+\)$' "$H/.agent-add/VERSION"
+            [ -f "$H/.add-flow/VERSION" ] && grep -Eq '^local \([0-9a-f]+\)$' "$H/.add-flow/VERSION"
             for n in explorer reviewer implementer; do
-              [ -L "$AGENTS/agent-add-$n.$EXT" ] && [ -f "$AGENTS/agent-add-$n.$EXT" ]
+              [ -L "$AGENTS/add-flow-$n.$EXT" ] && [ -f "$AGENTS/add-flow-$n.$EXT" ]
             done
 
             # 2. Validate native subagent format
@@ -196,58 +196,58 @@ jobs:
           import os, sys, tomllib
           agents_dir = sys.argv[1]
           for name in ("explorer", "reviewer", "implementer"):
-              path = os.path.join(agents_dir, f"agent-add-{name}.toml")
+              path = os.path.join(agents_dir, f"add-flow-{name}.toml")
               with open(path, "rb") as fh:
                   data = tomllib.load(fh)
-              assert data["name"] == f"agent-add-{name}", data
+              assert data["name"] == f"add-flow-{name}", data
               assert isinstance(data["description"], str) and len(data["description"]) > 10
-              assert isinstance(data["developer_instructions"], str) and f"# agent-add-{name}" in data["developer_instructions"]
+              assert isinstance(data["developer_instructions"], str) and f"# add-flow-{name}" in data["developer_instructions"]
               if name in ("explorer", "reviewer"):
                   assert "never modify" in data["developer_instructions"].lower()
           print("ok   install.sh: codex .toml valid via tomllib")
           PY
             elif [ "$p" = "cursor" ]; then
-              grep -qx 'readonly: true' "$AGENTS/agent-add-explorer.md"
-              grep -qx 'readonly: true' "$AGENTS/agent-add-reviewer.md"
-              ! grep -q '^readonly:' "$AGENTS/agent-add-implementer.md"
+              grep -qx 'readonly: true' "$AGENTS/add-flow-explorer.md"
+              grep -qx 'readonly: true' "$AGENTS/add-flow-reviewer.md"
+              ! grep -q '^readonly:' "$AGENTS/add-flow-implementer.md"
             elif [ "$p" = "opencode" ]; then
-              grep -qx 'mode: subagent' "$AGENTS/agent-add-explorer.md"
-              grep -qx '  edit: deny' "$AGENTS/agent-add-explorer.md"
-              grep -qx '  bash: deny' "$AGENTS/agent-add-explorer.md"
-              grep -qx 'mode: subagent' "$AGENTS/agent-add-implementer.md"
-              ! grep -q '^permission:' "$AGENTS/agent-add-implementer.md"
+              grep -qx 'mode: subagent' "$AGENTS/add-flow-explorer.md"
+              grep -qx '  edit: deny' "$AGENTS/add-flow-explorer.md"
+              grep -qx '  bash: deny' "$AGENTS/add-flow-explorer.md"
+              grep -qx 'mode: subagent' "$AGENTS/add-flow-implementer.md"
+              ! grep -q '^permission:' "$AGENTS/add-flow-implementer.md"
             elif [ "$p" = "zcode" ]; then
-              grep -qx 'tools: Read, Grep, Glob' "$AGENTS/agent-add-explorer.md"
-              grep -qx 'disallowedTools: Write, Edit, NotebookEdit' "$AGENTS/agent-add-explorer.md"
-              ! grep -q '^disallowedTools:' "$AGENTS/agent-add-implementer.md"
+              grep -qx 'tools: Read, Grep, Glob' "$AGENTS/add-flow-explorer.md"
+              grep -qx 'disallowedTools: Write, Edit, NotebookEdit' "$AGENTS/add-flow-explorer.md"
+              ! grep -q '^disallowedTools:' "$AGENTS/add-flow-implementer.md"
             elif [ "$p" = "antigravity" ]; then
-              grep -qx 'name: agent-add-explorer' "$AGENTS/agent-add-explorer.md"
-              ! grep -q '^tools:' "$AGENTS/agent-add-explorer.md"
+              grep -qx 'name: add-flow-explorer' "$AGENTS/add-flow-explorer.md"
+              ! grep -q '^tools:' "$AGENTS/add-flow-explorer.md"
             fi
 
             # 3. Idempotent re-run
             HOME="$H" ./install.sh --from . --provider "$p"
 
             # 4. Atomic third-party refusal
-            rm -f "$AGENTS/agent-add-reviewer.$EXT"
-            echo "third-party" > "$AGENTS/agent-add-reviewer.$EXT"
+            rm -f "$AGENTS/add-flow-reviewer.$EXT"
+            echo "third-party" > "$AGENTS/add-flow-reviewer.$EXT"
             echo "mine" > "$AGENTS/my-own-agent.$EXT"
             if HOME="$H" ./install.sh --from . --provider "$p" 2>"$TMPBASE/err_$p"; then
               echo "FAIL: $p overwrote third-party subagent"; exit 1
             fi
             grep -q "move it away and re-run" "$TMPBASE/err_$p"
-            [ "$(cat "$AGENTS/agent-add-reviewer.$EXT")" = "third-party" ]
+            [ "$(cat "$AGENTS/add-flow-reviewer.$EXT")" = "third-party" ]
 
             # 5. Uninstall preserves third-party, cache, wikis; removes VERSION
             HOME="$H" ./install.sh --provider "$p" --uninstall
             [ ! -e "$SKILL" ] && [ ! -L "$SKILL" ]
-            [ ! -e "$AGENTS/agent-add-explorer.$EXT" ] && [ ! -L "$AGENTS/agent-add-explorer.$EXT" ]
-            [ ! -e "$AGENTS/agent-add-implementer.$EXT" ] && [ ! -L "$AGENTS/agent-add-implementer.$EXT" ]
-            [ "$(cat "$AGENTS/agent-add-reviewer.$EXT")" = "third-party" ]
+            [ ! -e "$AGENTS/add-flow-explorer.$EXT" ] && [ ! -L "$AGENTS/add-flow-explorer.$EXT" ]
+            [ ! -e "$AGENTS/add-flow-implementer.$EXT" ] && [ ! -L "$AGENTS/add-flow-implementer.$EXT" ]
+            [ "$(cat "$AGENTS/add-flow-reviewer.$EXT")" = "third-party" ]
             [ "$(cat "$AGENTS/my-own-agent.$EXT")" = "mine" ]
-            [ ! -e "$H/.agent-add/VERSION" ]
-            [ "$(cat "$H/.agent-add/cache/demo/index.txt")" = "keep-cache" ]
-            [ "$(cat "$H/.agent-add/wikis/demo/architecture.md")" = "keep-wiki" ]
+            [ ! -e "$H/.add-flow/VERSION" ]
+            [ "$(cat "$H/.add-flow/cache/demo/index.txt")" = "keep-cache" ]
+            [ "$(cat "$H/.add-flow/wikis/demo/architecture.md")" = "keep-wiki" ]
             echo "ok   install.sh: provider $p passed"
           done
 
@@ -266,7 +266,7 @@ jobs:
 
           # No tags -> fallback to main
           HOME="$TMPBASE/h_main" ./install.sh --repo "$BARE"
-          grep -qx "main ($SHA1)" "$TMPBASE/h_main/.agent-add/VERSION"
+          grep -qx "main ($SHA1)" "$TMPBASE/h_main/.add-flow/VERSION"
 
           # Multiple semver tags -> default picks highest semver (v0.10.0 > v0.2.0 > v0.1.0)
           git -C "$SEED" tag v0.1.0
@@ -280,26 +280,26 @@ jobs:
           git -C "$SEED" push -q "$BARE" main --tags
 
           HOME="$TMPBASE/h_rel" ./install.sh --repo "$BARE"
-          grep -qx "v0.10.0 ($SHA10)" "$TMPBASE/h_rel/.agent-add/VERSION"
+          grep -qx "v0.10.0 ($SHA10)" "$TMPBASE/h_rel/.add-flow/VERSION"
 
           HOME="$TMPBASE/h_tag" ./install.sh --repo "$BARE" --ref v0.1.0
-          grep -qx "v0.1.0 ($SHA1)" "$TMPBASE/h_tag/.agent-add/VERSION"
+          grep -qx "v0.1.0 ($SHA1)" "$TMPBASE/h_tag/.add-flow/VERSION"
 
           HOME="$TMPBASE/h_sha" ./install.sh --repo "$BARE" --ref "$SHA1"
-          grep -qx "$SHA1 ($SHA1)" "$TMPBASE/h_sha/.agent-add/VERSION"
+          grep -qx "$SHA1 ($SHA1)" "$TMPBASE/h_sha/.add-flow/VERSION"
           echo "ok   install.sh: release tag, fallback to main, and --ref passed"
 
           # 7. --check-update and --update
           HU="$TMPBASE/h_upd"
-          mkdir -p "$HU/.agent-add/cache/demo" "$HU/.agent-add/wikis/demo"
-          echo "keep-cache" > "$HU/.agent-add/cache/demo/index.txt"
-          echo "keep-wiki" > "$HU/.agent-add/wikis/demo/architecture.md"
+          mkdir -p "$HU/.add-flow/cache/demo" "$HU/.add-flow/wikis/demo"
+          echo "keep-cache" > "$HU/.add-flow/cache/demo/index.txt"
+          echo "keep-wiki" > "$HU/.add-flow/wikis/demo/architecture.md"
           HOME="$HU" ./install.sh --repo "$BARE" --ref v0.10.0 --provider claude
           HOME="$HU" ./install.sh --repo "$BARE" --ref v0.10.0 --provider codex
 
-          HOME="$HU" "$HU/.agent-add/install.sh" --check-update --repo "$BARE" > "$TMPBASE/upd_check1"
+          HOME="$HU" "$HU/.add-flow/install.sh" --check-update --repo "$BARE" > "$TMPBASE/upd_check1"
           grep -q "up to date" "$TMPBASE/upd_check1"
-          grep -qx "v0.10.0 ($SHA10)" "$HU/.agent-add/VERSION"
+          grep -qx "v0.10.0 ($SHA10)" "$HU/.add-flow/VERSION"
 
           echo "<!-- newer -->" >> "$SEED/README.md"
           git -C "$SEED" commit -q -am "v0.11.0"
@@ -307,65 +307,65 @@ jobs:
           SHA11="$(git -C "$SEED" rev-parse --short HEAD)"
           git -C "$SEED" push -q "$BARE" main --tags
 
-          HOME="$HU" "$HU/.agent-add/install.sh" --check-update --repo "$BARE" > "$TMPBASE/upd_check2"
+          HOME="$HU" "$HU/.add-flow/install.sh" --check-update --repo "$BARE" > "$TMPBASE/upd_check2"
           grep -q "update available: v0.10.0 -> v0.11.0" "$TMPBASE/upd_check2"
-          grep -qx "v0.10.0 ($SHA10)" "$HU/.agent-add/VERSION"
-          ! grep -q "newer" "$HU/.agent-add/README.md"
+          grep -qx "v0.10.0 ($SHA10)" "$HU/.add-flow/VERSION"
+          ! grep -q "newer" "$HU/.add-flow/README.md"
 
-          HOME="$HU" "$HU/.agent-add/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_run"
-          grep -q "updated agent-add: v0.10.0 ($SHA10) -> v0.11.0 ($SHA11)" "$TMPBASE/upd_run"
+          HOME="$HU" "$HU/.add-flow/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_run"
+          grep -q "updated add-flow: v0.10.0 ($SHA10) -> v0.11.0 ($SHA11)" "$TMPBASE/upd_run"
           grep -q "providers: claude codex" "$TMPBASE/upd_run"
-          grep -qx "v0.11.0 ($SHA11)" "$HU/.agent-add/VERSION"
-          grep -q "newer" "$HU/.agent-add/README.md"
-          [ "$(cat "$HU/.agent-add/cache/demo/index.txt")" = "keep-cache" ]
-          [ "$(cat "$HU/.agent-add/wikis/demo/architecture.md")" = "keep-wiki" ]
-          [ -L "$HU/.claude/agents/agent-add-reviewer.md" ]
-          [ -L "$HU/.codex/agents/agent-add-reviewer.toml" ]
+          grep -qx "v0.11.0 ($SHA11)" "$HU/.add-flow/VERSION"
+          grep -q "newer" "$HU/.add-flow/README.md"
+          [ "$(cat "$HU/.add-flow/cache/demo/index.txt")" = "keep-cache" ]
+          [ "$(cat "$HU/.add-flow/wikis/demo/architecture.md")" = "keep-wiki" ]
+          [ -L "$HU/.claude/agents/add-flow-reviewer.md" ]
+          [ -L "$HU/.codex/agents/add-flow-reviewer.toml" ]
 
-          HOME="$HU" "$HU/.agent-add/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_again"
+          HOME="$HU" "$HU/.add-flow/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_again"
           grep -q "already on the latest release" "$TMPBASE/upd_again"
           grep -q "nothing changed" "$TMPBASE/upd_again"
-          grep -qx "v0.11.0 ($SHA11)" "$HU/.agent-add/VERSION"
+          grep -qx "v0.11.0 ($SHA11)" "$HU/.add-flow/VERSION"
 
-          HOME="$TMPBASE/h_main" "$TMPBASE/h_main/.agent-add/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_main" 2>&1 && { echo "FAIL: --update switched a main install"; exit 1; }
+          HOME="$TMPBASE/h_main" "$TMPBASE/h_main/.add-flow/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_main" 2>&1 && { echo "FAIL: --update switched a main install"; exit 1; }
           grep -q "installed from a non-release source" "$TMPBASE/upd_main"
           grep -q "Reinstall explicitly" "$TMPBASE/upd_main"
-          grep -qx "main ($SHA1)" "$TMPBASE/h_main/.agent-add/VERSION"
+          grep -qx "main ($SHA1)" "$TMPBASE/h_main/.add-flow/VERSION"
 
           HF="$TMPBASE/h_from"
           HOME="$HF" ./install.sh --from . --provider claude
-          HOME="$HF" "$HF/.agent-add/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_from" 2>&1 && { echo "FAIL: --update switched a --from install"; exit 1; }
+          HOME="$HF" "$HF/.add-flow/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_from" 2>&1 && { echo "FAIL: --update switched a --from install"; exit 1; }
           grep -q "installed from a non-release source" "$TMPBASE/upd_from"
-          grep -q "^local" "$HF/.agent-add/VERSION"
+          grep -q "^local" "$HF/.add-flow/VERSION"
 
           if HOME="$TMPBASE/h_none" ./install.sh --update --repo "$BARE" > "$TMPBASE/upd_none" 2>&1; then
             echo "FAIL: --update succeeded with no installation"; exit 1
           fi
-          grep -q "no agent-add installation found" "$TMPBASE/upd_none"
+          grep -q "no add-flow installation found" "$TMPBASE/upd_none"
           if HOME="$TMPBASE/h_none" ./install.sh --check-update --repo "$BARE" > "$TMPBASE/chk_none" 2>&1; then
             echo "FAIL: --check-update succeeded with no installation"; exit 1
           fi
-          grep -q "no agent-add installation found" "$TMPBASE/chk_none"
+          grep -q "no add-flow installation found" "$TMPBASE/chk_none"
 
           echo "<!-- newer2 -->" >> "$SEED/README.md"
           git -C "$SEED" commit -q -am "v0.12.0"
           git -C "$SEED" tag v0.12.0
           git -C "$SEED" push -q "$BARE" main --tags
-          rm -f "$HU/.codex/agents/agent-add-reviewer.toml"
-          echo "mine" > "$HU/.codex/agents/agent-add-reviewer.toml"
-          if HOME="$HU" "$HU/.agent-add/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_third" 2>&1; then
+          rm -f "$HU/.codex/agents/add-flow-reviewer.toml"
+          echo "mine" > "$HU/.codex/agents/add-flow-reviewer.toml"
+          if HOME="$HU" "$HU/.add-flow/install.sh" --update --repo "$BARE" > "$TMPBASE/upd_third" 2>&1; then
             echo "FAIL: --update overwrote a third-party file"; exit 1
           fi
           grep -q "move it away and re-run" "$TMPBASE/upd_third"
-          [ "$(cat "$HU/.codex/agents/agent-add-reviewer.toml")" = "mine" ]
-          grep -qx "v0.11.0 ($SHA11)" "$HU/.agent-add/VERSION"
+          [ "$(cat "$HU/.codex/agents/add-flow-reviewer.toml")" = "mine" ]
+          grep -qx "v0.11.0 ($SHA11)" "$HU/.add-flow/VERSION"
           echo "ok   install.sh: --check-update and --update passed"
 
           # 8. --repo given only at install time is reused by --check-update and --update
           HR="$TMPBASE/h_repo"
           HOME="$HR" ./install.sh --repo "$BARE" --ref v0.12.0 --provider claude
-          [ "$(cat "$HR/.agent-add/REPO")" = "$BARE" ]
-          HOME="$HR" "$HR/.agent-add/install.sh" --check-update > "$TMPBASE/repo_check1"
+          [ "$(cat "$HR/.add-flow/REPO")" = "$BARE" ]
+          HOME="$HR" "$HR/.add-flow/install.sh" --check-update > "$TMPBASE/repo_check1"
           grep -q "up to date" "$TMPBASE/repo_check1"
 
           echo "<!-- stored repo -->" >> "$SEED/README.md"
@@ -374,22 +374,22 @@ jobs:
           SHA13="$(git -C "$SEED" rev-parse --short HEAD)"
           git -C "$SEED" push -q "$BARE" main --tags
 
-          HOME="$HR" "$HR/.agent-add/install.sh" --check-update > "$TMPBASE/repo_check2"
+          HOME="$HR" "$HR/.add-flow/install.sh" --check-update > "$TMPBASE/repo_check2"
           grep -q "update available: v0.12.0 -> v0.13.0" "$TMPBASE/repo_check2"
-          HOME="$HR" "$HR/.agent-add/install.sh" --update > "$TMPBASE/repo_upd"
-          grep -q "updated agent-add: v0.12.0" "$TMPBASE/repo_upd"
-          grep -qx "v0.13.0 ($SHA13)" "$HR/.agent-add/VERSION"
-          [ "$(cat "$HR/.agent-add/REPO")" = "$BARE" ]
+          HOME="$HR" "$HR/.add-flow/install.sh" --update > "$TMPBASE/repo_upd"
+          grep -q "updated add-flow: v0.12.0" "$TMPBASE/repo_upd"
+          grep -qx "v0.13.0 ($SHA13)" "$HR/.add-flow/VERSION"
+          [ "$(cat "$HR/.add-flow/REPO")" = "$BARE" ]
 
           HC="$TMPBASE/h_cred"
           HOME="$HC" ./install.sh --repo "file://user:secret@localhost$BARE" --ref v0.10.0 --provider claude
-          [ "$(cat "$HC/.agent-add/REPO")" = "file://localhost$BARE" ]
-          ! grep -q "secret" "$HC/.agent-add/REPO"
-          ! grep -q "user:" "$HC/.agent-add/REPO"
+          [ "$(cat "$HC/.add-flow/REPO")" = "file://localhost$BARE" ]
+          ! grep -q "secret" "$HC/.add-flow/REPO"
+          ! grep -q "user:" "$HC/.add-flow/REPO"
           HT="$TMPBASE/h_token"
           HOME="$HT" ./install.sh --repo "file://tokenonly@localhost$BARE" --ref v0.10.0 --provider claude
-          [ "$(cat "$HT/.agent-add/REPO")" = "file://localhost$BARE" ]
-          ! grep -q "tokenonly" "$HT/.agent-add/REPO"
+          [ "$(cat "$HT/.add-flow/REPO")" = "file://localhost$BARE" ]
+          ! grep -q "tokenonly" "$HT/.add-flow/REPO"
           echo "ok   install.sh: stored --repo reused, credentials not persisted"
 
       - name: install.ps1 syntax, multi-provider, TOML, --ref and uninstall checks (pwsh)
@@ -404,7 +404,7 @@ jobs:
           }
           Write-Host "ok   install.ps1: PowerShell syntax valid"
 
-          $tmpBase = Join-Path ([System.IO.Path]::GetTempPath()) ("agent add ps1 " + [System.Guid]::NewGuid().ToString("N"))
+          $tmpBase = Join-Path ([System.IO.Path]::GetTempPath()) ("add flow ps1 " + [System.Guid]::NewGuid().ToString("N"))
           New-Item -ItemType Directory -Path $tmpBase -Force | Out-Null
           $prevProfile = $env:USERPROFILE
           try {
@@ -416,21 +416,21 @@ jobs:
             Write-Host "ok   install.ps1: unknown provider rejected"
 
             $providers = @(
-              @{ Name = "claude";      Skill = ".claude/skills/agent-add-worker";         Agents = ".claude/agents";         Ext = "md" }
-              @{ Name = "codex";       Skill = ".agents/skills/agent-add-worker";         Agents = ".codex/agents";          Ext = "toml" }
-              @{ Name = "antigravity"; Skill = ".gemini/config/skills/agent-add-worker";  Agents = ".gemini/config/agents";  Ext = "md" }
-              @{ Name = "cursor";      Skill = ".cursor/skills/agent-add-worker";         Agents = ".cursor/agents";         Ext = "md" }
-              @{ Name = "opencode";    Skill = ".config/opencode/skills/agent-add-worker"; Agents = ".config/opencode/agents"; Ext = "md" }
-              @{ Name = "zcode";       Skill = ".agents/skills/agent-add-worker";         Agents = ".zcode/agents";          Ext = "md" }
+              @{ Name = "claude";      Skill = ".claude/skills/add-flow-worker";         Agents = ".claude/agents";         Ext = "md" }
+              @{ Name = "codex";       Skill = ".agents/skills/add-flow-worker";         Agents = ".codex/agents";          Ext = "toml" }
+              @{ Name = "antigravity"; Skill = ".gemini/config/skills/add-flow-worker";  Agents = ".gemini/config/agents";  Ext = "md" }
+              @{ Name = "cursor";      Skill = ".cursor/skills/add-flow-worker";         Agents = ".cursor/agents";         Ext = "md" }
+              @{ Name = "opencode";    Skill = ".config/opencode/skills/add-flow-worker"; Agents = ".config/opencode/agents"; Ext = "md" }
+              @{ Name = "zcode";       Skill = ".agents/skills/add-flow-worker";         Agents = ".zcode/agents";          Ext = "md" }
             )
 
             foreach ($p in $providers) {
               $h = Join-Path $tmpBase ("home " + $p.Name)
               $env:USERPROFILE = $h
-              New-Item -ItemType Directory -Path (Join-Path $h ".agent-add/cache/demo") -Force | Out-Null
-              New-Item -ItemType Directory -Path (Join-Path $h ".agent-add/wikis/demo") -Force | Out-Null
-              Set-Content -LiteralPath (Join-Path $h ".agent-add/cache/demo/index.txt") -Value "keep-cache"
-              Set-Content -LiteralPath (Join-Path $h ".agent-add/wikis/demo/architecture.md") -Value "keep-wiki"
+              New-Item -ItemType Directory -Path (Join-Path $h ".add-flow/cache/demo") -Force | Out-Null
+              New-Item -ItemType Directory -Path (Join-Path $h ".add-flow/wikis/demo") -Force | Out-Null
+              Set-Content -LiteralPath (Join-Path $h ".add-flow/cache/demo/index.txt") -Value "keep-cache"
+              Set-Content -LiteralPath (Join-Path $h ".add-flow/wikis/demo/architecture.md") -Value "keep-wiki"
 
               $skill = Join-Path $h $p.Skill
               $agents = Join-Path $h $p.Agents
@@ -439,10 +439,10 @@ jobs:
               # 1. Install -From .
               ./install.ps1 -From . -Provider $p.Name | Out-Host
               if (-not (Test-Path (Join-Path $skill "SKILL.md"))) { throw "$($p.Name): SKILL.md missing" }
-              $ver = (Get-Content -Raw (Join-Path $h ".agent-add/VERSION")).Trim()
+              $ver = (Get-Content -Raw (Join-Path $h ".add-flow/VERSION")).Trim()
               if ($ver -notmatch '^local \([0-9a-f]+\)$') { throw "$($p.Name): unexpected VERSION '$ver'" }
               foreach ($n in @("explorer", "reviewer", "implementer")) {
-                $af = Join-Path $agents "agent-add-$n.$ext"
+                $af = Join-Path $agents "add-flow-$n.$ext"
                 if (-not (Test-Path $af)) { throw "$($p.Name): missing $af" }
               }
 
@@ -452,10 +452,10 @@ jobs:
                   "import os, sys, tomllib",
                   "d = sys.argv[1]",
                   "for n in ('explorer', 'reviewer', 'implementer'):",
-                  "    data = tomllib.load(open(os.path.join(d, f'agent-add-{n}.toml'), 'rb'))",
-                  "    assert data['name'] == f'agent-add-{n}'",
+                  "    data = tomllib.load(open(os.path.join(d, f'add-flow-{n}.toml'), 'rb'))",
+                  "    assert data['name'] == f'add-flow-{n}'",
                   "    assert len(data['description']) > 10",
-                  "    assert f'# agent-add-{n}' in data['developer_instructions']",
+                  "    assert f'# add-flow-{n}' in data['developer_instructions']",
                   "    if n in ('explorer', 'reviewer'):",
                   "        assert 'never modify' in data['developer_instructions'].lower()",
                   "print('ok   install.ps1: codex .toml valid via tomllib')"
@@ -463,26 +463,26 @@ jobs:
                 ($pyLines -join "`n") | & python3 - $agents
                 if ($LASTEXITCODE -ne 0) { throw "install.ps1 codex tomllib check failed" }
               } elseif ($p.Name -eq "cursor") {
-                if ((Get-Content (Join-Path $agents "agent-add-explorer.md")) -notcontains "readonly: true") { throw "cursor explorer missing readonly: true" }
-                if ((Get-Content (Join-Path $agents "agent-add-implementer.md")) -contains "readonly: true") { throw "cursor implementer should not be readonly" }
+                if ((Get-Content (Join-Path $agents "add-flow-explorer.md")) -notcontains "readonly: true") { throw "cursor explorer missing readonly: true" }
+                if ((Get-Content (Join-Path $agents "add-flow-implementer.md")) -contains "readonly: true") { throw "cursor implementer should not be readonly" }
               } elseif ($p.Name -eq "opencode") {
-                if ((Get-Content (Join-Path $agents "agent-add-explorer.md")) -notcontains "mode: subagent") { throw "opencode explorer missing mode: subagent" }
-                if ((Get-Content (Join-Path $agents "agent-add-explorer.md")) -notcontains "  edit: deny") { throw "opencode explorer missing edit: deny" }
-                if ((Get-Content (Join-Path $agents "agent-add-implementer.md")) -contains "permission:") { throw "opencode implementer should not have permission block" }
+                if ((Get-Content (Join-Path $agents "add-flow-explorer.md")) -notcontains "mode: subagent") { throw "opencode explorer missing mode: subagent" }
+                if ((Get-Content (Join-Path $agents "add-flow-explorer.md")) -notcontains "  edit: deny") { throw "opencode explorer missing edit: deny" }
+                if ((Get-Content (Join-Path $agents "add-flow-implementer.md")) -contains "permission:") { throw "opencode implementer should not have permission block" }
               } elseif ($p.Name -eq "zcode") {
-                if ((Get-Content (Join-Path $agents "agent-add-explorer.md")) -notcontains "disallowedTools: Write, Edit, NotebookEdit") { throw "zcode explorer missing disallowedTools" }
-                if ((Get-Content (Join-Path $agents "agent-add-implementer.md")) -match "^disallowedTools:") { throw "zcode implementer should not have disallowedTools" }
+                if ((Get-Content (Join-Path $agents "add-flow-explorer.md")) -notcontains "disallowedTools: Write, Edit, NotebookEdit") { throw "zcode explorer missing disallowedTools" }
+                if ((Get-Content (Join-Path $agents "add-flow-implementer.md")) -match "^disallowedTools:") { throw "zcode implementer should not have disallowedTools" }
               } elseif ($p.Name -eq "antigravity") {
-                if ((Get-Content (Join-Path $agents "agent-add-explorer.md")) -match "^tools:") { throw "antigravity explorer should not have tools" }
+                if ((Get-Content (Join-Path $agents "add-flow-explorer.md")) -match "^tools:") { throw "antigravity explorer should not have tools" }
               }
 
               # 3. Idempotent re-run
               ./install.ps1 -From . -Provider $p.Name | Out-Host
 
               # 4. Atomic third-party refusal
-              $keep = Join-Path $agents "agent-add-reviewer.$ext"
+              $keep = Join-Path $agents "add-flow-reviewer.$ext"
               $item = Get-Item -LiteralPath $keep -Force
-              if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { [IO.File]::Delete($keep) } else { Remove-Item -LiteralPath $keep -Force; Remove-Item -LiteralPath "$keep.agent-add-managed" -Force -ErrorAction SilentlyContinue }
+              if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { [IO.File]::Delete($keep) } else { Remove-Item -LiteralPath $keep -Force; Remove-Item -LiteralPath "$keep.add-flow-managed" -Force -ErrorAction SilentlyContinue }
               Set-Content -LiteralPath $keep -Value "third-party"
               Set-Content -LiteralPath (Join-Path $agents "my-own-agent.$ext") -Value "mine"
               $refused = $false
@@ -492,12 +492,12 @@ jobs:
 
               # 5. Uninstall preserves third-party, cache, wikis; removes VERSION
               ./install.ps1 -Provider $p.Name -Uninstall | Out-Host
-              if (Test-Path (Join-Path $agents "agent-add-explorer.$ext")) { throw "$($p.Name): explorer left after uninstall" }
+              if (Test-Path (Join-Path $agents "add-flow-explorer.$ext")) { throw "$($p.Name): explorer left after uninstall" }
               if ((Get-Content -Raw $keep).Trim() -ne "third-party") { throw "$($p.Name): uninstall removed third-party" }
               if ((Get-Content -Raw (Join-Path $agents "my-own-agent.$ext")).Trim() -ne "mine") { throw "$($p.Name): uninstall removed my-own-agent" }
-              if (Test-Path (Join-Path $h ".agent-add/VERSION")) { throw "$($p.Name): VERSION left after uninstall" }
-              if ((Get-Content -Raw (Join-Path $h ".agent-add/cache/demo/index.txt")).Trim() -ne "keep-cache") { throw "$($p.Name): cache lost" }
-              if ((Get-Content -Raw (Join-Path $h ".agent-add/wikis/demo/architecture.md")).Trim() -ne "keep-wiki") { throw "$($p.Name): wiki lost" }
+              if (Test-Path (Join-Path $h ".add-flow/VERSION")) { throw "$($p.Name): VERSION left after uninstall" }
+              if ((Get-Content -Raw (Join-Path $h ".add-flow/cache/demo/index.txt")).Trim() -ne "keep-cache") { throw "$($p.Name): cache lost" }
+              if ((Get-Content -Raw (Join-Path $h ".add-flow/wikis/demo/architecture.md")).Trim() -ne "keep-wiki") { throw "$($p.Name): wiki lost" }
               Write-Host "ok   install.ps1: provider $($p.Name) passed"
             }
 
@@ -518,7 +518,7 @@ jobs:
 
             $env:USERPROFILE = Join-Path $tmpBase "h_main"
             ./install.ps1 -Repo $bare | Out-Host
-            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".agent-add/VERSION")).Trim() -ne "main ($sha1)") { throw "fallback to main failed" }
+            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".add-flow/VERSION")).Trim() -ne "main ($sha1)") { throw "fallback to main failed" }
 
             & git -C $seed tag v0.1.0
             Add-Content -LiteralPath (Join-Path $seed "README.md") -Value "<!-- v0.2.0 -->"
@@ -532,30 +532,30 @@ jobs:
 
             $env:USERPROFILE = Join-Path $tmpBase "h_rel"
             ./install.ps1 -Repo $bare | Out-Host
-            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".agent-add/VERSION")).Trim() -ne "v0.10.0 ($sha10)") { throw "latest release tag failed" }
+            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".add-flow/VERSION")).Trim() -ne "v0.10.0 ($sha10)") { throw "latest release tag failed" }
 
             $env:USERPROFILE = Join-Path $tmpBase "h_tag"
             ./install.ps1 -Repo $bare -Ref v0.1.0 | Out-Host
-            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".agent-add/VERSION")).Trim() -ne "v0.1.0 ($sha1)") { throw "explicit -Ref tag failed" }
+            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".add-flow/VERSION")).Trim() -ne "v0.1.0 ($sha1)") { throw "explicit -Ref tag failed" }
 
             $env:USERPROFILE = Join-Path $tmpBase "h_sha"
             ./install.ps1 -Repo $bare -Ref $sha1 | Out-Host
-            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".agent-add/VERSION")).Trim() -ne "$sha1 ($sha1)") { throw "explicit -Ref sha failed" }
+            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".add-flow/VERSION")).Trim() -ne "$sha1 ($sha1)") { throw "explicit -Ref sha failed" }
             Write-Host "ok   install.ps1: release tag, fallback to main, and -Ref passed"
 
             # 7. -CheckUpdate and -Update
             $hu = Join-Path $tmpBase "h_upd"
-            New-Item -ItemType Directory -Path (Join-Path $hu ".agent-add/cache/demo"), (Join-Path $hu ".agent-add/wikis/demo") -Force | Out-Null
-            Set-Content -LiteralPath (Join-Path $hu ".agent-add/cache/demo/index.txt") -Value "keep-cache"
-            Set-Content -LiteralPath (Join-Path $hu ".agent-add/wikis/demo/architecture.md") -Value "keep-wiki"
+            New-Item -ItemType Directory -Path (Join-Path $hu ".add-flow/cache/demo"), (Join-Path $hu ".add-flow/wikis/demo") -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $hu ".add-flow/cache/demo/index.txt") -Value "keep-cache"
+            Set-Content -LiteralPath (Join-Path $hu ".add-flow/wikis/demo/architecture.md") -Value "keep-wiki"
             $env:USERPROFILE = $hu
             ./install.ps1 -Repo $bare -Ref v0.10.0 -Provider claude | Out-Host
             ./install.ps1 -Repo $bare -Ref v0.10.0 -Provider codex | Out-Host
-            $installed = Join-Path $hu ".agent-add/install.ps1"
+            $installed = Join-Path $hu ".add-flow/install.ps1"
 
             $check1 = & pwsh -NoProfile -File $installed -CheckUpdate -Repo $bare 2>&1 | Out-String
             if ($LASTEXITCODE -ne 0 -or $check1 -notmatch "up to date") { throw "-CheckUpdate did not report up to date: $check1" }
-            if ((Get-Content -Raw (Join-Path $hu ".agent-add/VERSION")).Trim() -ne "v0.10.0 ($sha10)") { throw "-CheckUpdate changed VERSION" }
+            if ((Get-Content -Raw (Join-Path $hu ".add-flow/VERSION")).Trim() -ne "v0.10.0 ($sha10)") { throw "-CheckUpdate changed VERSION" }
 
             Add-Content -LiteralPath (Join-Path $seed "README.md") -Value "<!-- newer -->"
             & git -C $seed commit -q -am "v0.11.0"
@@ -565,61 +565,61 @@ jobs:
 
             $check2 = & pwsh -NoProfile -File $installed -CheckUpdate -Repo $bare 2>&1 | Out-String
             if ($LASTEXITCODE -ne 0 -or $check2 -notmatch "update available: v0.10.0 -> v0.11.0") { throw "-CheckUpdate did not report the newer release: $check2" }
-            if ((Get-Content -Raw (Join-Path $hu ".agent-add/VERSION")).Trim() -ne "v0.10.0 ($sha10)") { throw "-CheckUpdate changed the installation" }
+            if ((Get-Content -Raw (Join-Path $hu ".add-flow/VERSION")).Trim() -ne "v0.10.0 ($sha10)") { throw "-CheckUpdate changed the installation" }
 
             $upd = & pwsh -NoProfile -File $installed -Update -Repo $bare 2>&1 | Out-String
             if ($LASTEXITCODE -ne 0) { throw "-Update failed: $upd" }
-            if ($upd -notmatch [regex]::Escape("updated agent-add: v0.10.0 ($sha10) -> v0.11.0 ($sha11)")) { throw "-Update did not show previous and new versions: $upd" }
+            if ($upd -notmatch [regex]::Escape("updated add-flow: v0.10.0 ($sha10) -> v0.11.0 ($sha11)")) { throw "-Update did not show previous and new versions: $upd" }
             if ($upd -notmatch "providers: claude codex") { throw "-Update did not update every installed provider: $upd" }
-            if ((Get-Content -Raw (Join-Path $hu ".agent-add/VERSION")).Trim() -ne "v0.11.0 ($sha11)") { throw "-Update did not install the latest release" }
-            if ((Get-Content -Raw (Join-Path $hu ".agent-add/README.md")) -notmatch "newer") { throw "-Update did not refresh kit files" }
-            if ((Get-Content -Raw (Join-Path $hu ".agent-add/cache/demo/index.txt")).Trim() -ne "keep-cache") { throw "-Update lost cache/" }
-            if ((Get-Content -Raw (Join-Path $hu ".agent-add/wikis/demo/architecture.md")).Trim() -ne "keep-wiki") { throw "-Update lost wikis/" }
-            if (-not (Test-Path -LiteralPath (Join-Path $hu ".claude/agents/agent-add-reviewer.md"))) { throw "-Update lost the claude provider" }
-            if (-not (Test-Path -LiteralPath (Join-Path $hu ".codex/agents/agent-add-reviewer.toml"))) { throw "-Update lost the codex provider" }
+            if ((Get-Content -Raw (Join-Path $hu ".add-flow/VERSION")).Trim() -ne "v0.11.0 ($sha11)") { throw "-Update did not install the latest release" }
+            if ((Get-Content -Raw (Join-Path $hu ".add-flow/README.md")) -notmatch "newer") { throw "-Update did not refresh kit files" }
+            if ((Get-Content -Raw (Join-Path $hu ".add-flow/cache/demo/index.txt")).Trim() -ne "keep-cache") { throw "-Update lost cache/" }
+            if ((Get-Content -Raw (Join-Path $hu ".add-flow/wikis/demo/architecture.md")).Trim() -ne "keep-wiki") { throw "-Update lost wikis/" }
+            if (-not (Test-Path -LiteralPath (Join-Path $hu ".claude/agents/add-flow-reviewer.md"))) { throw "-Update lost the claude provider" }
+            if (-not (Test-Path -LiteralPath (Join-Path $hu ".codex/agents/add-flow-reviewer.toml"))) { throw "-Update lost the codex provider" }
 
             $again = & pwsh -NoProfile -File $installed -Update -Repo $bare 2>&1 | Out-String
             if ($LASTEXITCODE -ne 0 -or $again -notmatch "already on the latest release" -or $again -notmatch "nothing changed") { throw "-Update did not report already latest: $again" }
 
             $env:USERPROFILE = Join-Path $tmpBase "h_main"
-            $mainUpd = & pwsh -NoProfile -File (Join-Path $env:USERPROFILE ".agent-add/install.ps1") -Update -Repo $bare 2>&1 | Out-String
+            $mainUpd = & pwsh -NoProfile -File (Join-Path $env:USERPROFILE ".add-flow/install.ps1") -Update -Repo $bare 2>&1 | Out-String
             if ($LASTEXITCODE -eq 0 -or $mainUpd -notmatch "installed from a non-release source" -or $mainUpd -notmatch "Reinstall explicitly") { throw "-Update switched or did not warn about a main install: $mainUpd" }
-            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".agent-add/VERSION")).Trim() -ne "main ($sha1)") { throw "-Update changed a main install" }
+            if ((Get-Content -Raw (Join-Path $env:USERPROFILE ".add-flow/VERSION")).Trim() -ne "main ($sha1)") { throw "-Update changed a main install" }
 
             $hf = Join-Path $tmpBase "h_from"
             $env:USERPROFILE = $hf
             ./install.ps1 -From . -Provider claude | Out-Host
-            $fromUpd = & pwsh -NoProfile -File (Join-Path $hf ".agent-add/install.ps1") -Update -Repo $bare 2>&1 | Out-String
+            $fromUpd = & pwsh -NoProfile -File (Join-Path $hf ".add-flow/install.ps1") -Update -Repo $bare 2>&1 | Out-String
             if ($LASTEXITCODE -eq 0 -or $fromUpd -notmatch "installed from a non-release source") { throw "-Update switched or did not warn about a -From install: $fromUpd" }
-            if ((Get-Content -Raw (Join-Path $hf ".agent-add/VERSION")).Trim() -notmatch "^local") { throw "-Update changed a -From install" }
+            if ((Get-Content -Raw (Join-Path $hf ".add-flow/VERSION")).Trim() -notmatch "^local") { throw "-Update changed a -From install" }
 
             $env:USERPROFILE = Join-Path $tmpBase "h_none"
             New-Item -ItemType Directory -Path $env:USERPROFILE -Force | Out-Null
             $noneUpd = & pwsh -NoProfile -File (Resolve-Path ./install.ps1) -Update -Repo $bare 2>&1 | Out-String
-            if ($LASTEXITCODE -eq 0 -or $noneUpd -notmatch "no agent-add installation found") { throw "-Update without an installation did not fail clearly: $noneUpd" }
+            if ($LASTEXITCODE -eq 0 -or $noneUpd -notmatch "no add-flow installation found") { throw "-Update without an installation did not fail clearly: $noneUpd" }
             $noneChk = & pwsh -NoProfile -File (Resolve-Path ./install.ps1) -CheckUpdate -Repo $bare 2>&1 | Out-String
-            if ($LASTEXITCODE -eq 0 -or $noneChk -notmatch "no agent-add installation found") { throw "-CheckUpdate without an installation did not fail clearly: $noneChk" }
+            if ($LASTEXITCODE -eq 0 -or $noneChk -notmatch "no add-flow installation found") { throw "-CheckUpdate without an installation did not fail clearly: $noneChk" }
 
             $env:USERPROFILE = $hu
             Add-Content -LiteralPath (Join-Path $seed "README.md") -Value "<!-- newer2 -->"
             & git -C $seed commit -q -am "v0.12.0"
             & git -C $seed tag v0.12.0
             & git -C $seed push -q $bare main --tags
-            $third = Join-Path $hu ".codex/agents/agent-add-reviewer.toml"
+            $third = Join-Path $hu ".codex/agents/add-flow-reviewer.toml"
             Remove-Item -LiteralPath $third -Force
             Set-Content -LiteralPath $third -Value "mine"
             $thirdUpd = & pwsh -NoProfile -File $installed -Update -Repo $bare 2>&1 | Out-String
             if ($LASTEXITCODE -eq 0 -or $thirdUpd -notmatch "move it away and re-run") { throw "-Update did not keep the third-party pre-check: $thirdUpd" }
             if ((Get-Content -Raw $third).Trim() -ne "mine") { throw "-Update overwrote a third-party file" }
-            if ((Get-Content -Raw (Join-Path $hu ".agent-add/VERSION")).Trim() -ne "v0.11.0 ($sha11)") { throw "-Update changed VERSION after refusing a third-party file" }
+            if ((Get-Content -Raw (Join-Path $hu ".add-flow/VERSION")).Trim() -ne "v0.11.0 ($sha11)") { throw "-Update changed VERSION after refusing a third-party file" }
             Write-Host "ok   install.ps1: -CheckUpdate and -Update passed"
 
             # 8. -Repo given only at install time is reused by -CheckUpdate and -Update
             $hr = Join-Path $tmpBase "h_repo"
             $env:USERPROFILE = $hr
             ./install.ps1 -Repo $bare -Ref v0.12.0 -Provider claude | Out-Host
-            if ((Get-Content -Raw (Join-Path $hr ".agent-add/REPO")).Trim() -ne $bare) { throw "install did not store -Repo" }
-            $installedRepo = Join-Path $hr ".agent-add/install.ps1"
+            if ((Get-Content -Raw (Join-Path $hr ".add-flow/REPO")).Trim() -ne $bare) { throw "install did not store -Repo" }
+            $installedRepo = Join-Path $hr ".add-flow/install.ps1"
             $storedCheck = & pwsh -NoProfile -File $installedRepo -CheckUpdate 2>&1 | Out-String
             if ($LASTEXITCODE -ne 0 -or $storedCheck -notmatch "up to date") { throw "-CheckUpdate did not reuse the stored repo: $storedCheck" }
 
@@ -632,20 +632,20 @@ jobs:
             $storedCheck2 = & pwsh -NoProfile -File $installedRepo -CheckUpdate 2>&1 | Out-String
             if ($LASTEXITCODE -ne 0 -or $storedCheck2 -notmatch "update available: v0.12.0 -> v0.13.0") { throw "-CheckUpdate did not reuse the stored repo for a newer release: $storedCheck2" }
             $storedUpd = & pwsh -NoProfile -File $installedRepo -Update 2>&1 | Out-String
-            if ($LASTEXITCODE -ne 0 -or $storedUpd -notmatch "updated agent-add: v0.12.0") { throw "-Update did not reuse the stored repo: $storedUpd" }
-            if ((Get-Content -Raw (Join-Path $hr ".agent-add/VERSION")).Trim() -ne "v0.13.0 ($sha13)") { throw "-Update from the stored repo did not install the latest release" }
-            if ((Get-Content -Raw (Join-Path $hr ".agent-add/REPO")).Trim() -ne $bare) { throw "update did not keep the stored repo" }
+            if ($LASTEXITCODE -ne 0 -or $storedUpd -notmatch "updated add-flow: v0.12.0") { throw "-Update did not reuse the stored repo: $storedUpd" }
+            if ((Get-Content -Raw (Join-Path $hr ".add-flow/VERSION")).Trim() -ne "v0.13.0 ($sha13)") { throw "-Update from the stored repo did not install the latest release" }
+            if ((Get-Content -Raw (Join-Path $hr ".add-flow/REPO")).Trim() -ne $bare) { throw "update did not keep the stored repo" }
 
             $hc = Join-Path $tmpBase "h_cred"
             $env:USERPROFILE = $hc
             ./install.ps1 -Repo "file://user:secret@localhost$bare" -Ref v0.10.0 -Provider claude | Out-Host
-            $storedCred = (Get-Content -Raw (Join-Path $hc ".agent-add/REPO")).Trim()
+            $storedCred = (Get-Content -Raw (Join-Path $hc ".add-flow/REPO")).Trim()
             if ($storedCred -ne "file://localhost$bare") { throw "stored repo was not stripped of credentials: $storedCred" }
             if ($storedCred -match "secret" -or $storedCred -match "user:") { throw "credentials were persisted: $storedCred" }
             $ht = Join-Path $tmpBase "h_token"
             $env:USERPROFILE = $ht
             ./install.ps1 -Repo "file://tokenonly@localhost$bare" -Ref v0.10.0 -Provider claude | Out-Host
-            $storedToken = (Get-Content -Raw (Join-Path $ht ".agent-add/REPO")).Trim()
+            $storedToken = (Get-Content -Raw (Join-Path $ht ".add-flow/REPO")).Trim()
             if ($storedToken -ne "file://localhost$bare") { throw "token-only userinfo was not stripped: $storedToken" }
             if ($storedToken -match "tokenonly") { throw "token-only userinfo was persisted: $storedToken" }
             Write-Host "ok   install.ps1: stored -Repo reused, credentials not persisted"
@@ -665,51 +665,51 @@ jobs:
           fail() { echo "FAIL: $*"; exit 1; }
           valid() { [ -e "$1" ] || fail "missing or dangling: $1"; }
 
-          # codex + zcode share ~/.agents/skills/agent-add-worker
-          H="$B/home cz"; mkdir -p "$H/.agent-add/cache" "$H/.agent-add/wikis"
-          echo c > "$H/.agent-add/cache/c"; echo w > "$H/.agent-add/wikis/w"
+          # codex + zcode share ~/.agents/skills/add-flow-worker
+          H="$B/home cz"; mkdir -p "$H/.add-flow/cache" "$H/.add-flow/wikis"
+          echo c > "$H/.add-flow/cache/c"; echo w > "$H/.add-flow/wikis/w"
           HOME="$H" ./install.sh --from . --provider codex >/dev/null
           HOME="$H" ./install.sh --from . --provider zcode >/dev/null
           for n in explorer reviewer implementer; do
-            valid "$H/.codex/agents/agent-add-$n.toml"
-            valid "$H/.zcode/agents/agent-add-$n.md"
+            valid "$H/.codex/agents/add-flow-$n.toml"
+            valid "$H/.zcode/agents/add-flow-$n.md"
           done
-          valid "$H/.agents/skills/agent-add-worker/SKILL.md"
-          python3 -c 'import sys,tomllib; [tomllib.load(open(sys.argv[1]+"/agent-add-"+n+".toml","rb")) for n in ("explorer","reviewer","implementer")]' "$H/.codex/agents"
+          valid "$H/.agents/skills/add-flow-worker/SKILL.md"
+          python3 -c 'import sys,tomllib; [tomllib.load(open(sys.argv[1]+"/add-flow-"+n+".toml","rb")) for n in ("explorer","reviewer","implementer")]' "$H/.codex/agents"
           echo "ok   install.sh: codex+zcode installed, codex .toml still valid after zcode install"
           HOME="$H" ./install.sh --provider zcode --uninstall
-          valid "$H/.agents/skills/agent-add-worker/SKILL.md"
-          for n in explorer reviewer implementer; do valid "$H/.codex/agents/agent-add-$n.toml"; done
-          [ ! -e "$H/.zcode/agents/agent-add-explorer.md" ] || fail "zcode agent left"
-          [ -f "$H/.agent-add/VERSION" ] || fail "VERSION removed while codex installed"
-          [ ! -e "$H/.agent-add/subagents/.rendered/zcode" ] || fail "rendered zcode left"
+          valid "$H/.agents/skills/add-flow-worker/SKILL.md"
+          for n in explorer reviewer implementer; do valid "$H/.codex/agents/add-flow-$n.toml"; done
+          [ ! -e "$H/.zcode/agents/add-flow-explorer.md" ] || fail "zcode agent left"
+          [ -f "$H/.add-flow/VERSION" ] || fail "VERSION removed while codex installed"
+          [ ! -e "$H/.add-flow/subagents/.rendered/zcode" ] || fail "rendered zcode left"
           echo "ok   install.sh: uninstall zcode kept shared skill, codex agents, VERSION"
           HOME="$H" ./install.sh --provider codex --uninstall
-          [ ! -e "$H/.agents/skills/agent-add-worker" ] || fail "shared skill left"
-          [ ! -e "$H/.codex/agents/agent-add-explorer.toml" ] || fail "codex agent left"
-          [ ! -e "$H/.agent-add/VERSION" ] || fail "VERSION left"
-          [ ! -e "$H/.agent-add/roles" ] || fail "roles left"
-          [ "$(cat "$H/.agent-add/cache/c")" = c ] && [ "$(cat "$H/.agent-add/wikis/w")" = w ] || fail "cache/wikis lost"
+          [ ! -e "$H/.agents/skills/add-flow-worker" ] || fail "shared skill left"
+          [ ! -e "$H/.codex/agents/add-flow-explorer.toml" ] || fail "codex agent left"
+          [ ! -e "$H/.add-flow/VERSION" ] || fail "VERSION left"
+          [ ! -e "$H/.add-flow/roles" ] || fail "roles left"
+          [ "$(cat "$H/.add-flow/cache/c")" = c ] && [ "$(cat "$H/.add-flow/wikis/w")" = w ] || fail "cache/wikis lost"
           echo "ok   install.sh: uninstall codex cleaned kit, kept cache/wikis"
 
           # claude + cursor
-          H="$B/home cc"; mkdir -p "$H/.agent-add/cache" "$H/.agent-add/wikis"
-          echo c > "$H/.agent-add/cache/c"; echo w > "$H/.agent-add/wikis/w"
+          H="$B/home cc"; mkdir -p "$H/.add-flow/cache" "$H/.add-flow/wikis"
+          echo c > "$H/.add-flow/cache/c"; echo w > "$H/.add-flow/wikis/w"
           HOME="$H" ./install.sh --from . --provider claude >/dev/null
           HOME="$H" ./install.sh --from . --provider cursor >/dev/null
-          for n in explorer reviewer implementer; do valid "$H/.claude/agents/agent-add-$n.md"; valid "$H/.cursor/agents/agent-add-$n.md"; done
+          for n in explorer reviewer implementer; do valid "$H/.claude/agents/add-flow-$n.md"; valid "$H/.cursor/agents/add-flow-$n.md"; done
           echo "ok   install.sh: claude+cursor installed, claude agents valid after cursor install"
           HOME="$H" ./install.sh --provider claude --uninstall
-          valid "$H/.cursor/skills/agent-add-worker/SKILL.md"
-          for n in explorer reviewer implementer; do valid "$H/.cursor/agents/agent-add-$n.md"; done
-          [ ! -e "$H/.claude/agents/agent-add-explorer.md" ] || fail "claude agent left"
-          [ ! -e "$H/.claude/skills/agent-add-worker" ] || fail "claude skill left"
-          [ -f "$H/.agent-add/VERSION" ] || fail "VERSION removed while cursor installed"
+          valid "$H/.cursor/skills/add-flow-worker/SKILL.md"
+          for n in explorer reviewer implementer; do valid "$H/.cursor/agents/add-flow-$n.md"; done
+          [ ! -e "$H/.claude/agents/add-flow-explorer.md" ] || fail "claude agent left"
+          [ ! -e "$H/.claude/skills/add-flow-worker" ] || fail "claude skill left"
+          [ -f "$H/.add-flow/VERSION" ] || fail "VERSION removed while cursor installed"
           echo "ok   install.sh: uninstall claude kept cursor skill, agents, VERSION"
           HOME="$H" ./install.sh --provider cursor --uninstall
-          [ ! -e "$H/.cursor/skills/agent-add-worker" ] || fail "cursor skill left"
-          [ ! -e "$H/.agent-add/VERSION" ] || fail "VERSION left"
-          [ "$(cat "$H/.agent-add/cache/c")" = c ] && [ "$(cat "$H/.agent-add/wikis/w")" = w ] || fail "cache/wikis lost"
+          [ ! -e "$H/.cursor/skills/add-flow-worker" ] || fail "cursor skill left"
+          [ ! -e "$H/.add-flow/VERSION" ] || fail "VERSION left"
+          [ "$(cat "$H/.add-flow/cache/c")" = c ] && [ "$(cat "$H/.add-flow/wikis/w")" = w ] || fail "cache/wikis lost"
           echo "ok   install.sh: uninstall cursor cleaned kit, kept cache/wikis"
 
       - name: install.ps1 provider coexistence in the same HOME (pwsh)
@@ -725,7 +725,7 @@ jobs:
             $py = @(
               "import os, sys, tomllib",
               "for n in ('explorer', 'reviewer', 'implementer'):",
-              "    tomllib.load(open(os.path.join(sys.argv[1], f'agent-add-{n}.toml'), 'rb'))"
+              "    tomllib.load(open(os.path.join(sys.argv[1], f'add-flow-{n}.toml'), 'rb'))"
             )
             ($py -join "`n") | & python3 - $Dir
             if ($LASTEXITCODE -ne 0) { throw "codex tomllib check failed" }
@@ -733,68 +733,68 @@ jobs:
           try {
             $names = @("explorer", "reviewer", "implementer")
 
-            # codex + zcode share ~/.agents/skills/agent-add-worker
+            # codex + zcode share ~/.agents/skills/add-flow-worker
             $h = Join-Path $tmpBase "home cz"
             $env:USERPROFILE = $h
-            New-Item -ItemType Directory -Path (Join-Path $h ".agent-add/cache") -Force | Out-Null
-            New-Item -ItemType Directory -Path (Join-Path $h ".agent-add/wikis") -Force | Out-Null
-            Set-Content -LiteralPath (Join-Path $h ".agent-add/cache/c") -Value "c"
-            Set-Content -LiteralPath (Join-Path $h ".agent-add/wikis/w") -Value "w"
+            New-Item -ItemType Directory -Path (Join-Path $h ".add-flow/cache") -Force | Out-Null
+            New-Item -ItemType Directory -Path (Join-Path $h ".add-flow/wikis") -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $h ".add-flow/cache/c") -Value "c"
+            Set-Content -LiteralPath (Join-Path $h ".add-flow/wikis/w") -Value "w"
             ./install.ps1 -From . -Provider codex | Out-Host
             ./install.ps1 -From . -Provider zcode | Out-Host
             foreach ($n in $names) {
-              Assert-Valid (Join-Path $h ".codex/agents/agent-add-$n.toml")
-              Assert-Valid (Join-Path $h ".zcode/agents/agent-add-$n.md")
+              Assert-Valid (Join-Path $h ".codex/agents/add-flow-$n.toml")
+              Assert-Valid (Join-Path $h ".zcode/agents/add-flow-$n.md")
             }
-            Assert-Valid (Join-Path $h ".agents/skills/agent-add-worker/SKILL.md")
+            Assert-Valid (Join-Path $h ".agents/skills/add-flow-worker/SKILL.md")
             Assert-CodexToml (Join-Path $h ".codex/agents")
             Write-Host "ok   install.ps1: codex+zcode installed, codex .toml still valid after zcode install"
 
             ./install.ps1 -Provider zcode -Uninstall | Out-Host
-            Assert-Valid (Join-Path $h ".agents/skills/agent-add-worker/SKILL.md")
-            foreach ($n in $names) { Assert-Valid (Join-Path $h ".codex/agents/agent-add-$n.toml") }
-            if (Test-Path (Join-Path $h ".zcode/agents/agent-add-explorer.md")) { throw "zcode agent left" }
-            if (-not (Test-Path (Join-Path $h ".agent-add/VERSION"))) { throw "VERSION removed while codex installed" }
-            if (Test-Path (Join-Path $h ".agent-add/subagents/.rendered/zcode")) { throw "rendered zcode left" }
+            Assert-Valid (Join-Path $h ".agents/skills/add-flow-worker/SKILL.md")
+            foreach ($n in $names) { Assert-Valid (Join-Path $h ".codex/agents/add-flow-$n.toml") }
+            if (Test-Path (Join-Path $h ".zcode/agents/add-flow-explorer.md")) { throw "zcode agent left" }
+            if (-not (Test-Path (Join-Path $h ".add-flow/VERSION"))) { throw "VERSION removed while codex installed" }
+            if (Test-Path (Join-Path $h ".add-flow/subagents/.rendered/zcode")) { throw "rendered zcode left" }
             Write-Host "ok   install.ps1: uninstall zcode kept shared skill, codex agents, VERSION"
 
             ./install.ps1 -Provider codex -Uninstall | Out-Host
-            if (Test-Path (Join-Path $h ".agents/skills/agent-add-worker")) { throw "shared skill left" }
-            if (Test-Path (Join-Path $h ".codex/agents/agent-add-explorer.toml")) { throw "codex agent left" }
-            if (Test-Path (Join-Path $h ".agent-add/VERSION")) { throw "VERSION left" }
-            if (Test-Path (Join-Path $h ".agent-add/roles")) { throw "roles left" }
-            if ((Get-Content -Raw (Join-Path $h ".agent-add/cache/c")).Trim() -ne "c") { throw "cache lost" }
-            if ((Get-Content -Raw (Join-Path $h ".agent-add/wikis/w")).Trim() -ne "w") { throw "wiki lost" }
+            if (Test-Path (Join-Path $h ".agents/skills/add-flow-worker")) { throw "shared skill left" }
+            if (Test-Path (Join-Path $h ".codex/agents/add-flow-explorer.toml")) { throw "codex agent left" }
+            if (Test-Path (Join-Path $h ".add-flow/VERSION")) { throw "VERSION left" }
+            if (Test-Path (Join-Path $h ".add-flow/roles")) { throw "roles left" }
+            if ((Get-Content -Raw (Join-Path $h ".add-flow/cache/c")).Trim() -ne "c") { throw "cache lost" }
+            if ((Get-Content -Raw (Join-Path $h ".add-flow/wikis/w")).Trim() -ne "w") { throw "wiki lost" }
             Write-Host "ok   install.ps1: uninstall codex cleaned kit, kept cache/wikis"
 
             # claude + cursor
             $h = Join-Path $tmpBase "home cc"
             $env:USERPROFILE = $h
-            New-Item -ItemType Directory -Path (Join-Path $h ".agent-add/cache") -Force | Out-Null
-            New-Item -ItemType Directory -Path (Join-Path $h ".agent-add/wikis") -Force | Out-Null
-            Set-Content -LiteralPath (Join-Path $h ".agent-add/cache/c") -Value "c"
-            Set-Content -LiteralPath (Join-Path $h ".agent-add/wikis/w") -Value "w"
+            New-Item -ItemType Directory -Path (Join-Path $h ".add-flow/cache") -Force | Out-Null
+            New-Item -ItemType Directory -Path (Join-Path $h ".add-flow/wikis") -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $h ".add-flow/cache/c") -Value "c"
+            Set-Content -LiteralPath (Join-Path $h ".add-flow/wikis/w") -Value "w"
             ./install.ps1 -From . -Provider claude | Out-Host
             ./install.ps1 -From . -Provider cursor | Out-Host
             foreach ($n in $names) {
-              Assert-Valid (Join-Path $h ".claude/agents/agent-add-$n.md")
-              Assert-Valid (Join-Path $h ".cursor/agents/agent-add-$n.md")
+              Assert-Valid (Join-Path $h ".claude/agents/add-flow-$n.md")
+              Assert-Valid (Join-Path $h ".cursor/agents/add-flow-$n.md")
             }
             Write-Host "ok   install.ps1: claude+cursor installed, claude agents valid after cursor install"
 
             ./install.ps1 -Provider claude -Uninstall | Out-Host
-            Assert-Valid (Join-Path $h ".cursor/skills/agent-add-worker/SKILL.md")
-            foreach ($n in $names) { Assert-Valid (Join-Path $h ".cursor/agents/agent-add-$n.md") }
-            if (Test-Path (Join-Path $h ".claude/agents/agent-add-explorer.md")) { throw "claude agent left" }
-            if (Test-Path (Join-Path $h ".claude/skills/agent-add-worker")) { throw "claude skill left" }
-            if (-not (Test-Path (Join-Path $h ".agent-add/VERSION"))) { throw "VERSION removed while cursor installed" }
+            Assert-Valid (Join-Path $h ".cursor/skills/add-flow-worker/SKILL.md")
+            foreach ($n in $names) { Assert-Valid (Join-Path $h ".cursor/agents/add-flow-$n.md") }
+            if (Test-Path (Join-Path $h ".claude/agents/add-flow-explorer.md")) { throw "claude agent left" }
+            if (Test-Path (Join-Path $h ".claude/skills/add-flow-worker")) { throw "claude skill left" }
+            if (-not (Test-Path (Join-Path $h ".add-flow/VERSION"))) { throw "VERSION removed while cursor installed" }
             Write-Host "ok   install.ps1: uninstall claude kept cursor skill, agents, VERSION"
 
             ./install.ps1 -Provider cursor -Uninstall | Out-Host
-            if (Test-Path (Join-Path $h ".cursor/skills/agent-add-worker")) { throw "cursor skill left" }
-            if (Test-Path (Join-Path $h ".agent-add/VERSION")) { throw "VERSION left" }
-            if ((Get-Content -Raw (Join-Path $h ".agent-add/cache/c")).Trim() -ne "c") { throw "cache lost" }
-            if ((Get-Content -Raw (Join-Path $h ".agent-add/wikis/w")).Trim() -ne "w") { throw "wiki lost" }
+            if (Test-Path (Join-Path $h ".cursor/skills/add-flow-worker")) { throw "cursor skill left" }
+            if (Test-Path (Join-Path $h ".add-flow/VERSION")) { throw "VERSION left" }
+            if ((Get-Content -Raw (Join-Path $h ".add-flow/cache/c")).Trim() -ne "c") { throw "cache lost" }
+            if ((Get-Content -Raw (Join-Path $h ".add-flow/wikis/w")).Trim() -ne "w") { throw "wiki lost" }
             Write-Host "ok   install.ps1: uninstall cursor cleaned kit, kept cache/wikis"
           } finally {
             $env:USERPROFILE = $prevProfile
@@ -809,18 +809,18 @@ jobs:
           files="README.md skills/landing-pages/SKILL.md skills/landing-pages/references/presets/saas-modern.md skills/landing-pages/references/presets/minimal.md skills/landing-pages/references/presets/vsl.md skills/landing-pages/references/presets/infoproduct-launch.md skills/landing-pages/references/presets/immersive-showcase.md"
           HOME="$TMP/sh" ./install.sh --from . --provider claude >/dev/null
           for f in $files; do
-            cmp "plugins/landing/$f" "$TMP/sh/.agent-add/plugins/landing/$f"
+            cmp "plugins/landing/$f" "$TMP/sh/.add-flow/plugins/landing/$f"
           done
-          echo "ok   install.sh copied the landing plugin to ~/.agent-add/plugins/landing"
+          echo "ok   install.sh copied the landing plugin to ~/.add-flow/plugins/landing"
           # Resolve a Skills: entry the way the Worker contract says.
           entry="$(printf 'Skills: landing-pages/immersive-showcase\n' | sed -n 's/^Skills: //p' | cut -d, -f1 | tr -d ' ')"
           skill="${entry%%/*}"; preset="${entry#*/}"
-          found="$(ls "$TMP/sh"/.agent-add/plugins/*/skills/"$skill"/SKILL.md)"
+          found="$(ls "$TMP/sh"/.add-flow/plugins/*/skills/"$skill"/SKILL.md)"
           test -f "$found"
           test -f "$(dirname "$found")/references/presets/$preset.md"
           grep -qx "name: $skill" "$found"
           echo "ok   Skills: $entry resolves to $found and preset $preset"
-          if ls "$TMP/sh"/.agent-add/plugins/*/skills/no-such-skill/SKILL.md >/dev/null 2>&1; then
+          if ls "$TMP/sh"/.add-flow/plugins/*/skills/no-such-skill/SKILL.md >/dev/null 2>&1; then
             echo "FAIL: unknown skill resolved"; exit 1
           fi
           echo "ok   unknown skill does not resolve"
@@ -829,7 +829,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $h = Join-Path ([System.IO.Path]::GetTempPath()) ("agent add landing " + [System.Guid]::NewGuid().ToString("N"))
+          $h = Join-Path ([System.IO.Path]::GetTempPath()) ("add flow landing " + [System.Guid]::NewGuid().ToString("N"))
           $prev = $env:USERPROFILE
           try {
             $env:USERPROFILE = $h
@@ -837,11 +837,11 @@ jobs:
             ./install.ps1 -From . -Provider claude | Out-Host
             $files = @("README.md", "skills/landing-pages/SKILL.md") + (@("saas-modern", "minimal", "vsl", "infoproduct-launch", "immersive-showcase") | ForEach-Object { "skills/landing-pages/references/presets/$_.md" })
             foreach ($f in $files) {
-              $dst = Join-Path $h ".agent-add/plugins/landing/$f"
+              $dst = Join-Path $h ".add-flow/plugins/landing/$f"
               if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) { throw "missing $dst" }
               if ((Get-FileHash "plugins/landing/$f").Hash -ne (Get-FileHash $dst).Hash) { throw "differs $f" }
             }
-            Write-Host "ok   install.ps1 copied the landing plugin to ~/.agent-add/plugins/landing"
+            Write-Host "ok   install.ps1 copied the landing plugin to ~/.add-flow/plugins/landing"
           } finally {
             $env:USERPROFILE = $prev
             Remove-Item -LiteralPath $h -Recurse -Force -ErrorAction SilentlyContinue
@@ -854,11 +854,11 @@ jobs:
           trap 'rm -rf "$TMP"' EXIT
           HOME="$TMP/sh" ./install.sh --from . --provider claude >/dev/null
           for f in README.md skills/video/SKILL.md; do
-            cmp "plugins/video/$f" "$TMP/sh/.agent-add/plugins/video/$f"
+            cmp "plugins/video/$f" "$TMP/sh/.add-flow/plugins/video/$f"
           done
-          echo "ok   install.sh copied the video plugin to ~/.agent-add/plugins/video"
+          echo "ok   install.sh copied the video plugin to ~/.add-flow/plugins/video"
           for skill in landing-pages video; do
-            found="$(ls "$TMP/sh"/.agent-add/plugins/*/skills/"$skill"/SKILL.md)"
+            found="$(ls "$TMP/sh"/.add-flow/plugins/*/skills/"$skill"/SKILL.md)"
             grep -qx "name: $skill" "$found"
             echo "ok   Skills entry $skill resolves to $found"
           done
@@ -882,18 +882,18 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $h = Join-Path ([System.IO.Path]::GetTempPath()) ("agent add video " + [System.Guid]::NewGuid().ToString("N"))
+          $h = Join-Path ([System.IO.Path]::GetTempPath()) ("add flow video " + [System.Guid]::NewGuid().ToString("N"))
           $prev = $env:USERPROFILE
           try {
             $env:USERPROFILE = $h
             New-Item -ItemType Directory -Path $h | Out-Null
             ./install.ps1 -From . -Provider claude | Out-Host
             foreach ($f in @("README.md", "skills/video/SKILL.md")) {
-              $dst = Join-Path $h ".agent-add/plugins/video/$f"
+              $dst = Join-Path $h ".add-flow/plugins/video/$f"
               if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) { throw "missing $dst" }
               if ((Get-FileHash "plugins/video/$f").Hash -ne (Get-FileHash $dst).Hash) { throw "differs $f" }
             }
-            Write-Host "ok   install.ps1 copied the video plugin to ~/.agent-add/plugins/video"
+            Write-Host "ok   install.ps1 copied the video plugin to ~/.add-flow/plugins/video"
           } finally {
             $env:USERPROFILE = $prev
             Remove-Item -LiteralPath $h -Recurse -Force -ErrorAction SilentlyContinue
@@ -965,13 +965,13 @@ jobs:
           print("ok   language tag outside pt-BR/en-US accepted")
           PY
 
-      - name: install.sh keeps ~/.agent-add/projects across install, update and uninstall
+      - name: install.sh keeps ~/.add-flow/projects across install, update and uninstall
         run: |
           set -euo pipefail
-          B="$(mktemp -d "/tmp/agent add projects.XXXXXX")"
+          B="$(mktemp -d "/tmp/add flow projects.XXXXXX")"
           trap 'rm -rf "$B"' EXIT
           H="$B/home"
-          P="$H/.agent-add/projects/acme-shop/settings.json"
+          P="$H/.add-flow/projects/acme-shop/settings.json"
           mkdir -p "$(dirname "$P")"
           cp contracts/settings.example.json "$P"
           HOME="$H" ./install.sh --from . --provider claude >/dev/null
@@ -992,30 +992,30 @@ jobs:
           git -C "$SEED" tag v0.2.0
           git -C "$SEED" push -q "$BARE" main --tags
           HU="$B/home-upd"
-          PU="$HU/.agent-add/projects/acme-shop/settings.json"
+          PU="$HU/.add-flow/projects/acme-shop/settings.json"
           HOME="$HU" ./install.sh --repo "$BARE" --ref v0.1.0 --provider claude >/dev/null
           mkdir -p "$(dirname "$PU")"
           cp contracts/settings.example.json "$PU"
-          HOME="$HU" "$HU/.agent-add/install.sh" --update --repo "$BARE" >/dev/null
-          grep -q "v0.2.0" "$HU/.agent-add/VERSION"
+          HOME="$HU" "$HU/.add-flow/install.sh" --update --repo "$BARE" >/dev/null
+          grep -q "v0.2.0" "$HU/.add-flow/VERSION"
           cmp -s contracts/settings.example.json "$PU"
           echo "ok   install.sh: update kept projects/"
 
           HOME="$H" ./install.sh --provider claude --uninstall >/dev/null
-          [ ! -e "$H/.agent-add/VERSION" ]
+          [ ! -e "$H/.add-flow/VERSION" ]
           cmp -s contracts/settings.example.json "$P"
           echo "ok   install.sh: uninstall kept projects/"
 
-      - name: install.ps1 keeps ~/.agent-add/projects across install, update and uninstall (pwsh)
+      - name: install.ps1 keeps ~/.add-flow/projects across install, update and uninstall (pwsh)
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $b = Join-Path ([IO.Path]::GetTempPath()) ("agent-add-projects-" + [guid]::NewGuid())
+          $b = Join-Path ([IO.Path]::GetTempPath()) ("add-flow-projects-" + [guid]::NewGuid())
           New-Item -ItemType Directory -Path $b | Out-Null
           $prev = $env:USERPROFILE
           try {
             $h = Join-Path $b "home"
-            $p = Join-Path $h ".agent-add/projects/acme-shop/settings.json"
+            $p = Join-Path $h ".add-flow/projects/acme-shop/settings.json"
             New-Item -ItemType Directory -Path (Split-Path $p) -Force | Out-Null
             Copy-Item contracts/settings.example.json $p
             $env:USERPROFILE = $h
@@ -1039,19 +1039,19 @@ jobs:
             git -C $seed tag v0.2.0
             git -C $seed push -q $bare main --tags
             $hu = Join-Path $b "home-upd"
-            $pu = Join-Path $hu ".agent-add/projects/acme-shop/settings.json"
+            $pu = Join-Path $hu ".add-flow/projects/acme-shop/settings.json"
             $env:USERPROFILE = $hu
             ./install.ps1 -Repo $bare -Ref v0.1.0 -Provider claude | Out-Host
             New-Item -ItemType Directory -Path (Split-Path $pu) -Force | Out-Null
             Copy-Item contracts/settings.example.json $pu
-            & (Join-Path $hu ".agent-add/install.ps1") -Update -Repo $bare | Out-Host
-            if ((Get-Content -Raw (Join-Path $hu ".agent-add/VERSION")) -notmatch "v0.2.0") { throw "update did not move to v0.2.0" }
+            & (Join-Path $hu ".add-flow/install.ps1") -Update -Repo $bare | Out-Host
+            if ((Get-Content -Raw (Join-Path $hu ".add-flow/VERSION")) -notmatch "v0.2.0") { throw "update did not move to v0.2.0" }
             if ((Get-FileHash $pu).Hash -ne (Get-FileHash contracts/settings.example.json).Hash) { throw "update lost projects/" }
             Write-Host "ok   install.ps1: update kept projects/"
 
             $env:USERPROFILE = $h
             ./install.ps1 -Provider claude -Uninstall | Out-Host
-            if (Test-Path (Join-Path $h ".agent-add/VERSION")) { throw "uninstall left VERSION" }
+            if (Test-Path (Join-Path $h ".add-flow/VERSION")) { throw "uninstall left VERSION" }
             if ((Get-FileHash $p).Hash -ne (Get-FileHash contracts/settings.example.json).Hash) { throw "uninstall lost projects/" }
             Write-Host "ok   install.ps1: uninstall kept projects/"
           } finally {
@@ -1065,20 +1065,20 @@ jobs:
           TMP="$(mktemp -d)"
           trap 'rm -rf "$TMP"' EXIT
           HOME="$TMP/sh" ./install.sh --from . --provider claude >/dev/null
-          cmp plugins/adversarial-review/README.md "$TMP/sh/.agent-add/plugins/adversarial-review/README.md"
+          cmp plugins/adversarial-review/README.md "$TMP/sh/.add-flow/plugins/adversarial-review/README.md"
           echo "ok   install.sh copied the adversarial-review plugin"
 
       - name: install.ps1 installs the adversarial review plugin (pwsh)
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $h = Join-Path ([System.IO.Path]::GetTempPath()) ("agent add review " + [System.Guid]::NewGuid().ToString("N"))
+          $h = Join-Path ([System.IO.Path]::GetTempPath()) ("add flow review " + [System.Guid]::NewGuid().ToString("N"))
           $prev = $env:USERPROFILE
           try {
             $env:USERPROFILE = $h
             New-Item -ItemType Directory -Path $h | Out-Null
             ./install.ps1 -From . -Provider claude | Out-Host
-            $dst = Join-Path $h ".agent-add/plugins/adversarial-review/README.md"
+            $dst = Join-Path $h ".add-flow/plugins/adversarial-review/README.md"
             if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) { throw "missing $dst" }
             if ((Get-FileHash "plugins/adversarial-review/README.md").Hash -ne (Get-FileHash $dst).Hash) { throw "differs $dst" }
             Write-Host "ok   install.ps1 copied the adversarial-review plugin"
@@ -1105,35 +1105,35 @@ jobs:
           # Redirect only Git's access to the default public repository to a local stand-in.
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0="url.$T/bare.git.insteadOf"
-          export GIT_CONFIG_VALUE_0="https://github.com/brabos-ai/agent-add.git"
-          unset AGENT_ADD_REPO AGENT_ADD_REF
-          grep -Fq 'curl -fsSL https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.sh | bash' README.md
+          export GIT_CONFIG_VALUE_0="https://github.com/brabos-ai/add-flow.git"
+          unset ADD_FLOW_REPO ADD_FLOW_REF
+          grep -Fq 'curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh | bash' README.md
           grep -Fq 'install.sh | bash -s -- --provider codex' README.md
 
           mkdir -p "$T/empty"
           cd "$T/empty"
           cat "$T/seed/install.sh" | HOME="$T/default" bash >"$T/out" 2>&1 || { cat "$T/out"; exit 1; }
           cat "$T/seed/install.sh" | HOME="$T/codex" bash -s -- --provider codex >"$T/out" 2>&1 || { cat "$T/out"; exit 1; }
-          [ -f "$T/default/.claude/skills/agent-add-worker/SKILL.md" ]
-          [ -f "$T/codex/.agents/skills/agent-add-worker/SKILL.md" ]
+          [ -f "$T/default/.claude/skills/add-flow-worker/SKILL.md" ]
+          [ -f "$T/codex/.agents/skills/add-flow-worker/SKILL.md" ]
           for h in "$T/default" "$T/codex"; do
-            [ "$(cat "$h/.agent-add/REPO")" = "https://github.com/brabos-ai/agent-add.git" ]
-            grep -q '^v0.3.0 ' "$h/.agent-add/VERSION"
-            cmp "$T/seed/LICENSE" "$h/.agent-add/LICENSE"
+            [ "$(cat "$h/.add-flow/REPO")" = "https://github.com/brabos-ai/add-flow.git" ]
+            grep -q '^v0.3.0 ' "$h/.add-flow/VERSION"
+            cmp "$T/seed/LICENSE" "$h/.add-flow/LICENSE"
           done
 
           git -C "$T/seed" commit -q --allow-empty -m v2
           git -C "$T/seed" tag v0.3.1
           git -C "$T/seed" push -q "$T/bare.git" main --tags
-          HOME="$T/default" "$T/default/.agent-add/install.sh" --update </dev/null
-          grep -q '^v0.3.1 ' "$T/default/.agent-add/VERSION"
+          HOME="$T/default" "$T/default/.add-flow/install.sh" --update </dev/null
+          grep -q '^v0.3.1 ' "$T/default/.add-flow/VERSION"
           echo "ok   piped install.sh: default and codex, repository saved, update works"
 
       - name: One-line install with PowerShell records the repository (pwsh)
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $t = Join-Path ([IO.Path]::GetTempPath()) ("agent-add-oneline-" + [guid]::NewGuid())
+          $t = Join-Path ([IO.Path]::GetTempPath()) ("add-flow-oneline-" + [guid]::NewGuid())
           New-Item -ItemType Directory -Path $t | Out-Null
           $prevProfile = $env:USERPROFILE
           $prevHome = $env:HOME
@@ -1158,39 +1158,39 @@ jobs:
 
             $env:GIT_CONFIG_COUNT = "1"
             $env:GIT_CONFIG_KEY_0 = "url.$bare.insteadOf"
-            $env:GIT_CONFIG_VALUE_0 = "https://github.com/brabos-ai/agent-add.git"
+            $env:GIT_CONFIG_VALUE_0 = "https://github.com/brabos-ai/add-flow.git"
             $readme = Get-Content -Raw README.md
             foreach ($line in @(
-              '& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1)))',
-              '& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1))) -Provider codex'
+              '& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.ps1)))',
+              '& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.ps1))) -Provider codex'
             )) {
               if (-not $readme.Contains($line)) { throw "README does not document: $line" }
             }
 
-            $global:AgentAddStandIn = Join-Path $seed "install.ps1"
+            $global:AddFlowStandIn = Join-Path $seed "install.ps1"
             Remove-Item Alias:irm -Force -ErrorAction SilentlyContinue
             function global:irm {
               param([string]$Uri)
-              if ($Uri -ne "https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1") { throw "unexpected URL: $Uri" }
-              Get-Content -Raw -LiteralPath $global:AgentAddStandIn
+              if ($Uri -ne "https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.ps1") { throw "unexpected URL: $Uri" }
+              Get-Content -Raw -LiteralPath $global:AddFlowStandIn
             }
 
             $defaultHome = Join-Path $t "default"
             New-Item -ItemType Directory -Path $defaultHome | Out-Null
             $env:USERPROFILE = $defaultHome
-            & ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1))) | Out-Host
+            & ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.ps1))) | Out-Host
 
             $codexHome = Join-Path $t "codex"
             New-Item -ItemType Directory -Path $codexHome | Out-Null
             $env:USERPROFILE = $codexHome
-            & ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1))) -Provider codex | Out-Host
+            & ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.ps1))) -Provider codex | Out-Host
 
-            if (-not (Test-Path (Join-Path $defaultHome ".claude/skills/agent-add-worker/SKILL.md"))) { throw "default provider not installed" }
-            if (-not (Test-Path (Join-Path $codexHome ".agents/skills/agent-add-worker/SKILL.md"))) { throw "codex provider not installed" }
+            if (-not (Test-Path (Join-Path $defaultHome ".claude/skills/add-flow-worker/SKILL.md"))) { throw "default provider not installed" }
+            if (-not (Test-Path (Join-Path $codexHome ".agents/skills/add-flow-worker/SKILL.md"))) { throw "codex provider not installed" }
             foreach ($h in @($defaultHome, $codexHome)) {
-              $saved = (Get-Content -Raw (Join-Path $h ".agent-add/REPO")).Trim()
-              if ($saved -ne "https://github.com/brabos-ai/agent-add.git") { throw "unexpected saved repository: $saved" }
-              $installedLicense = Join-Path $h ".agent-add/LICENSE"
+              $saved = (Get-Content -Raw (Join-Path $h ".add-flow/REPO")).Trim()
+              if ($saved -ne "https://github.com/brabos-ai/add-flow.git") { throw "unexpected saved repository: $saved" }
+              $installedLicense = Join-Path $h ".add-flow/LICENSE"
               if (-not (Test-Path -LiteralPath $installedLicense -PathType Leaf)) { throw "LICENSE not installed" }
               if ((Get-FileHash -LiteralPath $installedLicense).Hash -ne (Get-FileHash -LiteralPath (Join-Path $seed "LICENSE")).Hash) { throw "installed LICENSE differs" }
             }
@@ -1199,9 +1199,9 @@ jobs:
             git -C $seed tag v0.3.1
             git -C $seed push -q $bare main --tags
             $env:USERPROFILE = $defaultHome
-            pwsh -NoProfile -File (Join-Path $defaultHome ".agent-add/install.ps1") -Update | Out-Host
+            pwsh -NoProfile -File (Join-Path $defaultHome ".add-flow/install.ps1") -Update | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "update failed" }
-            if ((Get-Content -Raw (Join-Path $defaultHome ".agent-add/VERSION")) -notmatch '^v0.3.1 ') { throw "update did not install v0.3.1" }
+            if ((Get-Content -Raw (Join-Path $defaultHome ".add-flow/VERSION")) -notmatch '^v0.3.1 ') { throw "update did not install v0.3.1" }
             Write-Host "ok   PowerShell one-line install: default and codex, repository saved, update works"
           } finally {
             $env:USERPROFILE = $prevProfile

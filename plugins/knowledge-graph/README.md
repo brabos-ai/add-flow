@@ -2,7 +2,7 @@
 
 Optional **code context** plugin, off by default. It indexes the target codebase into a knowledge graph (symbols, calls, dependencies, execution flows) with [GitNexus](https://github.com/abhigyanpatwari/GitNexus), and lets the Tech Lead and the Worker look up dependency and impact maps before editing. The index lives **outside** the target repository.
 
-GitNexus is not bundled or installed by Agent ADD. License note: GitNexus is PolyForm Noncommercial; commercial use needs a license from its authors.
+GitNexus is not bundled or installed by Add Flow. License note: GitNexus is PolyForm Noncommercial; commercial use needs a license from its authors.
 
 ## Zero-footprint storage
 
@@ -16,12 +16,12 @@ Verified with GitNexus **1.6.12** on Linux:
 `<repo>` is the target repository's directory name. `<target-repo>` is the main checkout of the target.
 
 ```bash
-CACHE="$HOME/.agent-add/cache/<repo>"
+CACHE="$HOME/.add-flow/cache/<repo>"
 EX="$(git -C <target-repo> rev-parse --path-format=absolute --git-path info/exclude)"
 mkdir -p "$CACHE"
-[ -f "$EX" ] && cp "$EX" "$EX.agent-add.bak"
+[ -f "$EX" ] && cp "$EX" "$EX.add-flow.bak"
 GITNEXUS_STORAGE_PATH="$CACHE" gitnexus analyze --index-only <target-repo>
-if [ -f "$EX.agent-add.bak" ]; then mv "$EX.agent-add.bak" "$EX"; fi
+if [ -f "$EX.add-flow.bak" ]; then mv "$EX.add-flow.bak" "$EX"; fi
 git -C <target-repo> status --porcelain --ignored   # must be empty
 ```
 
@@ -36,7 +36,7 @@ Only when the plugin is enabled for the project and `gitnexus` is installed:
 3. **Optional, per worktree:** a linked worktree is a separate repository path to GitNexus. To index the Worker's own branch, give it its own slot, never the base slot (reusing the base slot fails with `Storage path is in state "foreign"`):
 
    ```bash
-   GITNEXUS_STORAGE_PATH="$HOME/.agent-add/cache/<repo>/wt-<id>-<slug>" gitnexus analyze --index-only ../<target-repo>-wt/<id>-<slug>
+   GITNEXUS_STORAGE_PATH="$HOME/.add-flow/cache/<repo>/wt-<id>-<slug>" gitnexus analyze --index-only ../<target-repo>-wt/<id>-<slug>
    ```
 
    Apply the same exclude save/restore, then restore the exclude file.
@@ -65,7 +65,7 @@ The same tools are available over MCP (`gitnexus mcp`) when the project's agent 
 ## Fallback when GitNexus is not installed
 
 ```bash
-command -v gitnexus >/dev/null 2>&1 || echo "agent-add: gitnexus not installed; continuing without the knowledge-graph plugin" >&2
+command -v gitnexus >/dev/null 2>&1 || echo "add-flow: gitnexus not installed; continuing without the knowledge-graph plugin" >&2
 ```
 
 Warn once per item, then continue with the normal flow: read the code directly. A missing or failing index never blocks an item, and the plugin never installs GitNexus into the target repository.

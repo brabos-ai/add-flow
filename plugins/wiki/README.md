@@ -7,7 +7,7 @@ Optional **code context** plugin, off by default. It keeps a small architectural
 Default: lean Markdown in an external local folder, one per target repository:
 
 ```
-~/.agent-add/wikis/<repo>/
+~/.add-flow/wikis/<repo>/
   architecture.md   system shape, layers, boundaries, data and integration flow
   modules.md        modules/packages, responsibilities, dependencies between them
   conventions.md    naming, structure, testing, commit and PR conventions
@@ -17,9 +17,9 @@ Default: lean Markdown in an external local folder, one per target repository:
 `<repo>` is the target repository's directory name. Start each file from its template in [`templates/`](templates/):
 
 ```bash
-mkdir -p ~/.agent-add/wikis/<repo>
+mkdir -p ~/.add-flow/wikis/<repo>
 for f in architecture modules conventions decisions; do
-  [ -f ~/.agent-add/wikis/<repo>/$f.md ] || cp <agent-add>/plugins/wiki/templates/$f.md ~/.agent-add/wikis/<repo>/$f.md
+  [ -f ~/.add-flow/wikis/<repo>/$f.md ] || cp <add-flow>/plugins/wiki/templates/$f.md ~/.add-flow/wikis/<repo>/$f.md
 done
 ```
 
@@ -31,7 +31,7 @@ When the project uses Notion, the same four documents may be mirrored to Notion 
 
 ## When to update
 
-- **Onboarding:** generate the four files once, when the project starts using Agent ADD.
+- **Onboarding:** generate the four files once, when the project starts using Add Flow.
 - **After merge, only when a PR changed architecture, modules or conventions.** Never on every small PR. Bug fixes, copy changes, tests and local refactors that keep the structure do not trigger an update.
 - The Tech Lead owns the update. When starting the next item, the Tech Lead checks only its PRs whose worktrees are still in place and, before removing those worktrees, updates the wiki from the merged `main` only if a merged PR changed architecture, modules or conventions. For work merged into an `epic/<slug>` branch, skip the individual cards and update the wiki once, from the final PR after it is merged. It is a documentation change outside the target repository, so it needs no Worker run.
 

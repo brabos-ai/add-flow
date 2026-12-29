@@ -5,7 +5,7 @@ description: Produces a video requested by a card with Anything as Video (aav), 
 
 # Video (`video`)
 
-Skill of the optional `video` plugin. It is off by default and applies to a card only when the Intent lists `video` in `Skills:`. It can be combined with another skill, such as `landing-pages`. It is read from the Agent ADD installation (`~/.agent-add/plugins/video/`); nothing is installed in the target repository.
+Skill of the optional `video` plugin. It is off by default and applies to a card only when the Intent lists `video` in `Skills:`. It can be combined with another skill, such as `landing-pages`. It is read from the Add Flow installation (`~/.add-flow/plugins/video/`); nothing is installed in the target repository.
 
 The engine is Anything as Video (aav), installed globally outside the target repository (by default `~/.aav`). The `install` check of `aav doctor --global` reports its install root. Never install or use aav with `--project`, and pass `--global` to every aav command that accepts it (all production commands except `aav source`, which works on the run folder), so a project install is never picked up.
 

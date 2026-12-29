@@ -1,6 +1,6 @@
-# Agent ADD user-level installer (Windows / PowerShell).
-# Installs the kit into ~/.agent-add/ and links the Worker skill and the 3 core subagents into the provider.
-# Never touches a target project repository. Never removes ~/.agent-add/cache, ~/.agent-add/wikis or ~/.agent-add/projects.
+# Add Flow user-level installer (Windows / PowerShell).
+# Installs the kit into ~/.add-flow/ and links the Worker skill and the 3 core subagents into the provider.
+# Never touches a target project repository. Never removes ~/.add-flow/cache, ~/.add-flow/wikis or ~/.add-flow/projects.
 [CmdletBinding()]
 param(
   [string]$From = "",
@@ -15,20 +15,20 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$DefaultRepo = "https://github.com/brabos-ai/agent-add.git"
+$DefaultRepo = "https://github.com/brabos-ai/add-flow.git"
 $KitItems = @("README.md", "LICENSE", "roles", "contracts", "harnesses", "plugins", "bot-factory", "install.sh", "install.ps1", "subagents")
 $Subagents = @("explorer", "reviewer", "implementer")
-$SkillName = "agent-add-worker"
-$CopyMarker = ".agent-add-copy"
-$FileMarkerSuffix = ".agent-add-managed"
+$SkillName = "add-flow-worker"
+$CopyMarker = ".add-flow-copy"
+$FileMarkerSuffix = ".add-flow-managed"
 
 function Show-Usage {
   @"
 Usage: install.ps1 [-From <dir>] [-Repo <url>] [-Ref <ref>] [-Provider <name>] [-Uninstall] [-CheckUpdate] [-Update]
 
   -From <dir>        Install from a local checkout (default: clone latest release tag, fallback to main)
-  -Repo <url>        Repository to clone (default: https://github.com/brabos-ai/agent-add.git, env AGENT_ADD_REPO)
-  -Ref <ref>         Tag, branch or commit SHA to install (default: latest vX.Y.Z release tag or main, env AGENT_ADD_REF)
+  -Repo <url>        Repository to clone (default: https://github.com/brabos-ai/add-flow.git, env ADD_FLOW_REPO)
+  -Ref <ref>         Tag, branch or commit SHA to install (default: latest vX.Y.Z release tag or main, env ADD_FLOW_REF)
   -Provider <name>   Provider: claude, codex, antigravity, cursor, opencode, zcode (default: claude)
   -Uninstall         Remove this provider's links (and the kit files if no other provider remains); keeps cache/, wikis/ and projects/
   -CheckUpdate       Report whether a newer release exists (changes nothing)
@@ -45,11 +45,11 @@ if (-not $HomeDir) { throw "install.ps1: USERPROFILE is not set" }
 
 $RepoExplicit = $PSBoundParameters.ContainsKey("Repo") -and $Repo
 if (-not $Repo) {
-  if ($env:AGENT_ADD_REPO) { $Repo = $env:AGENT_ADD_REPO; $RepoExplicit = $true } else { $Repo = $DefaultRepo }
+  if ($env:ADD_FLOW_REPO) { $Repo = $env:ADD_FLOW_REPO; $RepoExplicit = $true } else { $Repo = $DefaultRepo }
 }
-if (-not $Ref -and $env:AGENT_ADD_REF) { $Ref = $env:AGENT_ADD_REF }
+if (-not $Ref -and $env:ADD_FLOW_REF) { $Ref = $env:ADD_FLOW_REF }
 
-$Dest = Join-Path $HomeDir ".agent-add"
+$Dest = Join-Path $HomeDir ".add-flow"
 $Target = Join-Path (Join-Path $Dest "roles") "worker"
 $AgentExt = "md"
 
@@ -123,16 +123,16 @@ function Remove-ManagedLink {
     }
     Write-Host "removed link $Link"
   } else {
-    Write-Host "kept ${Link}: not created by agent-add"
+    Write-Host "kept ${Link}: not created by add-flow"
   }
 }
 
-function Get-AgentLink([string]$Name) { Join-Path $AgentsDir "agent-add-$Name.$AgentExt" }
+function Get-AgentLink([string]$Name) { Join-Path $AgentsDir "add-flow-$Name.$AgentExt" }
 function Get-AgentTarget([string]$Name) {
   if ($Provider -eq "claude") {
     return Join-Path (Join-Path $Dest "subagents") "$Name.md"
   }
-  return Join-Path (Join-Path (Join-Path (Join-Path $Dest "subagents") ".rendered") $Provider) "agent-add-$Name.$AgentExt"
+  return Join-Path (Join-Path (Join-Path (Join-Path $Dest "subagents") ".rendered") $Provider) "add-flow-$Name.$AgentExt"
 }
 function Get-AgentMarker([string]$Name) { (Get-AgentLink $Name) + $FileMarkerSuffix }
 
@@ -161,7 +161,7 @@ function Remove-ManagedAgent([string]$Name) {
     if (Test-Path -LiteralPath (Get-AgentMarker $Name)) { Remove-Item -LiteralPath (Get-AgentMarker $Name) -Force }
     Write-Host "removed subagent $link"
   } else {
-    Write-Host "kept ${link}: not created by agent-add"
+    Write-Host "kept ${link}: not created by add-flow"
   }
 }
 
@@ -170,9 +170,9 @@ function Assert-AgentAvailable([string]$Name) {
   if (-not (Test-Exists $link)) { return }
   if (Test-ManagedAgent $Name) { return }
   if (Test-ReparsePoint $link) {
-    throw "install.ps1: $link is a link to $(Get-LinkTarget $link), not created by agent-add; move it away and re-run"
+    throw "install.ps1: $link is a link to $(Get-LinkTarget $link), not created by add-flow; move it away and re-run"
   }
-  throw "install.ps1: $link exists and was not created by agent-add; move it away and re-run"
+  throw "install.ps1: $link exists and was not created by add-flow; move it away and re-run"
 }
 
 function Unquote-YamlScalar([string]$Value) {
@@ -340,15 +340,15 @@ function Get-ProviderAgentExt([string]$P) { if ($P -eq "codex") { return "toml" 
 
 function Get-ProviderAgentTarget([string]$P, [string]$Name) {
   if ($P -eq "claude") { return Join-Path (Join-Path $Dest "subagents") "$Name.md" }
-  return Join-Path (Join-Path (Join-Path (Join-Path $Dest "subagents") ".rendered") $P) ("agent-add-$Name." + (Get-ProviderAgentExt $P))
+  return Join-Path (Join-Path (Join-Path (Join-Path $Dest "subagents") ".rendered") $P) ("add-flow-$Name." + (Get-ProviderAgentExt $P))
 }
 
-# True if provider $P still has at least one subagent (symlink or marked copy) created by agent-add.
+# True if provider $P still has at least one subagent (symlink or marked copy) created by add-flow.
 function Test-ProviderInstalled([string]$P) {
   $dir = Get-ProviderAgentsDir $P
   $ext = Get-ProviderAgentExt $P
   foreach ($name in $Subagents) {
-    $link = Join-Path $dir "agent-add-$name.$ext"
+    $link = Join-Path $dir "add-flow-$name.$ext"
     if (-not (Test-Exists $link)) { continue }
     if (Test-ReparsePoint $link) {
       $want = ([System.IO.Path]::GetFullPath((Get-ProviderAgentTarget $P $name))).TrimEnd('\').TrimEnd('/')
@@ -439,7 +439,7 @@ function Get-LatestReleaseTag([string]$RepoUrl) {
 function Get-InstalledVersionLabel {
   $verFile = Join-Path $Dest "VERSION"
   if (-not (Test-Path -LiteralPath $verFile -PathType Leaf)) {
-    throw "install.ps1: no agent-add installation found ($verFile is missing)"
+    throw "install.ps1: no add-flow installation found ($verFile is missing)"
   }
   return ((Get-Content -LiteralPath $verFile -TotalCount 1) | ForEach-Object { "$_".Trim() })
 }
@@ -475,9 +475,9 @@ function Assert-ProvidersAvailable([string[]]$Providers) {
     Set-ProviderPaths $p
     if ((Test-Exists $Link) -and (-not (Test-ManagedLink))) {
       if (Test-ReparsePoint $Link) {
-        throw "install.ps1: $Link is a link to $(Get-LinkTarget $Link), not created by agent-add; move it away and re-run"
+        throw "install.ps1: $Link is a link to $(Get-LinkTarget $Link), not created by add-flow; move it away and re-run"
       }
-      throw "install.ps1: $Link exists and was not created by agent-add; move it away and re-run"
+      throw "install.ps1: $Link exists and was not created by add-flow; move it away and re-run"
     }
     foreach ($name in $Subagents) { Assert-AgentAvailable $name }
   }
@@ -504,7 +504,7 @@ if ($CheckUpdate -or $Update) {
       Write-Host "installed from a non-release source; -Update will not switch automatically"
     } elseif ([version]$latest.Substring(1) -gt [version]$current.Substring(1)) {
       Write-Host "latest release: $latest"
-      Write-Host "update available: $current -> $latest (run: ~/.agent-add/install.ps1 -Update)"
+      Write-Host "update available: $current -> $latest (run: ~/.add-flow/install.ps1 -Update)"
     } else {
       Write-Host "latest release: $latest"
       Write-Host "up to date"
@@ -526,8 +526,8 @@ if ($CheckUpdate -or $Update) {
 
   # Fetch the latest release and run that release's own installer, so kit items
   # or subagents added by the new release are installed. -Ref keeps VERSION as the tag.
-  # The fetched copy is outside ~/.agent-add, so replacing the kit cannot break this run.
-  $updateTmp = Join-Path ([System.IO.Path]::GetTempPath()) ("agent-add-update-" + [System.Guid]::NewGuid().ToString("N"))
+  # The fetched copy is outside ~/.add-flow, so replacing the kit cannot break this run.
+  $updateTmp = Join-Path ([System.IO.Path]::GetTempPath()) ("add-flow-update-" + [System.Guid]::NewGuid().ToString("N"))
   New-Item -ItemType Directory -Path $updateTmp -Force | Out-Null
   try {
     $src = Join-Path $updateTmp "repo"
@@ -567,7 +567,7 @@ if ($CheckUpdate -or $Update) {
     if (Test-Path -LiteralPath $updateTmp) { Remove-Item -LiteralPath $updateTmp -Recurse -Force -ErrorAction SilentlyContinue }
   }
   $newLabel = ((Get-Content -LiteralPath (Join-Path $Dest "VERSION") -TotalCount 1) | ForEach-Object { "$_".Trim() })
-  Write-Host "updated agent-add: $label -> $newLabel (providers: $($providers -join ' '))"
+  Write-Host "updated add-flow: $label -> $newLabel (providers: $($providers -join ' '))"
   exit 0
 }
 
@@ -608,9 +608,9 @@ if ($Uninstall) {
 # Pre-flight: refuse before changing anything if any target path belongs to someone else.
 if ((Test-Exists $Link) -and (-not (Test-ManagedLink))) {
   if (Test-ReparsePoint $Link) {
-    throw "install.ps1: $Link is a link to $(Get-LinkTarget $Link), not created by agent-add; move it away and re-run"
+    throw "install.ps1: $Link is a link to $(Get-LinkTarget $Link), not created by add-flow; move it away and re-run"
   }
-  throw "install.ps1: $Link exists and was not created by agent-add; move it away and re-run"
+  throw "install.ps1: $Link exists and was not created by add-flow; move it away and re-run"
 }
 foreach ($name in $Subagents) { Assert-AgentAvailable $name }
 
@@ -628,7 +628,7 @@ try {
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
       throw "install.ps1: git is required to clone $Repo (or pass -From <dir>)"
     }
-    $Tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("agent-add-" + [System.Guid]::NewGuid().ToString("N"))
+    $Tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("add-flow-" + [System.Guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $Tmp -Force | Out-Null
     $Src = Join-Path $Tmp "repo"
 
@@ -658,12 +658,12 @@ try {
 
   $workerSkill = Join-Path (Join-Path (Join-Path $Src "roles") "worker") "SKILL.md"
   if (-not (Test-Path -LiteralPath $workerSkill -PathType Leaf)) {
-    throw "install.ps1: $Src does not look like an agent-add checkout (missing roles/worker/SKILL.md)"
+    throw "install.ps1: $Src does not look like an add-flow checkout (missing roles/worker/SKILL.md)"
   }
   foreach ($name in $Subagents) {
     $subFile = Join-Path (Join-Path $Src "subagents") "$name.md"
     if (-not (Test-Path -LiteralPath $subFile -PathType Leaf)) {
-      throw "install.ps1: $Src does not look like an agent-add checkout (missing subagents/$name.md)"
+      throw "install.ps1: $Src does not look like an add-flow checkout (missing subagents/$name.md)"
     }
   }
 
@@ -738,7 +738,7 @@ try {
     }
   }
 
-  Write-Host "installed agent-add ($VersionLabel) in $Dest for provider $Provider"
+  Write-Host "installed add-flow ($VersionLabel) in $Dest for provider $Provider"
 } finally {
   if ($Tmp -and (Test-Path -LiteralPath $Tmp)) { Remove-Item -LiteralPath $Tmp -Recurse -Force }
 }

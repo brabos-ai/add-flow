@@ -1,7 +1,6 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/brabos-ai/agent-add/contracts/result.schema.json",
-  "title": "agent-add worker result v1",
+  "$id": "https://github.com/brabos-ai/add-flow/contracts/result.schema.json",
+  "title": "add-flow worker result v1",
   "description": "Structured output of one Worker run. Every required key is always present; use null for unknown or not applicable, never omit a required key. needs_approval is true exactly when status is needs-approval. reason is non-null when status is not done. wiki_update_needed is optional.",
   "type": "object",
   "additionalProperties": false,

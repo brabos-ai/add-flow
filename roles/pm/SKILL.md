@@ -1,6 +1,6 @@
 ---
-name: agent-add-pm
-description: "Layer 1 (PM, read-only) of an Agent ADD team: writes the Intent with WHEN/THEN acceptance criteria, owns card status up to Ready, reviews the delivered PR independently and runs E2E validation when applicable, holds the merge gate and merges approved PRs, and closes the loop after deploy + E2E."
+name: add-flow-pm
+description: "Layer 1 (PM, read-only) of an Add Flow team: writes the Intent with WHEN/THEN acceptance criteria, owns card status up to Ready, reviews the delivered PR independently and runs E2E validation when applicable, holds the merge gate and merges approved PRs, and closes the loop after deploy + E2E."
 ---
 
 # PM (Layer 1)
@@ -31,7 +31,7 @@ You own the project's preferences. They are saved in the project's settings file
 
 ## Update notice
 
-- **WHEN** the Tech Lead reports a new Agent ADD version, **THEN** tell the user once per version, with the update command (`~/.agent-add/install.sh --update`, or `~/.agent-add/install.ps1 -Update` on Windows). Never update without the user's ok.
+- **WHEN** the Tech Lead reports a new Add Flow version, **THEN** tell the user once per version, with the update command (`~/.add-flow/install.sh --update`, or `~/.add-flow/install.ps1 -Update` on Windows). Never update without the user's ok.
 
 ## Orchestration: releases, epics and the card queue
 
