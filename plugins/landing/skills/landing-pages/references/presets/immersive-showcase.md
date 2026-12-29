@@ -21,7 +21,7 @@
 - **Lighter version on phones:** fewer or simpler effects, lower-resolution media, no heavy 3D when the device is small or low-powered; the content and CTA stay the same.
 - **Readable text over effects:** keep >= 4.5:1 contrast (>= 3:1 for large text) with overlays, scrims, or solid text panels; text never depends on a moving background.
 - **Visual identity:** use the project's identity when it exists. When it does not, the Worker creates one (palette, typography, motion style) from the visual direction in the Intent and states it in the plan.
-- **Video:** reserve the container (aspect ratio, poster) and state the video's purpose. Video production is out of scope.
+- **Video:** reserve the container (aspect ratio, poster) and state the video's purpose. When a video needs to be produced, the Intent also lists `video` (video plugin).
 
 ## Tracking & Preset Checklist
 

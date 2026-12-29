@@ -72,6 +72,7 @@ CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" \
 
 - `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`: in a `-p` run the end of the turn ends the run, so background work could be cut off half done.
 - When the Intent lists a plugin skill in `Skills:`, add `--add-dir "$HOME/.agent-add/plugins"` so the Worker can read it, including on resume.
+- When the Intent lists `video`, also add `--add-dir` for the video folder, `"$HOME/.aav"` and the installed aav skills (`"$HOME/.claude/skills"`), and allow `Bash(aav:*)` and `Bash(ffmpeg:*)`, including on resume.
 - Grant only the permissions the Intent needs. Adjust `--allowedTools` to the project's toolchain. Do not default to `bypassPermissions`.
 - The Intent file lives outside the target repository (for example next to the worktree), so nothing is added to the target.
 

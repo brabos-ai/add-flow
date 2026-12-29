@@ -101,7 +101,7 @@ When the page sells a product, plan, or launch offer:
 - **SEO & Shareability:** unique `<title>` and `<meta name="description">`, single `<h1>`, canonical URL, Open Graph / Twitter tags, and valid JSON-LD (`Product`, `SoftwareApplication`, `Course`, or `FAQPage` matching visible content).
 - **Accessibility (WCAG AA):** semantic landmarks (`header`, `main`, `section`, `footer`), logical heading hierarchy, >= 4.5:1 text contrast (>= 3:1 large text/UI), keyboard-accessible FAQ/tabs/modals, `prefers-reduced-motion` respected on all reveal/scroll animations, descriptive `alt` text.
 - **Conversion Tracking:** define a typed event map (e.g., `lp_view`, `cta_click`, `video_start` / `video_progress` for VSL, `checkout_start`, `lead_submit` / `purchase`) with section/CTA identifiers; guard third-party pixels behind consent configuration and load analytics scripts non-blocking (`defer`/async).
-- **Video:** reserve each video's place (container with aspect ratio and poster) and state its purpose in the plan. Producing the video itself is out of scope for this skill.
+- **Video:** reserve each video's place (container with aspect ratio and poster) and state its purpose in the plan. When a video needs to be produced, the Intent also lists `video`; follow the [video skill](../../../video/skills/video/SKILL.md).
 
 ## Review & Audit Rubric
 

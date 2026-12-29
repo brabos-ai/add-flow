@@ -70,6 +70,7 @@ agy -p "$PROMPT" \
 ```
 
 - When the Intent lists a plugin skill in `Skills:`, add `--add-dir "$HOME/.agent-add/plugins"` so the Worker can read it, including on resume.
+- When the Intent lists `video`, also add `--add-dir` for the video folder, `"$HOME/.aav"` and the installed aav skills (`"$HOME/.gemini/config/skills"` or the folder the aav installer used), including on resume.
 - Grant only the permissions the Intent needs. Pre-authorize them in `~/.gemini/antigravity-cli/settings.json` when needed. Do not default to `--dangerously-skip-permissions`.
 - The Intent file lives outside the target repository (for example next to the worktree), so nothing is added to the target.
 - Model choice: `gemini-4-hydrogen-high` suits implementation. Use a stronger Gemini model (for example `gemini-4-neon-high`) for hard tasks.

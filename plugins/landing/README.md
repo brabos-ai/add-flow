@@ -20,4 +20,4 @@ The same lookup works for any plugin that ships skills under `plugins/<name>/ski
 
 ## Scope
 
-The skill plans, builds, and audits the page. It only reserves the place and purpose of videos; video production is out of scope.
+The skill plans, builds, and audits the page. It only reserves the place and purpose of videos. When a video needs to be produced, the Intent also lists `video` ([video plugin](../video/README.md)).

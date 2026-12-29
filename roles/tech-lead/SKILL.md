@@ -55,6 +55,8 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 
 - **Plugin skills:** when the Intent lists a plugin skill in `Skills:`, grant the Worker read access to the plugins folder with `--add-dir "$HOME/.agent-add/plugins"`.
 
+- **Video:** when the Intent lists `video`, give the Worker an absolute video folder next to the worktree (`<worktree-root>/<id>-<slug>-video/`), outside the repository, and grant write access to it as for the screenshot folder. Also grant access to the user-level aav installation (`$HOME/.aav`, which holds the `aav` command and its dependencies) and to the installed aav skills (`$HOME/.claude/skills` or `$HOME/.agents/skills`), and allow `Bash(aav:*)` and `Bash(ffmpeg:*)`.
+
 - Read the session id from the envelope (`session_id` for Claude Code, `conversation_id` for Antigravity). Resume **only** by that id, as the harness describes. Never use `-c` / `--continue`, never the newest session file.
 - The Worker CLI exits 0 whenever the model finishes (and `agy -p` can exit 0 even when an action was denied; check `stderr`). Judge by `structured_output.status`, not the exit code.
 - **WHEN** the project's provider has no `harnesses/<provider>.md` yet, **THEN** do not invent commands: notify the PM and stop.
@@ -84,10 +86,13 @@ Check all of these on the PR head SHA:
 5. **Result JSON** matches `contracts/result.schema.json` and names the same branch and PR.
 6. **Local unit tests**: when the project or the change has testable logic, local unit tests covering the change exist, are isolated (no database or external services) and pass, with their evidence in `checks`. Leave E2E validation to the PM, per the project's E2E preference.
 7. **Visual evidence**: when the change alters the UI and PM E2E validation is on, the before and after screenshots exist at the paths listed in the result (plus phone size when the project is responsive; a brand-new page has no before), outside the target repository. When the Intent lists `landing-pages`, both desktop and phone screenshots always exist, regardless of PM E2E validation or whether the project is marked responsive.
+8. **Video**: when the Intent lists `video`, the MP4, poster and captions exist at the absolute paths listed in `criteria[].evidence`, outside the target repository, and no video file is committed unless the Intent explicitly allows it.
 
 ## 4. Hand off to the PM
 
-Send the PM: PR URL, full head SHA, CI status, the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
+Send the PM: PR URL, full head SHA, CI status, the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. For a video, also send the MP4, poster and captions paths. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
+
+**Video-only card:** when the card only produces a video and changes no code, there is no PR. Validate the result JSON, the criteria evidence and the video files, check that the worktree has no commits and the target repository is unchanged, then hand the result to the PM with the video paths.
 
 ## 5. Review follow-up
 
