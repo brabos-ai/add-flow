@@ -1,6 +1,6 @@
 # Plugins
 
-Agent ADD works with **no plugins**. This file defines the extension points and lists the plugins. The **code context** plugins are implemented and the **board** plugin is a set of tool-agnostic instructions; transport stays reserved.
+Agent ADD works with **no plugins**. This file defines the extension points and lists the plugins. The **code context** and **skills** plugins are implemented and the **board** plugin is a set of tool-agnostic instructions; transport stays reserved.
 
 ## Contract
 
@@ -17,6 +17,7 @@ Agent ADD works with **no plugins**. This file defines the extension points and 
 | 1 | **Transport / communication** | How PM, Tech Lead and Worker exchange Intents, results and review verdicts, including across providers | `across-agents` — multi-provider agent-to-agent communication | hook only, not implemented yet |
 | 2 | **Board** | Optional tracking of Intents, status and PR links | Any board: Notion, Trello, GitHub Issues or another ([`board`](board/README.md)) | instructions |
 | 3 | **Code context** | Optional knowledge about the target codebase, kept outside it | [`knowledge-graph`](knowledge-graph/README.md) (GitNexus), [`wiki`](wiki/README.md) (OpenWiki-style) | implemented |
+| 4 | **Skills** | Optional skills the Worker loads from the Agent ADD installation when the Intent lists them in `Skills:` | [`landing`](landing/README.md) (landing pages) | implemented |
 
 ### 1. Transport / communication
 
@@ -34,3 +35,7 @@ Default: none; roles read the real code directly. Two plugins, both implemented 
 - **[`wiki`](wiki/README.md)** (OpenWiki-style): architectural memory in `~/.agent-add/wikis/<repo>/` with four fixed files (`architecture.md`, `modules.md`, `conventions.md`, `decisions.md`). Generated at onboarding and updated after merge only when a PR changed architecture, modules or conventions. The optional result field `wiki_update_needed` signals that update.
 
 Context from these plugins is a hint. Acceptance is still judged against the real code and diff.
+
+### 4. Skills
+
+Default: none. A skills plugin ships skill folders under `plugins/<name>/skills/<skill>/`, copied by the installers to `~/.agent-add/plugins/<name>/skills/<skill>/`. The Worker resolves a `Skills:` entry `<skill>` or `<skill>/<option>` to that `SKILL.md`, so nothing is installed in the target repository. See [`landing`](landing/README.md).

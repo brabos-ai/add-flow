@@ -26,6 +26,12 @@ jobs:
                    plugins/knowledge-graph/README.md plugins/wiki/README.md \
                    plugins/wiki/templates/architecture.md plugins/wiki/templates/modules.md \
                    plugins/wiki/templates/conventions.md plugins/wiki/templates/decisions.md \
+                   plugins/landing/README.md plugins/landing/skills/landing-pages/SKILL.md \
+                   plugins/landing/skills/landing-pages/references/presets/saas-modern.md \
+                   plugins/landing/skills/landing-pages/references/presets/minimal.md \
+                   plugins/landing/skills/landing-pages/references/presets/vsl.md \
+                   plugins/landing/skills/landing-pages/references/presets/infoproduct-launch.md \
+                   plugins/landing/skills/landing-pages/references/presets/immersive-showcase.md \
                    install.sh install.ps1 \
                    subagents/README.md subagents/explorer.md subagents/reviewer.md subagents/implementer.md; do
             if [ -f "$f" ]; then echo "ok      $f"; else echo "MISSING $f"; missing=1; fi
@@ -792,6 +798,52 @@ jobs:
           } finally {
             $env:USERPROFILE = $prevProfile
             Remove-Item -LiteralPath $tmpBase -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Landing plugin is installed and its skill resolves from Skills
+        run: |
+          set -euo pipefail
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+          files="README.md skills/landing-pages/SKILL.md skills/landing-pages/references/presets/saas-modern.md skills/landing-pages/references/presets/minimal.md skills/landing-pages/references/presets/vsl.md skills/landing-pages/references/presets/infoproduct-launch.md skills/landing-pages/references/presets/immersive-showcase.md"
+          HOME="$TMP/sh" ./install.sh --from . --provider claude >/dev/null
+          for f in $files; do
+            cmp "plugins/landing/$f" "$TMP/sh/.agent-add/plugins/landing/$f"
+          done
+          echo "ok   install.sh copied the landing plugin to ~/.agent-add/plugins/landing"
+          # Resolve a Skills: entry the way the Worker contract says.
+          entry="$(printf 'Skills: landing-pages/immersive-showcase\n' | sed -n 's/^Skills: //p' | cut -d, -f1 | tr -d ' ')"
+          skill="${entry%%/*}"; preset="${entry#*/}"
+          found="$(ls "$TMP/sh"/.agent-add/plugins/*/skills/"$skill"/SKILL.md)"
+          test -f "$found"
+          test -f "$(dirname "$found")/references/presets/$preset.md"
+          grep -qx "name: $skill" "$found"
+          echo "ok   Skills: $entry resolves to $found and preset $preset"
+          if ls "$TMP/sh"/.agent-add/plugins/*/skills/no-such-skill/SKILL.md >/dev/null 2>&1; then
+            echo "FAIL: unknown skill resolved"; exit 1
+          fi
+          echo "ok   unknown skill does not resolve"
+
+      - name: install.ps1 installs the landing plugin (pwsh)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $h = Join-Path ([System.IO.Path]::GetTempPath()) ("agent add landing " + [System.Guid]::NewGuid().ToString("N"))
+          $prev = $env:USERPROFILE
+          try {
+            $env:USERPROFILE = $h
+            New-Item -ItemType Directory -Path $h | Out-Null
+            ./install.ps1 -From . -Provider claude | Out-Host
+            $files = @("README.md", "skills/landing-pages/SKILL.md") + (@("saas-modern", "minimal", "vsl", "infoproduct-launch", "immersive-showcase") | ForEach-Object { "skills/landing-pages/references/presets/$_.md" })
+            foreach ($f in $files) {
+              $dst = Join-Path $h ".agent-add/plugins/landing/$f"
+              if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) { throw "missing $dst" }
+              if ((Get-FileHash "plugins/landing/$f").Hash -ne (Get-FileHash $dst).Hash) { throw "differs $f" }
+            }
+            Write-Host "ok   install.ps1 copied the landing plugin to ~/.agent-add/plugins/landing"
+          } finally {
+            $env:USERPROFILE = $prev
+            Remove-Item -LiteralPath $h -Recurse -Force -ErrorAction SilentlyContinue
           }
 
       - name: Commit author and committer emails are noreply

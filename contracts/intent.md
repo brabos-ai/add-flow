@@ -43,6 +43,8 @@ Each open question with a recommendation, or `None` when everything is closed. *
 
 `Skills: <skill>, <skill>` — skills the Worker must apply for this card. Omit this section when no skill applies; then nothing changes.
 
+A skill shipped by a plugin is named `<skill>` or `<skill>/<option>`. For the optional landing plugin: `Skills: landing-pages/<preset>`, with `<preset>` one of `saas-modern`, `minimal`, `vsl`, `infoproduct-launch`, `immersive-showcase`. For a landing page, also state the audience, the goal and the visual direction, and ask for visual evidence on desktop and phone.
+
 ## Context / references
 
 - Target repository: <owner/repo>

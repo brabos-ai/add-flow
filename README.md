@@ -28,7 +28,7 @@ Agent ADD lives in **this** repository and in the bots' own instructions. On a t
 - no remote docs branch and no docs commits;
 - the Intent and the result travel in prompts and messages, or in an optional external board plugin;
 - worktrees are created **outside** the target checkout and removed by the Tech Lead when starting the next item after the merge;
-- plugins (transport, board, code context) run outside the target repository.
+- plugins (transport, board, code context, skills) run outside the target repository.
 
 ## Layout
 
@@ -41,7 +41,7 @@ contracts/intent.md          Input template: problem, goal, what we expect, WHEN
 contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
 harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
 harnesses/antigravity.md     Harness for Antigravity (agy -p)
-plugins/README.md            Extension points: transport, board, code context
+plugins/README.md            Extension points: transport, board, code context, skills
 plugins/knowledge-graph/     Code context plugin: GitNexus index outside the target repo
 plugins/wiki/                Code context plugin: architectural wiki outside the target repo
 bot-factory/README.md        How [CODE] Bot Factory creates project bots on this model
@@ -137,7 +137,7 @@ By default, each card goes straight to the project's base branch. When an epic's
 
 ## Plugins
 
-Optional, off by default, and always outside the target repository. Three categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
+Optional, off by default, and always outside the target repository. Four categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues), **skills**: [`landing`](plugins/landing/README.md) (landing pages, loaded by the Worker from `~/.agent-add/plugins/landing/` when the Intent lists `Skills: landing-pages/<preset>`) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
 
 ## Status
 
