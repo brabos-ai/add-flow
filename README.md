@@ -8,12 +8,12 @@ installers. There is no CLI and no runtime, and nothing is ever installed into a
 
 | Layer | Role | Access | Owns |
 |---|---|---|---|
-| 1 | **PM** — [`roles/pm/SKILL.md`](roles/pm/SKILL.md) | Read-only | The Intent (`contracts/intent.md`) with `WHEN`/`THEN` acceptance criteria, independent PR review, merge gate |
-| 2 | **Tech Lead** — [`roles/tech-lead/SKILL.md`](roles/tech-lead/SKILL.md) | Read-only on code | Isolated git worktree, launching and resuming the Worker, validating CI + evidence + `noreply` authorship, handoff to the PM, merge only after approval |
+| 1 | **PM** — [`roles/pm/SKILL.md`](roles/pm/SKILL.md) | Read-only | The Intent (`contracts/intent.md`) with `WHEN`/`THEN` acceptance criteria, independent PR review, merge gate and merge on GitHub |
+| 2 | **Tech Lead** — [`roles/tech-lead/SKILL.md`](roles/tech-lead/SKILL.md) | Read-only on code | Isolated git worktree, launching and resuming the Worker, validating CI + evidence + `noreply` authorship, handoff to the PM, cleanup of merged items when starting the next one |
 | 3 | **Worker** — [`roles/worker/SKILL.md`](roles/worker/SKILL.md) | Read-write, only inside its own worktree | A disposable headless coding session (`claude -p`) that implements the Intent, commits, pushes, opens the PR and returns [`contracts/result.schema.json`](contracts/result.schema.json) |
 
 ```
-PM ──intent──▶ Tech Lead ──worktree + claude -p──▶ Worker ──PR + result JSON──▶ Tech Lead ──validated PR──▶ PM ──approve──▶ Tech Lead merges
+PM ──intent──▶ Tech Lead ──worktree + claude -p──▶ Worker ──PR + result JSON──▶ Tech Lead ──validated PR──▶ PM approves and merges
 ```
 
 ## Core subagents (on demand)
@@ -27,7 +27,7 @@ Agent ADD lives in **this** repository and in the bots' own instructions. On a t
 - no file installed in the target repository (no `.codeadd/`, no skills folder, no config);
 - no remote docs branch and no docs commits;
 - the Intent and the result travel in prompts and messages, or in an optional external board plugin;
-- worktrees are created **outside** the target checkout and removed after the merge;
+- worktrees are created **outside** the target checkout and removed by the Tech Lead when starting the next item after the merge;
 - plugins (transport, board, code context) run outside the target repository.
 
 ## Layout
@@ -129,7 +129,7 @@ and fall back to `main` if no release tag has been published yet.
 
 3. **Worker** implements, commits with a `noreply` email, pushes, opens the PR and returns the result JSON.
 4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, then hands the PR to the PM.
-5. **PM** reviews the PR against the Intent and approves or rejects. The Tech Lead merges **only** after approval (or directly after PM approval + green CI when configured in project onboarding).
+5. **PM** reviews the PR against the Intent and approves or rejects. The PM merges **only** the full head SHA it reviewed, after the stakeholder's explicit approval (or directly after PM approval + green CI when configured in project onboarding).
 
 ## Plugins
 

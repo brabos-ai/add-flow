@@ -143,7 +143,7 @@ claude -p "<answer or follow-up>" --resume <session_id> \
 
 ## 5. Clean up
 
-After the PR is merged, **and** when the item is canceled or abandoned, from the target checkout:
+When starting the next item, for each of your own PRs confirmed as merged on GitHub, **and** immediately when the item is canceled or abandoned, from the target checkout:
 
 ```bash
 tmux kill-session -t "add-<id>-<slug>"   # only if it is still running
