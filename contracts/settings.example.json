@@ -17,7 +17,12 @@
       "deletions": "stakeholder-sign-off"
     },
     "plugins": {
-      "across-agents": false
+      "across-agents": false,
+      "adversarial-review": true
+    },
+    "adversarial_review": {
+      "harness": "claude-code",
+      "model": "sonnet"
     },
     "stakeholder": {
       "channel": "chat",
