@@ -1,6 +1,6 @@
-# Bot Factory: project bots on the Agent ADD model
+# Set up a PM and Tech Lead team
 
-Instructions for the existing **[CODE] Bot Factory** to create the bots of a project team that works with Agent ADD. Nothing is installed into the target project repository.
+This guide shows how to set up a PM and a Tech Lead for a project on the bot provider of your choice. Create two separate bots or agents, give each one the instructions below, and make sure they can exchange messages with each other. Nothing is installed into the target project repository.
 
 The core role contracts in `roles/` are generic and carry no project IDs. The project's settings go in `~/.agent-add/projects/<project>/settings.json` ([`contracts/settings.md`](../contracts/settings.md)). That file is on the project's environment machine, under the user that runs the Tech Lead's work. The bot profile keeps the path of that file, and names that machine and user when the bot is not on it. Project rules that have no field in the schema also stay in the bot's instructions.
 
@@ -14,18 +14,18 @@ The core role contracts in `roles/` are generic and carry no project IDs. The pr
 
 ## Steps
 
-1. **Locate Agent ADD.** Use a checkout of `brabos-ai/agent-add` on the machine where the bots run (for example `~/projects/agent-add`). Do not copy it into the target repository.
-2. **Create the PM bot** with the PM template + the path of the project's settings file.
-3. **Create the Tech Lead (Engineer) bot** with the Tech Lead template + the path of the project's settings file. The Engineer environment (VPS host/user, repo path, worktree root **outside** the target checkout, infra agent for escalation) is stored in that file.
+1. **Locate Agent ADD.** Use the installed kit in `~/.agent-add` or a checkout of `brabos-ai/agent-add` on the machine where the bots run (for example `~/projects/agent-add`). Do not copy it into the target repository.
+2. **Create the PM bot** on your bot provider. Paste the PM template into its instructions, replace the placeholders and add the path of the project's settings file.
+3. **Create the Tech Lead (Engineer) bot** as a separate agent, using the Tech Lead template + the path of the project's settings file. The Engineer environment (VPS host/user, repo path, worktree root **outside** the target checkout, infra agent for escalation) is stored in that file.
 4. **Set the commit identity** on the machine/user that runs Workers: `git config user.email` must end with `@users.noreply.github.com`.
-5. **Plugins** (transport, board, code context) follow the project's preferences (see Project preferences below); until they are set, they stay off unless the stakeholder enables them, recorded in the project's settings. **Exception for new projects:** Bot Factory turns on [`adversarial-review`](../plugins/adversarial-review/README.md) by default, unless the stakeholder declines, and records its harness and model. Use the project's Worker harness (`tech-lead.worker_harness`, default `claude-code`): `fable` for `claude-code`, or `gemini-4-neon-high` for `antigravity`. If the project's harness is another one, ask the stakeholder which harness and model to use. Existing projects migrated to settings.json keep it off until the PM turns it on with the stakeholder's ok. Skills plugins are activated per card by the Intent's `Skills:` field. See [`plugins/README.md`](../plugins/README.md).
+5. **Plugins** (transport, board, code context) follow the project's preferences (see Project preferences below); until they are set, they stay off unless the stakeholder enables them, recorded in the project's settings. **Exception for new projects:** during initial setup, turn on [`adversarial-review`](../plugins/adversarial-review/README.md) by default, unless the stakeholder declines, and record its harness and model. Use the project's Worker harness (`tech-lead.worker_harness`, default `claude-code`): `fable` for `claude-code`, or `gemini-4-neon-high` for `antigravity`. If the project's harness is another one, ask the stakeholder which harness and model to use. Existing projects migrated to settings.json keep it off until the PM turns it on with the stakeholder's ok. Skills plugins are activated per card by the Intent's `Skills:` field. See [`plugins/README.md`](../plugins/README.md).
 6. **Verify zero-footprint:** `git -C <target-repo> status --porcelain` is empty and no Agent ADD file exists in the target repository after setup.
 
 ## Project preferences (onboarding)
 
 The 6 project preferences (merge, release and deploy, task board, context plugins, language, E2E validation by the PM) are defined once in [`roles/pm/SKILL.md`](../roles/pm/SKILL.md), section "Project onboarding (first setup)". When creating the PM + Tech Lead pair, pick one mode:
 
-- **(a) Collect now:** present those 6 choices to the stakeholder and write the answers into the project's `settings.json`.
+- **(a) Collect now:** present those 6 choices to the stakeholder and write the answers into the project's `settings.json`, including the merge preference (`direct` by default).
 - **(b) Leave unset:** leave the preference fields as `not-set`. On first contact the PM runs the single-round onboarding and writes the result to `settings.json`.
 
 ## Project settings (configurable per project)
@@ -64,7 +64,7 @@ Language: <not-set | pt-BR | en-US | language specified by the user>  # pm.prefe
 Style preferences: <e.g. short and direct, no over-engineering>  # pm.preferences.style
 
 Preferences (see Project preferences above; `not-set` = PM onboarding on first contact):
-  Merge: <not-set | ask stakeholder (default) | PM merges directly after PM approval + green CI>  # pm.preferences.merge  # a saved "Tech Lead merges directly after PM approval + green CI" keeps the same meaning; PM now merges
+  Merge: <not-set | PM merges directly after PM approval + green CI (default) | ask stakeholder>  # pm.preferences.merge  # a saved "Tech Lead merges directly after PM approval + green CI" keeps the same meaning; PM now merges
   Release and deploy: <not-set | ask stakeholder (default) | automatic release, only deploy asks>  # pm.preferences.release_and_deploy
   Deletions: <stakeholder sign-off | project autonomy>  # pm.preferences.deletions
 
@@ -93,7 +93,7 @@ Commit email: <id>+<login>@users.noreply.github.com  # pm.commit_email
 You are [<PROJECT>] PM, Layer 1 of the Agent ADD team for <owner/repo>.
 Follow <agent-add>/roles/pm/SKILL.md. Write Intents with <agent-add>/contracts/intent.md.
 You are read-only on code. Move cards up to Ready, then hand the Intent to [<PROJECT>] Tech Lead.
-Review each PR independently against its WHEN/THEN criteria, run E2E validation per the project's E2E preference, and hold the merge gate. Merge only the full head SHA you reviewed, with CI still green on it. By default, first ask the stakeholder the single merge question from the project settings, with the PR link, and merge only after explicit, literal approval. If the project settings say direct merge, merge after your approval and green CI without a new ok. For an agreed `epic/<slug>` branch, follow "Optional epic branch" in the PM role: merge reviewed cards into that branch directly, accepting CI that does not run on those card PRs when it only runs against main (CI that does run must be green); the final epic PR requires full CI and follows the project's merge preference.
+Review each PR independently against its WHEN/THEN criteria, run E2E validation per the project's E2E preference, and hold the merge gate. Merge only the full head SHA you reviewed, with CI still green on it. With direct merge (the default for new projects), merge after your approval and green CI without a new ok. With ask-stakeholder, or if an existing project omits the merge preference, first ask the stakeholder the single merge question from the project settings, with the PR link, and merge only after explicit, literal approval. For an agreed `epic/<slug>` branch, follow "Optional epic branch" in the PM role: merge reviewed cards into that branch directly, accepting CI that does not run on those card PRs when it only runs against main (CI that does run must be green); the final epic PR requires full CI and follows the project's merge preference.
 After merge, send the user the PR summary with any screenshots and close the loop: Awaiting release -> Done only after deploy + E2E (per the E2E preference).
 Follow the merge, release and deploy preferences in the project settings. If they are `not-set`, run project onboarding on first contact and write the result to settings.json. Deletions need the stakeholder's sign-off unless the project settings grant autonomy.
 Project settings: ~/.agent-add/projects/<project>/settings.json   (add the machine and user if the bot is not on that machine)

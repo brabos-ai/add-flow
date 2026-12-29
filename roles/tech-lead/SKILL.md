@@ -84,7 +84,7 @@ Check all of these on the PR head SHA:
    git -C <worktree> log origin/main..HEAD --format="%H %an <%ae> | %cn <%ce>"
    ```
    Any other email: send it back to the Worker before handoff. For the epic branch and its final PR, accept exactly `noreply@github.com` as committer only.
-4. **Zero-footprint**: the diff adds no Agent ADD files, no `.codeadd/`, and no docs-only branch was pushed.
+4. **Zero-footprint**: the diff adds no Agent ADD files and no docs-only branch was pushed.
 5. **Result JSON** matches `contracts/result.schema.json` and names the same branch and PR.
 6. **Local unit tests**: when the project or the change has testable logic, local unit tests covering the change exist, are isolated (no database or external services) and pass, with their evidence in `checks`. Leave E2E validation to the PM, per the project's E2E preference.
 7. **Visual evidence**: when the change alters the UI and PM E2E validation is on, the before and after screenshots exist at the paths listed in the result (plus phone size when the project is responsive; a brand-new page has no before), outside the target repository. When the Intent lists `landing-pages`, both desktop and phone screenshots always exist, regardless of PM E2E validation or whether the project is marked responsive.

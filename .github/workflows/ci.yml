@@ -19,7 +19,7 @@ jobs:
       - name: Required files exist
         run: |
           missing=0
-          for f in README.md roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/worker/SKILL.md \
+          for f in README.md LICENSE roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/worker/SKILL.md \
                    contracts/intent.md contracts/result.schema.json contracts/settings.md contracts/settings.schema.json contracts/settings.example.json harnesses/claude-code.md harnesses/antigravity.md \
                    plugins/README.md bot-factory/README.md .github/workflows/ci.yml .gitignore \
                    plugins/board/README.md \
@@ -1085,6 +1085,127 @@ jobs:
           } finally {
             $env:USERPROFILE = $prev
             Remove-Item -LiteralPath $h -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: One-line install piped into bash records the repository
+        run: |
+          set -euo pipefail
+          T="$(mktemp -d)"
+          trap 'rm -rf "$T"' EXIT
+          git init -q --bare -b main "$T/bare.git"
+          git init -q -b main "$T/seed"
+          git -C "$T/seed" config user.name CI
+          git -C "$T/seed" config user.email ci@users.noreply.github.com
+          cp -R README.md roles contracts harnesses plugins bot-factory install.sh install.ps1 subagents "$T/seed/"
+          git -C "$T/seed" add .
+          git -C "$T/seed" commit -q -m v1
+          git -C "$T/seed" tag v0.3.0
+          git -C "$T/seed" push -q "$T/bare.git" main --tags
+
+          # Redirect only Git's access to the default public repository to a local stand-in.
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="url.$T/bare.git.insteadOf"
+          export GIT_CONFIG_VALUE_0="https://github.com/brabos-ai/agent-add.git"
+          unset AGENT_ADD_REPO AGENT_ADD_REF
+          grep -Fq 'curl -fsSL https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.sh | bash' README.md
+          grep -Fq 'install.sh | bash -s -- --provider codex' README.md
+
+          mkdir -p "$T/empty"
+          cd "$T/empty"
+          cat "$T/seed/install.sh" | HOME="$T/default" bash >"$T/out" 2>&1 || { cat "$T/out"; exit 1; }
+          cat "$T/seed/install.sh" | HOME="$T/codex" bash -s -- --provider codex >"$T/out" 2>&1 || { cat "$T/out"; exit 1; }
+          [ -f "$T/default/.claude/skills/agent-add-worker/SKILL.md" ]
+          [ -f "$T/codex/.agents/skills/agent-add-worker/SKILL.md" ]
+          for h in "$T/default" "$T/codex"; do
+            [ "$(cat "$h/.agent-add/REPO")" = "https://github.com/brabos-ai/agent-add.git" ]
+            grep -q '^v0.3.0 ' "$h/.agent-add/VERSION"
+          done
+
+          git -C "$T/seed" commit -q --allow-empty -m v2
+          git -C "$T/seed" tag v0.3.1
+          git -C "$T/seed" push -q "$T/bare.git" main --tags
+          HOME="$T/default" "$T/default/.agent-add/install.sh" --update </dev/null
+          grep -q '^v0.3.1 ' "$T/default/.agent-add/VERSION"
+          echo "ok   piped install.sh: default and codex, repository saved, update works"
+
+      - name: One-line install with PowerShell records the repository (pwsh)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $t = Join-Path ([IO.Path]::GetTempPath()) ("agent-add-oneline-" + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $t | Out-Null
+          $prevProfile = $env:USERPROFILE
+          $prevHome = $env:HOME
+          $prevCount = $env:GIT_CONFIG_COUNT
+          $prevKey = $env:GIT_CONFIG_KEY_0
+          $prevValue = $env:GIT_CONFIG_VALUE_0
+          try {
+            $bare = Join-Path $t "bare.git"
+            $seed = Join-Path $t "seed"
+            git init -q --bare -b main $bare
+            git init -q -b main $seed
+            git -C $seed config user.name CI
+            git -C $seed config user.email ci@users.noreply.github.com
+            foreach ($item in "README.md","roles","contracts","harnesses","plugins","bot-factory","install.sh","install.ps1","subagents") {
+              Copy-Item -Recurse $item (Join-Path $seed $item)
+            }
+            git -C $seed add .
+            git -C $seed commit -q -m v1
+            git -C $seed tag v0.3.0
+            git -C $seed push -q $bare main --tags
+            if ($LASTEXITCODE -ne 0) { throw "could not create local repository" }
+
+            $env:GIT_CONFIG_COUNT = "1"
+            $env:GIT_CONFIG_KEY_0 = "url.$bare.insteadOf"
+            $env:GIT_CONFIG_VALUE_0 = "https://github.com/brabos-ai/agent-add.git"
+            $readme = Get-Content -Raw README.md
+            foreach ($line in @(
+              '& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1)))',
+              '& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1))) -Provider codex'
+            )) {
+              if (-not $readme.Contains($line)) { throw "README does not document: $line" }
+            }
+
+            $global:AgentAddStandIn = Join-Path $seed "install.ps1"
+            Remove-Item Alias:irm -Force -ErrorAction SilentlyContinue
+            function global:irm {
+              param([string]$Uri)
+              if ($Uri -ne "https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1") { throw "unexpected URL: $Uri" }
+              Get-Content -Raw -LiteralPath $global:AgentAddStandIn
+            }
+
+            $defaultHome = Join-Path $t "default"
+            New-Item -ItemType Directory -Path $defaultHome | Out-Null
+            $env:USERPROFILE = $defaultHome
+            & ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1))) | Out-Host
+
+            $codexHome = Join-Path $t "codex"
+            New-Item -ItemType Directory -Path $codexHome | Out-Null
+            $env:USERPROFILE = $codexHome
+            & ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1))) -Provider codex | Out-Host
+
+            if (-not (Test-Path (Join-Path $defaultHome ".claude/skills/agent-add-worker/SKILL.md"))) { throw "default provider not installed" }
+            if (-not (Test-Path (Join-Path $codexHome ".agents/skills/agent-add-worker/SKILL.md"))) { throw "codex provider not installed" }
+            foreach ($h in @($defaultHome, $codexHome)) {
+              $saved = (Get-Content -Raw (Join-Path $h ".agent-add/REPO")).Trim()
+              if ($saved -ne "https://github.com/brabos-ai/agent-add.git") { throw "unexpected saved repository: $saved" }
+            }
+
+            git -C $seed commit -q --allow-empty -m v2
+            git -C $seed tag v0.3.1
+            git -C $seed push -q $bare main --tags
+            $env:USERPROFILE = $defaultHome
+            pwsh -NoProfile -File (Join-Path $defaultHome ".agent-add/install.ps1") -Update | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "update failed" }
+            if ((Get-Content -Raw (Join-Path $defaultHome ".agent-add/VERSION")) -notmatch '^v0.3.1 ') { throw "update did not install v0.3.1" }
+            Write-Host "ok   PowerShell one-line install: default and codex, repository saved, update works"
+          } finally {
+            $env:USERPROFILE = $prevProfile
+            $env:HOME = $prevHome
+            $env:GIT_CONFIG_COUNT = $prevCount
+            $env:GIT_CONFIG_KEY_0 = $prevKey
+            $env:GIT_CONFIG_VALUE_0 = $prevValue
+            Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue
           }
 
       - name: Commit author and committer emails are noreply

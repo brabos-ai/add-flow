@@ -4,7 +4,7 @@ Agent ADD works with **no plugins**. This file defines the extension points and 
 
 ## Contract
 
-- A plugin is **optional** and **off by default**, with one exception: Bot Factory turns on [`adversarial-review`](adversarial-review/README.md) for new projects unless the stakeholder declines. Without any plugins, the team works through direct messages between bots and the Intent/result contracts.
+- A plugin is **optional** and **off by default**, with one exception: initial setup turns on [`adversarial-review`](adversarial-review/README.md) for new projects unless the stakeholder declines. Without any plugins, the team works through direct messages between bots and the Intent/result contracts.
 - A plugin **never writes into the target repository** and never creates a remote docs branch there. Its data lives in Agent ADD's own storage or in an external service. Zero-footprint holds with or without plugins.
 - A plugin never changes the layer boundaries: PM and Tech Lead stay read-only on code, the Worker stays inside its worktree, and the merge gate stays with the PM.
 - A plugin is enabled per project, in the project's settings, not by files committed to the target repository. The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`; `pm.plugins` is a map of booleans for the plugins those preferences do not cover, for example `{"across-agents": false}`.

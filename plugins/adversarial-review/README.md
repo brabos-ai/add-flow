@@ -4,7 +4,7 @@ A second look at the Intent before the PM dispatches it to the Tech Lead. It rev
 
 ## Enable
 
-Enable with `pm.plugins` → `"adversarial-review": true` in settings.json. Missing or `false` means off. Bot Factory turns it on for new projects unless the stakeholder declines; this is the only exception to plugins being off by default. Migrated projects stay off until the PM turns it on with the stakeholder's ok. See [`contracts/settings.md`](../../contracts/settings.md).
+Enable with `pm.plugins` → `"adversarial-review": true` in settings.json. Missing or `false` means off. Initial setup turns it on for new projects unless the stakeholder declines; this is the only exception to plugins being off by default. Migrated projects stay off until the PM turns it on with the stakeholder's ok. See [`contracts/settings.md`](../../contracts/settings.md).
 
 ## When to run
 
