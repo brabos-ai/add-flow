@@ -18,7 +18,7 @@ The engine is [Anything as Video](https://github.com/brabos-ai/anything-as-video
 
 ## Where the skill lives
 
-The installers copy this folder to `~/.agent-add/plugins/video/`. The Worker reads it from there through the same `Skills:` lookup as the landing plugin, so nothing is installed in the target repository.
+The installers copy this folder to `~/.add-flow/plugins/video/`. The Worker reads it from there through the same `Skills:` lookup as the landing plugin, so nothing is installed in the target repository.
 
 ## Output
 

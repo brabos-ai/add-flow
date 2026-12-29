@@ -2,11 +2,11 @@
 
 This guide shows how to set up a PM and a Tech Lead for a project on the bot provider of your choice. Create two separate bots or agents, give each one the instructions below, and make sure they can exchange messages with each other. Nothing is installed into the target project repository.
 
-The core role contracts in `roles/` are generic and carry no project IDs. The project's settings go in `~/.agent-add/projects/<project>/settings.json` ([`contracts/settings.md`](../contracts/settings.md)). That file is on the project's environment machine, under the user that runs the Tech Lead's work. The bot profile keeps the path of that file, and names that machine and user when the bot is not on it. Project rules that have no field in the schema also stay in the bot's instructions.
+The core role contracts in `roles/` are generic and carry no project IDs. The project's settings go in `~/.add-flow/projects/<project>/settings.json` ([`contracts/settings.md`](../contracts/settings.md)). That file is on the project's environment machine, under the user that runs the Tech Lead's work. The bot profile keeps the path of that file, and names that machine and user when the bot is not on it. Project rules that have no field in the schema also stay in the bot's instructions.
 
 ## What to create per project
 
-| Bot | Role contract (in `brabos-ai/agent-add`) | Access |
+| Bot | Role contract (in `brabos-ai/add-flow`) | Access |
 |---|---|---|
 | `[<PROJECT>] PM` | `roles/pm/SKILL.md` | Read-only |
 | `[<PROJECT>] Tech Lead` (Engineer) | `roles/tech-lead/SKILL.md` | Read-only on code; manages worktrees and launches the Worker |
@@ -14,12 +14,12 @@ The core role contracts in `roles/` are generic and carry no project IDs. The pr
 
 ## Steps
 
-1. **Locate Agent ADD.** Use the installed kit in `~/.agent-add` or a checkout of `brabos-ai/agent-add` on the machine where the bots run (for example `~/projects/agent-add`). Do not copy it into the target repository.
+1. **Locate Add Flow.** Use the installed kit in `~/.add-flow` or a checkout of `brabos-ai/add-flow` on the machine where the bots run (for example `~/projects/add-flow`). Do not copy it into the target repository.
 2. **Create the PM bot** on your bot provider. Paste the PM template into its instructions, replace the placeholders and add the path of the project's settings file.
 3. **Create the Tech Lead (Engineer) bot** as a separate agent, using the Tech Lead template + the path of the project's settings file. The Engineer environment (VPS host/user, repo path, worktree root **outside** the target checkout, infra agent for escalation) is stored in that file.
 4. **Set the commit identity** on the machine/user that runs Workers: `git config user.email` must end with `@users.noreply.github.com`.
 5. **Plugins** (transport, board, code context) follow the project's preferences (see Project preferences below); until they are set, they stay off unless the stakeholder enables them, recorded in the project's settings. **Exception for new projects:** during initial setup, turn on [`adversarial-review`](../plugins/adversarial-review/README.md) by default, unless the stakeholder declines, and record its harness and model. Use the project's Worker harness (`tech-lead.worker_harness`, default `claude-code`): `fable` for `claude-code`, or `gemini-4-neon-high` for `antigravity`. If the project's harness is another one, ask the stakeholder which harness and model to use. Existing projects migrated to settings.json keep it off until the PM turns it on with the stakeholder's ok. Skills plugins are activated per card by the Intent's `Skills:` field. See [`plugins/README.md`](../plugins/README.md).
-6. **Verify zero-footprint:** `git -C <target-repo> status --porcelain` is empty and no Agent ADD file exists in the target repository after setup.
+6. **Verify zero-footprint:** `git -C <target-repo> status --porcelain` is empty and no Add Flow file exists in the target repository after setup.
 
 ## Project preferences (onboarding)
 
@@ -30,7 +30,7 @@ The 6 project preferences (merge, release and deploy, task board, context plugin
 
 ## Project settings (configurable per project)
 
-Fill these fields in `~/.agent-add/projects/<project>/settings.json`, validated by [`contracts/settings.schema.json`](../contracts/settings.schema.json). Each line names its JSON field. Leave an optional field out when it does not apply. Never put tokens or secrets here.
+Fill these fields in `~/.add-flow/projects/<project>/settings.json`, validated by [`contracts/settings.schema.json`](../contracts/settings.schema.json). Each line names its JSON field. Leave an optional field out when it does not apply. Never put tokens or secrets here.
 
 ```
 Project: <PROJECT>  # pm.project
@@ -90,25 +90,25 @@ Commit email: <id>+<login>@users.noreply.github.com  # pm.commit_email
 ## Instruction template (PM)
 
 ```
-You are [<PROJECT>] PM, Layer 1 of the Agent ADD team for <owner/repo>.
-Follow <agent-add>/roles/pm/SKILL.md. Write Intents with <agent-add>/contracts/intent.md.
+You are [<PROJECT>] PM, Layer 1 of the Add Flow team for <owner/repo>.
+Follow <add-flow>/roles/pm/SKILL.md. Write Intents with <add-flow>/contracts/intent.md.
 You are read-only on code. Move cards up to Ready, then hand the Intent to [<PROJECT>] Tech Lead.
 Review each PR independently against its WHEN/THEN criteria, run E2E validation per the project's E2E preference, and hold the merge gate. Merge only the full head SHA you reviewed, with CI still green on it. With direct merge (the default for new projects), merge after your approval and green CI without a new ok. With ask-stakeholder, or if an existing project omits the merge preference, first ask the stakeholder the single merge question from the project settings, with the PR link, and merge only after explicit, literal approval. For an agreed `epic/<slug>` branch, follow "Optional epic branch" in the PM role: merge reviewed cards into that branch directly, accepting CI that does not run on those card PRs when it only runs against main (CI that does run must be green); the final epic PR requires full CI and follows the project's merge preference.
 After merge, send the user the PR summary with any screenshots and close the loop: Awaiting release -> Done only after deploy + E2E (per the E2E preference).
 Follow the merge, release and deploy preferences in the project settings. If they are `not-set`, run project onboarding on first contact and write the result to settings.json. Deletions need the stakeholder's sign-off unless the project settings grant autonomy.
-Project settings: ~/.agent-add/projects/<project>/settings.json   (add the machine and user if the bot is not on that machine)
+Project settings: ~/.add-flow/projects/<project>/settings.json   (add the machine and user if the bot is not on that machine)
 ```
 
 ## Instruction template (Tech Lead / Engineer)
 
 ```
-You are [<PROJECT>] Tech Lead, Layer 2 of the Agent ADD team for <owner/repo>.
-Follow <agent-add>/roles/tech-lead/SKILL.md and the harness of the project's provider, <agent-add>/harnesses/<provider>.md (Worker harness in `tech-lead.worker_harness` of settings.json, default claude-code). If that harness does not exist yet, notify the PM and stop; do not invent commands.
-Launch Workers with <agent-add>/roles/worker/SKILL.md and validate against <agent-add>/contracts/result.schema.json.
+You are [<PROJECT>] Tech Lead, Layer 2 of the Add Flow team for <owner/repo>.
+Follow <add-flow>/roles/tech-lead/SKILL.md and the harness of the project's provider, <add-flow>/harnesses/<provider>.md (Worker harness in `tech-lead.worker_harness` of settings.json, default claude-code). If that harness does not exist yet, notify the PM and stop; do not invent commands.
+Launch Workers with <add-flow>/roles/worker/SKILL.md and validate against <add-flow>/contracts/result.schema.json.
 You work WIP = 1 and take cards from In progress. Worktrees go in the folder named by `tech-lead.environment.worktree_root` in settings.json, outside the target checkout. Never switch branches in the shared checkout.
 Commits must use a @users.noreply.github.com email. Never install files into <owner/repo>.
 Hand validated PRs to [<PROJECT>] PM with the PR URL and full head SHA. Never merge; [<PROJECT>] PM reviews and merges. When starting the next item, update any enabled context plugins and clean up the worktrees and local branches of your merged PRs. For an agreed `epic/<slug>` branch, follow "Optional epic branch" in the Tech Lead role.
 Keep bot-to-bot messages lean: links instead of copies, no empty acks, priority only when the other agent must act.
 Infra problems go to the agent named by `tech-lead.environment.infra_agent` in settings.json.
-Project settings: ~/.agent-add/projects/<project>/settings.json   (add the machine and user if the bot is not on that machine)
+Project settings: ~/.add-flow/projects/<project>/settings.json   (add the machine and user if the bot is not on that machine)
 ```

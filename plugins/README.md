@@ -1,11 +1,11 @@
 # Plugins
 
-Agent ADD works with **no plugins**. This file defines the extension points and lists the plugins. The **code context** and **skills** plugins are implemented and the **board** plugin is a set of tool-agnostic instructions; transport stays reserved.
+Add Flow works with **no plugins**. This file defines the extension points and lists the plugins. The **code context** and **skills** plugins are implemented and the **board** plugin is a set of tool-agnostic instructions; transport stays reserved.
 
 ## Contract
 
 - A plugin is **optional** and **off by default**, with one exception: initial setup turns on [`adversarial-review`](adversarial-review/README.md) for new projects unless the stakeholder declines. Without any plugins, the team works through direct messages between bots and the Intent/result contracts.
-- A plugin **never writes into the target repository** and never creates a remote docs branch there. Its data lives in Agent ADD's own storage or in an external service. Zero-footprint holds with or without plugins.
+- A plugin **never writes into the target repository** and never creates a remote docs branch there. Its data lives in Add Flow's own storage or in an external service. Zero-footprint holds with or without plugins.
 - A plugin never changes the layer boundaries: PM and Tech Lead stay read-only on code, the Worker stays inside its worktree, and the merge gate stays with the PM.
 - A plugin is enabled per project, in the project's settings, not by files committed to the target repository. The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`; `pm.plugins` is a map of booleans for the plugins those preferences do not cover, for example `{"across-agents": false}`.
 - Roles refer to a plugin only by its category. Swapping one implementation for another must not require editing `roles/`.
@@ -17,7 +17,7 @@ Agent ADD works with **no plugins**. This file defines the extension points and 
 | 1 | **Transport / communication** | How PM, Tech Lead and Worker exchange Intents, results and review verdicts, including across providers | `across-agents` — multi-provider agent-to-agent communication | hook only, not implemented yet |
 | 2 | **Board** | Optional tracking of Intents, status and PR links | Any board: Notion, Trello, GitHub Issues or another ([`board`](board/README.md)) | instructions |
 | 3 | **Code context** | Optional knowledge about the target codebase, kept outside it | [`knowledge-graph`](knowledge-graph/README.md) (GitNexus), [`wiki`](wiki/README.md) (OpenWiki-style) | implemented |
-| 4 | **Skills** | Optional skills the Worker loads from the Agent ADD installation when the Intent lists them in `Skills:` | [`landing`](landing/README.md) (landing pages), [`video`](video/README.md) (videos) | implemented |
+| 4 | **Skills** | Optional skills the Worker loads from the Add Flow installation when the Intent lists them in `Skills:` | [`landing`](landing/README.md) (landing pages), [`video`](video/README.md) (videos) | implemented |
 | 5 | **Planning review** | Optional second look at the Intent before dispatch to the Tech Lead | [`adversarial-review`](adversarial-review/README.md) | instructions |
 
 ### 1. Transport / communication
@@ -32,14 +32,14 @@ Default: none; the Intent is passed as a message. When a board is used, the **ca
 
 Default: none; roles read the real code directly. Two plugins, both implemented and both kept **outside the target repository**:
 
-- **[`knowledge-graph`](knowledge-graph/README.md)** (engine: GitNexus): indexes the target codebase (symbols, dependencies, call graph) into `~/.agent-add/cache/<repo>/` and answers dependency and impact questions for the Tech Lead and the Worker. Falls back cleanly when GitNexus is not installed.
-- **[`wiki`](wiki/README.md)** (OpenWiki-style): architectural memory in `~/.agent-add/wikis/<repo>/` with four fixed files (`architecture.md`, `modules.md`, `conventions.md`, `decisions.md`). Generated at onboarding and updated after merge only when a PR changed architecture, modules or conventions. The optional result field `wiki_update_needed` signals that update.
+- **[`knowledge-graph`](knowledge-graph/README.md)** (engine: GitNexus): indexes the target codebase (symbols, dependencies, call graph) into `~/.add-flow/cache/<repo>/` and answers dependency and impact questions for the Tech Lead and the Worker. Falls back cleanly when GitNexus is not installed.
+- **[`wiki`](wiki/README.md)** (OpenWiki-style): architectural memory in `~/.add-flow/wikis/<repo>/` with four fixed files (`architecture.md`, `modules.md`, `conventions.md`, `decisions.md`). Generated at onboarding and updated after merge only when a PR changed architecture, modules or conventions. The optional result field `wiki_update_needed` signals that update.
 
 Context from these plugins is a hint. Acceptance is still judged against the real code and diff.
 
 ### 4. Skills
 
-Default: none. A skills plugin ships skill folders under `plugins/<name>/skills/<skill>/`, copied by the installers to `~/.agent-add/plugins/<name>/skills/<skill>/`. The Worker resolves a `Skills:` entry `<skill>` or `<skill>/<option>` to that `SKILL.md`, so nothing is installed in the target repository. See [`landing`](landing/README.md) and [`video`](video/README.md). Skills from different plugins can be combined on the same card.
+Default: none. A skills plugin ships skill folders under `plugins/<name>/skills/<skill>/`, copied by the installers to `~/.add-flow/plugins/<name>/skills/<skill>/`. The Worker resolves a `Skills:` entry `<skill>` or `<skill>/<option>` to that `SKILL.md`, so nothing is installed in the target repository. See [`landing`](landing/README.md) and [`video`](video/README.md). Skills from different plugins can be combined on the same card.
 
 ### 5. Planning review
 

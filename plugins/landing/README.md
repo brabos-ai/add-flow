@@ -14,7 +14,7 @@ Skills: landing-pages/<preset>
 
 ## Where the skill lives
 
-The installers copy this folder to `~/.agent-add/plugins/landing/`. The Worker reads [`skills/landing-pages/SKILL.md`](skills/landing-pages/SKILL.md) and the selected preset from there, so nothing is installed in the target repository. The Tech Lead gives the Worker read access to `~/.agent-add/plugins/` (see the Worker contract, "Skills").
+The installers copy this folder to `~/.add-flow/plugins/landing/`. The Worker reads [`skills/landing-pages/SKILL.md`](skills/landing-pages/SKILL.md) and the selected preset from there, so nothing is installed in the target repository. The Tech Lead gives the Worker read access to `~/.add-flow/plugins/` (see the Worker contract, "Skills").
 
 The same lookup works for any plugin that ships skills under `plugins/<name>/skills/<skill>/SKILL.md`.
 

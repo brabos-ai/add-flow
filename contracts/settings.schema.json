@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/brabos-ai/agent-add/contracts/settings.schema.json",
-  "title": "agent-add project settings v1",
-  "description": "Settings of one project, stored at ~/.agent-add/projects/<project>/settings.json. Never store tokens or secrets. Unknown fields are rejected.",
+  "$id": "https://github.com/brabos-ai/add-flow/contracts/settings.schema.json",
+  "title": "add-flow project settings v1",
+  "description": "Settings of one project, stored at ~/.add-flow/projects/<project>/settings.json. Never store tokens or secrets. Unknown fields are rejected.",
   "type": "object",
   "additionalProperties": false,
   "required": [

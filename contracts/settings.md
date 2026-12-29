@@ -3,7 +3,7 @@
 Each project's settings live in one JSON file:
 
 ```text
-~/.agent-add/projects/<project>/settings.json
+~/.add-flow/projects/<project>/settings.json
 ```
 
 The file is on the project's environment machine, under the user that runs the Tech Lead's work, so the PM and the Tech Lead read the same file.
@@ -14,7 +14,7 @@ This is the only description of how settings are read and written, so the storag
 
 ## Validation
 
-- **Validate before every write** with any JSON Schema draft 2020-12 validator against the installed `~/.agent-add/contracts/settings.schema.json`. If no validator is available, check the file directly against the schema's required fields, enums and allowed keys.
+- **Validate before every write** with any JSON Schema draft 2020-12 validator against the installed `~/.add-flow/contracts/settings.schema.json`. If no validator is available, check the file directly against the schema's required fields, enums and allowed keys.
 
 ## Read
 

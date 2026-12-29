@@ -1,4 +1,4 @@
-# Agent ADD
+# Add Flow
 
 A lean protocol/kit for **24/7 autonomous agent teams** that ship code through pull requests.
 It is a set of role contracts, two small data contracts, harness guides, and optional user-level
@@ -24,7 +24,7 @@ The Worker can dispatch three subagents ([subagents/README.md](subagents/README.
 
 ## Zero-footprint
 
-Agent ADD lives in **this** repository and in the bots' own instructions. On a target project it leaves nothing behind:
+Add Flow lives in **this** repository and in the bots' own instructions. On a target project it leaves nothing behind:
 
 - no file installed in the target repository (no skills folder, no config);
 - no remote docs branch and no docs commits;
@@ -37,12 +37,12 @@ Agent ADD lives in **this** repository and in the bots' own instructions. On a t
 ```
 roles/pm/SKILL.md            Layer 1 contract
 roles/tech-lead/SKILL.md     Layer 2 contract
-roles/worker/SKILL.md        Layer 3 contract (installed as the agent-add-worker skill, or injected into the prompt)
+roles/worker/SKILL.md        Layer 3 contract (installed as the add-flow-worker skill, or injected into the prompt)
 subagents/                   3 core subagents dispatched on demand by the Worker (explorer, reviewer, implementer)
 contracts/intent.md          Input template: problem, goal, what we expect, WHEN/THEN criteria, decisions, open questions, optional Skills
 contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
 contracts/settings.md        Project settings file: where it lives, and how it is read and written
-contracts/settings.schema.json Schema of ~/.agent-add/projects/<project>/settings.json
+contracts/settings.schema.json Schema of ~/.add-flow/projects/<project>/settings.json
 harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
 harnesses/antigravity.md     Harness for Antigravity (agy -p)
 plugins/README.md            Extension points: transport, board, code context, skills
@@ -56,8 +56,8 @@ install.ps1                  User-level installer for Windows (PowerShell)
 
 ## Install (user-level, optional)
 
-The installers put the kit in `~/.agent-add/` (including `~/.agent-add/subagents/` and `~/.agent-add/VERSION`),
-expose the Worker contract as the user-level skill `agent-add-worker`, and install the 3 core subagents
+The installers put the kit in `~/.add-flow/` (including `~/.add-flow/subagents/` and `~/.add-flow/VERSION`),
+expose the Worker contract as the user-level skill `add-flow-worker`, and install the 3 core subagents
 translated into the selected provider's native format. Nothing is written to any target repository.
 
 By default (without `--from` or `--ref`), the installers fetch the **latest GitHub Release tag** (`vX.Y.Z`)
@@ -68,19 +68,19 @@ and fall back to `main` if no release tag has been published yet.
 Linux/macOS (default provider: `claude`):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh | bash
 
 # Choose another provider
-curl -fsSL https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.sh | bash -s -- --provider codex
+curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh | bash -s -- --provider codex
 ```
 
 Windows (PowerShell):
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1)))
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.ps1)))
 
 # Choose another provider
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.ps1))) -Provider codex
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.ps1))) -Provider codex
 ```
 
 Providers: `claude`, `codex`, `antigravity`, `cursor`, `opencode`, `zcode`. These commands install from the repository over HTTPS and save it, so `--update` / `-Update` keeps working. Git is required.
@@ -89,36 +89,36 @@ Providers: `claude`, `codex`, `antigravity`, `cursor`, `opencode`, `zcode`. Thes
 
 ```bash
 # Linux/macOS: pin a specific release tag, branch or commit SHA
-curl -fsSL https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.sh | bash -s -- --ref v0.3.0
+curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh | bash -s -- --ref v0.3.0
 
 # Linux/macOS: from a local checkout (CI, tests)
 ./install.sh --from . --provider cursor
 
 # Private fork: clone over SSH so --check-update and --update can reach it later.
-# AGENT_ADD_REPO is treated as an explicit --repo.
-./install.sh --repo git@github.com:<owner>/agent-add.git
+# ADD_FLOW_REPO is treated as an explicit --repo.
+./install.sh --repo git@github.com:<owner>/add-flow.git
 ```
 
 ```powershell
 # Windows (PowerShell): junction, no Admin or Developer Mode needed; falls back to a copy
 .\install.ps1 -Ref v0.3.0 -Provider codex
 .\install.ps1 -From . -Provider opencode
-.\install.ps1 -Repo git@github.com:<owner>/agent-add.git
+.\install.ps1 -Repo git@github.com:<owner>/add-flow.git
 ```
 
 ### Check for updates and update
 
 ```bash
-~/.agent-add/install.sh --check-update   # report whether a newer release exists; changes nothing
-~/.agent-add/install.sh --update         # update the kit and every installed provider to the latest release
+~/.add-flow/install.sh --check-update   # report whether a newer release exists; changes nothing
+~/.add-flow/install.sh --update         # update the kit and every installed provider to the latest release
 ```
 
 ```powershell
-~/.agent-add/install.ps1 -CheckUpdate
-~/.agent-add/install.ps1 -Update
+~/.add-flow/install.ps1 -CheckUpdate
+~/.add-flow/install.ps1 -Update
 ```
 
-- The repository used at install time is saved in `~/.agent-add/REPO` and reused by `--check-update` / `-CheckUpdate` and `--update` / `-Update`. An explicit `--repo` / `-Repo`, or `AGENT_ADD_REPO`, takes priority. Credentials embedded in a URL are not saved. Installs without a saved repo use the default repository.
+- The repository used at install time is saved in `~/.add-flow/REPO` and reused by `--check-update` / `-CheckUpdate` and `--update` / `-Update`. An explicit `--repo` / `-Repo`, or `ADD_FLOW_REPO`, takes priority. Credentials embedded in a URL are not saved. Installs without a saved repo use the default repository.
 - Installs of v0.1.0 do not have these flags. Reinstall once to get `--update` / `-Update`.
 - `--update` / `-Update` updates only an install that came from a release. If the install came from `--from` or from a `--ref` that is not a release tag, it warns and asks for an explicit reinstall. If already on the latest release, it says so and changes nothing. If there is no installation, it fails with a clear message. It keeps the third-party pre-check and preserves `cache/` and `wikis/`.
 
@@ -126,17 +126,17 @@ curl -fsSL https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.sh
 
 | Provider (`--provider`) | User-level Worker skill | User-level subagents | Subagent format | Notes |
 |---|---|---|---|---|
-| `claude` *(default)* | `~/.claude/skills/agent-add-worker` | `~/.claude/agents/agent-add-<name>.md` | Canonical Markdown | Read-only via `tools: Read, Grep, Glob` |
-| `codex` | `~/.agents/skills/agent-add-worker` | `~/.codex/agents/agent-add-<name>.toml` | Native TOML | Generated at install time (`name`, `description`, `developer_instructions`); inherits session sandbox |
-| `antigravity` | `~/.gemini/config/skills/agent-add-worker` | `~/.gemini/config/agents/agent-add-<name>.md` | Markdown | `name` and `description` only (`tools` omitted per Antigravity spec; read-only in prompt) |
-| `cursor` | `~/.cursor/skills/agent-add-worker` | `~/.cursor/agents/agent-add-<name>.md` | Markdown | Adds `readonly: true` for read-only subagents |
-| `opencode` | `~/.config/opencode/skills/agent-add-worker` | `~/.config/opencode/agents/agent-add-<name>.md` | Markdown | `mode: subagent` + `permission` (`edit: deny`, `bash: deny`, `webfetch: allow`) for read-only |
-| `zcode` | `~/.agents/skills/agent-add-worker` | `~/.zcode/agents/agent-add-<name>.md` | Markdown | `tools` + `disallowedTools: Write, Edit, NotebookEdit` for read-only |
+| `claude` *(default)* | `~/.claude/skills/add-flow-worker` | `~/.claude/agents/add-flow-<name>.md` | Canonical Markdown | Read-only via `tools: Read, Grep, Glob` |
+| `codex` | `~/.agents/skills/add-flow-worker` | `~/.codex/agents/add-flow-<name>.toml` | Native TOML | Generated at install time (`name`, `description`, `developer_instructions`); inherits session sandbox |
+| `antigravity` | `~/.gemini/config/skills/add-flow-worker` | `~/.gemini/config/agents/add-flow-<name>.md` | Markdown | `name` and `description` only (`tools` omitted per Antigravity spec; read-only in prompt) |
+| `cursor` | `~/.cursor/skills/add-flow-worker` | `~/.cursor/agents/add-flow-<name>.md` | Markdown | Adds `readonly: true` for read-only subagents |
+| `opencode` | `~/.config/opencode/skills/add-flow-worker` | `~/.config/opencode/agents/add-flow-<name>.md` | Markdown | `mode: subagent` + `permission` (`edit: deny`, `bash: deny`, `webfetch: allow`) for read-only |
+| `zcode` | `~/.agents/skills/add-flow-worker` | `~/.zcode/agents/add-flow-<name>.md` | Markdown | `tools` + `disallowedTools: Write, Edit, NotebookEdit` for read-only |
 
-- **Version tracking:** each install writes `~/.agent-add/VERSION` (e.g. `v0.1.0 (abc1234)`, `main (abc1234)`, or `local (abc1234)` for `--from`).
-- **Idempotent updates:** re-running updates the kit files and rendered subagents in place while keeping `~/.agent-add/cache/` and `~/.agent-add/wikis/`.
-- **Atomic third-party protection:** before writing anything, the installer checks the skill path and all 3 subagent paths. If any target already exists and was not created by `agent-add`, it refuses to overwrite it, leaves it untouched, and aborts with `"move it away and re-run"`.
-- **Uninstall:** `--uninstall` / `-Uninstall` (with `--provider <name>` when not `claude`) removes that provider's managed skill link and 3 managed subagents. The skill shared by `codex` and `zcode` is kept while the other one is still installed, and the kit files and `~/.agent-add/VERSION` are removed only when no provider remains installed. Third-party files, `cache/` and `wikis/` are preserved. Installing a second provider keeps the first one's subagents working.
+- **Version tracking:** each install writes `~/.add-flow/VERSION` (e.g. `v0.1.0 (abc1234)`, `main (abc1234)`, or `local (abc1234)` for `--from`).
+- **Idempotent updates:** re-running updates the kit files and rendered subagents in place while keeping `~/.add-flow/cache/` and `~/.add-flow/wikis/`.
+- **Atomic third-party protection:** before writing anything, the installer checks the skill path and all 3 subagent paths. If any target already exists and was not created by `add-flow`, it refuses to overwrite it, leaves it untouched, and aborts with `"move it away and re-run"`.
+- **Uninstall:** `--uninstall` / `-Uninstall` (with `--provider <name>` when not `claude`) removes that provider's managed skill link and 3 managed subagents. The skill shared by `codex` and `zcode` is kept while the other one is still installed, and the kit files and `~/.add-flow/VERSION` are removed only when no provider remains installed. Third-party files, `cache/` and `wikis/` are preserved. Installing a second provider keeps the first one's subagents working.
 
 ## Quickstart
 
@@ -147,8 +147,8 @@ curl -fsSL https://raw.githubusercontent.com/brabos-ai/agent-add/main/install.sh
    git -C <target-repo> fetch origin
    git -C <target-repo> worktree add -b feat/<id>-<slug> ../<target-repo>-wt/<id>-<slug> origin/main
    cd ../<target-repo>-wt/<id>-<slug>
-   CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "Use the agent-add-worker skill. <intent + result schema>" \
-     --output-format json --json-schema "$(cat <agent-add>/contracts/result.schema.json)" > result.json
+   CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "Use the add-flow-worker skill. <intent + result schema>" \
+     --output-format json --json-schema "$(cat <add-flow>/contracts/result.schema.json)" > result.json
    ```
 
 3. **Worker** implements, commits with a `noreply` email, pushes, opens the PR and returns the result JSON.
@@ -161,11 +161,11 @@ By default, each card goes straight to the project's base branch. When an epic's
 
 ## Plugins
 
-Optional, off by default, and always outside the target repository. Five categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues), **skills**: [`landing`](plugins/landing/README.md) (landing pages, loaded by the Worker from `~/.agent-add/plugins/landing/` when the Intent lists `Skills: landing-pages/<preset>`), [`video`](plugins/video/README.md) (videos produced with Anything as Video when the Intent lists `Skills: video`), **planning review**: [`adversarial-review`](plugins/adversarial-review/README.md) (off by default, except that initial setup enables it for new projects unless the stakeholder declines) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.agent-add/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.agent-add/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
+Optional, off by default, and always outside the target repository. Five categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues), **skills**: [`landing`](plugins/landing/README.md) (landing pages, loaded by the Worker from `~/.add-flow/plugins/landing/` when the Intent lists `Skills: landing-pages/<preset>`), [`video`](plugins/video/README.md) (videos produced with Anything as Video when the Intent lists `Skills: video`), **planning review**: [`adversarial-review`](plugins/adversarial-review/README.md) (off by default, except that initial setup enables it for new projects unless the stakeholder declines) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.add-flow/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.add-flow/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
 
 ## Status
 
-Published releases: [GitHub Releases](https://github.com/brabos-ai/agent-add/releases). Multi-provider user-level installers (`claude`, `codex`, `antigravity`, `cursor`, `opencode`, `zcode`), code context plugins, PM onboarding, the 3 core subagents and the board plugin instructions implemented; transport plugin not yet.
+Published releases: [GitHub Releases](https://github.com/brabos-ai/add-flow/releases). Multi-provider user-level installers (`claude`, `codex`, `antigravity`, `cursor`, `opencode`, `zcode`), code context plugins, PM onboarding, the 3 core subagents and the board plugin instructions implemented; transport plugin not yet.
 
 ## License
 
