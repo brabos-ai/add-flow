@@ -14,20 +14,20 @@ This is the only description of how settings are read and written, so the storag
 
 ## Validation
 
-- **Validate** with any JSON Schema draft 2020-12 validator against the installed `~/.agent-add/contracts/settings.schema.json`. Validate every change before writing it.
+- **Validate before every write** with any JSON Schema draft 2020-12 validator against the installed `~/.agent-add/contracts/settings.schema.json`. If no validator is available, check the file directly against the schema's required fields, enums and allowed keys.
 
 ## Read
 
-At the start of each job, the PM and the Tech Lead read `settings.json` for the project and validate it. The bot profile keeps only the path of that file, and names the machine and user when the bot is not on that machine.
+At the start of each job, the PM and the Tech Lead read `settings.json` for the project and check the fields they use. On read, a full schema validation is not required. The bot profile keeps only the path of that file, and names the machine and user when the bot is not on that machine.
 
 If the file is invalid, do not use it: report the error to the PM instead of guessing values.
 
 ## Write
 
 - **Write atomically:** write the whole file to a temporary file in the same directory, then rename it over `settings.json`.
-- **Onboarding** runs if the preference fields are missing or `not set`. It fills the preference fields and keeps the other fields already in the file, which Bot Factory may have created. If the file does not exist, it creates it with the required project and repository fields.
-- **Changing a preference** changes only that field, then validates the whole file against the schema.
 - **Migration:** if an existing project still has its preferences in the bot profile and has no `settings.json`, the PM writes the file once from that profile, without repeating onboarding. A saved **Tech Lead merges directly** becomes `preferences.merge: "direct"`. After writing the file, the PM replaces the old profile in its own instructions with the path and tells the Tech Lead once to do the same. Until the file exists, the Tech Lead keeps using its old profile.
+- **Onboarding** runs if the preference fields are missing or `not set` and there is no old profile to migrate. It fills the preference fields and keeps the other fields already in the file, which Bot Factory may have created. If the file does not exist, it creates it with the required project and repository fields.
+- **Changing a preference** changes only that field, then validates the whole file against the schema.
 
 Preferences are no longer copied between bot profiles.
 

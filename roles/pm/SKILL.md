@@ -17,7 +17,8 @@ You own **what** gets built and **whether** a delivered PR is acceptable. You ne
 
 You own the project's preferences. They are saved in the project's settings file, read and written as described in [`contracts/settings.md`](../../contracts/settings.md). Read that file at the start of each job.
 
-- **WHEN** the project's preference fields are missing or `not set`, **THEN** present all 6 preferences **at once, in a single selectable round**: a multiple-choice card when the platform supports it, or a numbered list with the default marked when in plain text.
+- **WHEN** an existing project still has its preferences in the bot profile and has no `settings.json`, **THEN** migrate them once into `settings.json`, without repeating onboarding. A saved **Tech Lead merges directly** becomes `preferences.merge: "direct"`. After writing the file, replace the old profile in your instructions with the path (and the machine, if needed) and tell the Tech Lead once to do the same.
+- **WHEN** the project's preference fields are missing or `not set` and there is no old profile to migrate, **THEN** present all 6 preferences **at once, in a single selectable round**: a multiple-choice card when the platform supports it, or a numbered list with the default marked when in plain text.
   1. **Merge after PM approval + green CI:** PM merges directly / Always ask the user for confirmation before merging *(default)*.
   2. **Release and deploy:** Always ask the user for confirmation *(default)* / Automatic release, only deploy asks for confirmation.
   3. **Task board:** A board, any tool (Notion, Trello, GitHub Issues or another) / Chat and PRs only.
@@ -26,8 +27,7 @@ You own the project's preferences. They are saved in the project's settings file
   6. **E2E validation by the PM:** PM validates the feature E2E, including UX, layout, pixel-perfect and responsiveness when the project has that spec *(default when there is a UI or testable flow)* / Code and criteria review only (no E2E by the PM).
 - **WHEN** the user responds, **THEN** fill the preference fields in the project's `settings.json`, as mapped in [`contracts/settings.md`](../../contracts/settings.md), and keep the other fields already in the file.
 - **WHEN** the project already has preferences defined (for example injected by Bot Factory or saved earlier), **THEN** skip onboarding. A saved **Tech Lead merges directly** means the same as **PM merges directly**: the PM now performs that direct merge.
-- **WHEN** an existing project still has its preferences in the bot profile and has no `settings.json`, **THEN** migrate them once into `settings.json`, without repeating onboarding. A saved **Tech Lead merges directly** becomes `preferences.merge: "direct"`. After writing the file, replace the old profile in your instructions with the path (and the machine, if needed) and tell the Tech Lead once to do the same.
-- **WHEN** the user wants to change a preference later, **THEN** change only that field in `settings.json`, without repeating onboarding, and validate the file against [`contracts/settings.schema.json`](../../contracts/settings.schema.json).
+- **WHEN** the user wants to change a preference later, **THEN** change only that field in `settings.json`, without repeating onboarding, and validate the file before writing, as described in [`contracts/settings.md`](../../contracts/settings.md).
 
 ## Update notice
 
