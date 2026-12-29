@@ -1,6 +1,6 @@
 # Execution specialists
 
-The execution layer is made of disposable coding sessions. Each card is done by **one** execution specialist, chosen by the Tech Lead. Every specialist runs with the Worker contract ([`roles/worker/SKILL.md`](../worker/SKILL.md)); a specialist other than `development` only adds a focus on top of it.
+The execution layer is made of disposable coding sessions. Each card is done by **one** execution specialist, chosen by the Tech Lead. Every specialist that implements a card runs with the Worker contract ([`roles/worker/SKILL.md`](../worker/SKILL.md)); a specialist other than `development` only adds a focus on top of it. The exception is `code-review`: it does not implement cards, and reviews the delivered PR in a separate read-only session.
 
 ## Built-in specialists
 
@@ -8,6 +8,7 @@ The execution layer is made of disposable coding sessions. Each card is done by 
 |---|---|---|
 | `development` *(default)* | Any code change: features, fixes, refactors, scripts, docs and infrastructure. Use it when there is no reason to pick another | The Worker contract alone: [`roles/worker/SKILL.md`](../worker/SKILL.md) |
 | `front-end` | Cards whose main work is the interface: screens, components, layout, styling and responsiveness | The Worker contract + [`front-end.md`](front-end.md) |
+| `code-review` | Independent [technical review](../tech-lead/SKILL.md#technical-review) of the PR another specialist delivered. Never chosen for a card | [`code-review.md`](code-review.md) alone, without the Worker contract |
 
 ## Your own specialists
 
@@ -49,7 +50,7 @@ done
 
 ## Selection rule
 
-1. Compare the card's Intent with the description of each available specialist, built-in and user.
+1. Compare the card's Intent with the description of each available specialist, built-in (except `code-review`) and user.
 2. Pick the single one that best fits the card's main work. With no clear reason for another, pick `development`.
 3. Keep the same specialist for the whole card, including fix cycles and new sessions.
 4. Name it in the handoff to the PM, for example `Specialist: front-end`.
@@ -57,6 +58,7 @@ done
 ## Focus rule
 
 - `development`: the session receives the Worker contract, as always, and nothing else.
+- `code-review`: not a focus. Its session receives only its own reviewer instructions.
 - Any other specialist: the session receives the Worker contract **and** the specialist's file as a focus complement, placed in the prompt as described in the harness ([`claude-code`](../../harnesses/claude-code.md#specialist-focus), [`antigravity`](../../harnesses/antigravity.md#specialist-focus)).
-- On any conflict, the Worker contract wins: its guardrails, the `noreply` rule, the evidence rules, the fix-cycle cap and the result format are the same for every specialist.
+- On any conflict, the Worker contract wins: its guardrails, the `noreply` rule, the evidence rules, the fix-cycle cap and the result format are the same for every specialist that implements a card.
 - Plugin skills listed in the Intent's `Skills:` field (for example `landing-pages/<preset>` or `video`) are applied by the chosen specialist, whichever it is, with the same rules. They are not specialists.

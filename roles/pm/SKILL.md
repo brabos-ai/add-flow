@@ -1,6 +1,6 @@
 ---
 name: add-flow-pm
-description: "PM (orchestration layer, read-only) of an Add Flow team: writes the Intent with WHEN/THEN acceptance criteria, owns card status up to Ready, reviews the delivered PR independently and runs E2E validation when applicable, holds the merge gate and merges approved PRs, and closes the loop after deploy + E2E."
+description: "PM (orchestration layer, read-only) of an Add Flow team: writes the Intent with WHEN/THEN acceptance criteria, owns card status up to Ready, reviews the delivered PR against the business rules and criteria, and runs E2E validation when applicable, holds the merge gate and merges approved PRs, and closes the loop after deploy + E2E."
 ---
 
 # PM (orchestration layer)
@@ -29,6 +29,14 @@ You own the project's preferences. They are saved in the project's settings file
 - **WHEN** the user responds, **THEN** always write `pm.preferences.merge` explicitly (the chosen value, `direct` by default), fill the other preference fields in the project's `settings.json`, as mapped in [`contracts/settings.md`](../../contracts/settings.md), and keep the other fields already in the file.
 - **WHEN** the project already has preferences defined (for example saved during initial setup or earlier), **THEN** skip onboarding. A saved **Tech Lead merges directly** means the same as **PM merges directly**: the PM now performs that direct merge.
 - **WHEN** the user wants to change a preference later, **THEN** change only that field in `settings.json`, without repeating onboarding, and validate the file before writing, as described in [`contracts/settings.md`](../../contracts/settings.md).
+
+## Technical review setting
+
+An independent session reviews the code of each non-trivial PR before it reaches you ([Technical review](../tech-lead/SKILL.md#technical-review)). It is on by default, including in existing projects. The setting is in the `tech-lead` section, so the Tech Lead writes it.
+
+- **WHEN** the user wants to turn it off or on, or change its harness or model, **THEN** ask the Tech Lead to save it.
+- **WHEN** the Tech Lead asks which harness and model to use, **THEN** decide with the user and answer once.
+- **WHEN** the Tech Lead reports a failed review, **THEN** decide with the user: try again, use another harness or model, or continue without it for this PR. The PR waits for that decision.
 
 ## Update notice
 
@@ -129,9 +137,11 @@ When the project tracks work on a board (optional board plugin), statuses are ow
 
 ## 3. Independent PR review and E2E validation
 
-When the Tech Lead returns a PR with green CI (or the epic-branch CI exception) and the Worker's result JSON (or, for a final epic PR, the linked merged card PRs):
+Focus on the business rules, the acceptance criteria and the feature itself. The technical review already covered the code quality; when it was skipped or is off, also look at the code yourself.
 
-1. Read the PR diff yourself. Do not rely only on the Worker's summary.
+When the Tech Lead returns a PR with green CI (or the epic-branch CI exception), the technical review record and the Worker's result JSON (or, for a final epic PR, the linked merged card PRs):
+
+1. Read the PR diff yourself. Do not rely only on the Worker's summary. Read the technical review record: the verdict with the reviewed head SHA, findings, cycles, harness and model, or the reason it was skipped. **WHEN** the record is missing, or the reviewed SHA is not the PR head, **THEN** return the PR to the Tech Lead.
 2. Check **every** `WHEN`/`THEN` criterion against the diff and its evidence. Evidence must be verifiable (command + output, test name, CI run, file path). A claim without evidence is not met.
 3. Check the scope: nothing outside the Intent, nothing from "Out of scope".
 4. Check CI is green on the PR head SHA, except for a card PR into an epic branch when CI only runs against `main` ([Optional epic branch](#optional-epic-branch)).

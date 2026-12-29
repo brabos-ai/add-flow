@@ -1,6 +1,6 @@
 # Harness: Antigravity (`agy -p`)
 
-How the Tech Lead starts and resumes a disposable Worker session with Antigravity. The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md), used by every execution specialist. Nothing is installed into the target repository.
+How the Tech Lead starts and resumes a disposable Worker session with Antigravity. The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md), used by every execution specialist that implements a card. The read-only technical review session has its own command in [`roles/specialists/code-review.md`](../roles/specialists/code-review.md#run). Nothing is installed into the target repository.
 
 ## Rules
 
@@ -69,6 +69,7 @@ agy -p "$PROMPT" \
   --mode accept-edits > result.json 2> result.err
 ```
 
+- **Technical review:** right before the Intent, add the line `Technical review: on. Do not dispatch the add-flow-reviewer subagent.` or `Technical review: off.`, as set for the project ([Technical review](../roles/tech-lead/SKILL.md#technical-review)). For the tmux prompt file, add it with `printf` right before `cat intent.md;`.
 - When the Intent lists a plugin skill in `Skills:`, add `--add-dir "$HOME/.add-flow/plugins"` so the Worker can read it, including on resume.
 - When the Intent lists `video`, also add `--add-dir` for the video folder and for the aav install root reported by `aav doctor --global` (the absolute path), including on resume. aav installs skills only for Claude Code and Codex, so Antigravity reads `<install-root>/skills/aav-explain/SKILL.md`.
 - Grant only the permissions the Intent needs. Pre-authorize them in `~/.gemini/antigravity-cli/settings.json` when needed. Do not default to `--dangerously-skip-permissions`.
