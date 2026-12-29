@@ -1,0 +1,23 @@
+# Plugin: landing
+
+Optional skill for landing pages, **off by default**. It applies to a card only when the Intent lists it in `Skills:`.
+
+## Activation
+
+```markdown
+## Skills (optional)
+
+Skills: landing-pages/<preset>
+```
+
+`<preset>` is one of `saas-modern`, `minimal`, `vsl`, `infoproduct-launch`, `immersive-showcase`. The PM also states the audience, the goal, and the visual direction in the Intent, and asks for visual evidence on desktop and phone. For a brand-new page there is no `before` screenshot.
+
+## Where the skill lives
+
+The installers copy this folder to `~/.agent-add/plugins/landing/`. The Worker reads [`skills/landing-pages/SKILL.md`](skills/landing-pages/SKILL.md) and the selected preset from there, so nothing is installed in the target repository. The Tech Lead gives the Worker read access to `~/.agent-add/plugins/` (see the Worker contract, "Skills").
+
+The same lookup works for any plugin that ships skills under `plugins/<name>/skills/<skill>/SKILL.md`.
+
+## Scope
+
+The skill plans, builds, and audits the page. It only reserves the place and purpose of videos; video production is out of scope.
