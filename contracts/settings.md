@@ -8,7 +8,7 @@ Each project's settings live in one JSON file:
 
 The file is on the project's environment machine, under the user that runs the Tech Lead's work, so the PM and the Tech Lead read the same file.
 
-`<project>` is `<owner>-<repo>` in lowercase, for example `acme-shop` for `acme/shop`. [`settings.schema.json`](settings.schema.json) defines the format. `schema_version` is `1`. Unknown fields are rejected. Never store tokens or secrets in it.
+`<project>` is `<owner>-<repo>` in lowercase, for example `acme-shop` for `acme/shop`. [`settings.schema.json`](settings.schema.json) defines the format. `pm.schema_version` is `1`. Unknown fields are rejected. Never store tokens or secrets in it.
 
 This is the only description of how settings are read and written, so the storage can later move to a central service without changing the roles.
 
@@ -18,15 +18,16 @@ This is the only description of how settings are read and written, so the storag
 
 ## Read
 
-At the start of each job, the PM and the Tech Lead read `settings.json` for the project and check the fields they use. On read, a full schema validation is not required. The bot profile keeps only the path of that file, and names the machine and user when the bot is not on that machine.
+At the start of each job, the PM and the Tech Lead read `settings.json` for the project and check the fields they use. On read, a full schema validation is not required. The bot profile keeps the path of that file, and names the machine and user when the bot is not on that machine.
 
 If the file is invalid, do not use it: report the error to the PM instead of guessing values.
 
 ## Write
 
-- **Write atomically:** write the whole file to a temporary file in the same directory, then rename it over `settings.json`.
-- **Migration:** if an existing project still has its preferences in the bot profile and has no `settings.json`, the PM writes the file once from that profile, without repeating onboarding. A saved **Tech Lead merges directly** becomes `preferences.merge: "direct"`. After writing the file, the PM replaces the old profile in its own instructions with the path and tells the Tech Lead once to do the same. Until the file exists, the Tech Lead keeps using its old profile.
-- **Onboarding** runs if the preference fields are missing or `not set` and there is no old profile to migrate. It fills the preference fields and keeps the other fields already in the file, which Bot Factory may have created. If the file does not exist, it creates it with the required project and repository fields.
+- **Ownership:** the document has two sections. The PM writes `pm`; the Tech Lead writes `tech-lead`. On creation and migration, the PM may fill `tech-lead` once.
+- **Write atomically:** re-read the file just before writing, change only your own section and preserve the other section. Write the whole file to a temporary file in the same directory, then rename it over `settings.json`.
+- **Migration:** if an existing project still has its preferences in the bot profile and has no `settings.json`, the PM writes the file once from that profile, without repeating onboarding. A saved **Tech Lead merges directly** becomes `pm.preferences.merge: "direct"`. After writing the file, the PM replaces the profile block covered by the schema in its own instructions with the path and tells the Tech Lead once to do the same. Project rules that have no field in the schema stay in each bot's instructions. Until the file exists, the Tech Lead keeps using its old profile.
+- **Onboarding** runs if the preference fields are missing or `not-set` and there is no old profile to migrate. It fills the preference fields and keeps the other fields already in the file, which Bot Factory may have created. If the file does not exist, it creates it with the required project and repository fields.
 - **Changing a preference** changes only that field, then validates the whole file against the schema.
 
 Preferences are no longer copied between bot profiles.
@@ -35,25 +36,25 @@ Preferences are no longer copied between bot profiles.
 
 | Onboarding answer | Field | Value |
 |---|---|---|
-| PM merges directly | `preferences.merge` | `direct` |
-| Always ask the user for confirmation before merging | `preferences.merge` | `ask-stakeholder` |
-| Always ask the user for confirmation (release and deploy) | `preferences.release_and_deploy` | `ask-stakeholder` |
-| Automatic release, only deploy asks for confirmation | `preferences.release_and_deploy` | `automatic-release` |
-| A board, any tool | `preferences.task_board` | `board` |
-| Chat and PRs only | `preferences.task_board` | `chat-and-prs` |
-| `knowledge-graph` + `wiki` | `preferences.context_plugins` | `knowledge-graph-and-wiki` |
-| `wiki` only | `preferences.context_plugins` | `wiki-only` |
-| None (context plugins) | `preferences.context_plugins` | `none` |
-| PM validates the feature E2E | `preferences.e2e` | `pm-validates` |
-| Code and criteria review only | `preferences.e2e` | `review-only` |
-| `pt-BR`, `en-US` or any language the user specifies | `preferences.language` | that language tag |
+| PM merges directly | `pm.preferences.merge` | `direct` |
+| Always ask the user for confirmation before merging | `pm.preferences.merge` | `ask-stakeholder` |
+| Always ask the user for confirmation (release and deploy) | `pm.preferences.release_and_deploy` | `ask-stakeholder` |
+| Automatic release, only deploy asks for confirmation | `pm.preferences.release_and_deploy` | `automatic-release` |
+| A board, any tool | `pm.preferences.task_board` | `board` |
+| Chat and PRs only | `pm.preferences.task_board` | `chat-and-prs` |
+| `knowledge-graph` + `wiki` | `pm.preferences.context_plugins` | `knowledge-graph-and-wiki` |
+| `wiki` only | `pm.preferences.context_plugins` | `wiki-only` |
+| None (context plugins) | `pm.preferences.context_plugins` | `none` |
+| PM validates the feature E2E | `pm.preferences.e2e` | `pm-validates` |
+| Code and criteria review only | `pm.preferences.e2e` | `review-only` |
+| `pt-BR`, `en-US` or any language the user specifies | `pm.preferences.language` | that language tag |
 
-A preference left for later is `not set`.
+A preference left for later is `not-set`.
 
 ## Fields
 
-The schema covers the former project profile: repository data, the 6 onboarding preferences, deletions, enabled plugins, board, Tech Lead environment, stakeholder communication and commit email. `strategic` is a boolean, default `false`, and only marks a strategic project.
+The schema covers the former project profile: repository data, the 6 onboarding preferences, deletions, enabled plugins, board, Tech Lead environment, stakeholder communication and commit email. `pm.strategic` is a boolean, default `false`, and only marks a strategic project.
 
-The board plugin is enabled by `preferences.task_board` (`board`) and the context plugins by `preferences.context_plugins`. `plugins` holds only what those preferences do not cover: `plugins.transport`.
+The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`. `pm.plugins` holds only what those preferences do not cover, as a map of booleans, for example `{"across-agents": false}`.
 
 See [`settings.example.json`](settings.example.json) for a valid example.

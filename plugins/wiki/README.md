@@ -27,7 +27,7 @@ Keep each file short. Link to code paths instead of copying code. Never store se
 
 ### Optional Notion mirror
 
-When the project uses Notion, the same four documents may be mirrored to Notion pages (one page per file, or one page with four sections) under a parent page recorded in the project's settings (optional `wiki.notion_parent_page`). The local folder stays the working copy. Sync after each wiki update, and never write the wiki into the target repository.
+When the project uses Notion, the same four documents may be mirrored to Notion pages (one page per file, or one page with four sections) under a parent page recorded in the project's settings (optional `pm.wiki.notion_parent_page`). The local folder stays the working copy. Sync after each wiki update, and never write the wiki into the target repository.
 
 ## When to update
 

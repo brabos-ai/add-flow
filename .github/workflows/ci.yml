@@ -919,15 +919,31 @@ jobs:
 
           bad = copy.deepcopy(example); bad["token"] = "x"
           rejects(bad, "unknown top-level field")
-          bad = copy.deepcopy(example); bad["preferences"]["mcp"] = "x"
+          bad = copy.deepcopy(example); bad["pm"]["preferences"]["mcp"] = "x"
           rejects(bad, "unknown nested field")
-          bad = copy.deepcopy(example); bad["commit_email"] = "person@example.com"
+          bad = copy.deepcopy(example); bad["pm"]["commit_email"] = "person@example.com"
           rejects(bad, "non-noreply commit email")
-          bad = copy.deepcopy(example); bad["preferences"]["merge"] = "sometimes"
+          bad = copy.deepcopy(example); bad["pm"]["preferences"]["merge"] = "sometimes"
           rejects(bad, "merge value outside the enum")
-          bad = copy.deepcopy(example); bad["schema_version"] = 2
+          bad = copy.deepcopy(example); bad["pm"]["schema_version"] = 2
           rejects(bad, "unknown schema version")
-          ok = copy.deepcopy(example); ok["preferences"]["language"] = "es"
+          bad = copy.deepcopy(example); bad["tech-lead"]["unknown"] = "x"
+          rejects(bad, "unknown tech-lead field")
+          bad = copy.deepcopy(example); bad["pm"]["plugins"]["unknown"] = True
+          rejects(bad, "unknown plugin")
+          bad = copy.deepcopy(example); bad["pm"]["plugins"]["across-agents"] = None
+          rejects(bad, "null plugin value")
+          bad = copy.deepcopy(example); bad["pm"]["preferences"]["merge"] = "not set"
+          rejects(bad, "old not set value")
+          ok = copy.deepcopy(example)
+          ok["pm"]["preferences"]["merge"] = "not-set"
+          ok["pm"]["board"] = {"columns": {"blocked": "Blocked"}}
+          ok["pm"]["repository"].update({"spec_url": "https://example.com/spec", "merge_method": "squash"})
+          assert not list(v.iter_errors(ok)), "optional fields or not-set rejected"
+          print("ok   optional fields and not-set accepted")
+          bad = copy.deepcopy(ok); bad["pm"]["repository"]["merge_method"] = "fast-forward"
+          rejects(bad, "merge method outside the enum")
+          ok = copy.deepcopy(example); ok["pm"]["preferences"]["language"] = "es"
           assert not list(v.iter_errors(ok)), "language tag es rejected"
           print("ok   language tag outside pt-BR/en-US accepted")
           PY
