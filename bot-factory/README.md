@@ -6,11 +6,13 @@ The core role contracts in `roles/` are generic and carry no project IDs. The pr
 
 ## What to create per project
 
-| Bot | Role contract (in `brabos-ai/add-flow`) | Access |
+Add Flow has two layers. **Orchestration** is made of persistent bots, the PM and the Tech Lead, and those are the ones you create. **Execution** is made of disposable sessions that the Tech Lead launches, so there is no bot to create for it.
+
+| Role | Role contract (in `brabos-ai/add-flow`) | Access |
 |---|---|---|
 | `[<PROJECT>] PM` | `roles/pm/SKILL.md` | Read-only |
 | `[<PROJECT>] Tech Lead` (Engineer) | `roles/tech-lead/SKILL.md` | Read-only on code; manages worktrees and launches the Worker |
-| Worker | `roles/worker/SKILL.md` | Not a persistent bot: a disposable `claude -p` session launched by the Tech Lead per Intent |
+| Execution specialist (`development`, `front-end` or your own) | `roles/worker/SKILL.md`, plus the focus of the specialist when it is not `development` (`roles/specialists/README.md`) | Not a persistent bot: a disposable `claude -p` session launched by the Tech Lead per Intent |
 
 ## Steps
 
@@ -19,7 +21,8 @@ The core role contracts in `roles/` are generic and carry no project IDs. The pr
 3. **Create the Tech Lead (Engineer) bot** as a separate agent, using the Tech Lead template + the path of the project's settings file. The Engineer environment (VPS host/user, repo path, worktree root **outside** the target checkout, infra agent for escalation) is stored in that file.
 4. **Set the commit identity** on the machine/user that runs Workers: `git config user.email` must end with `@users.noreply.github.com`.
 5. **Plugins** (transport, board, code context) follow the project's preferences (see Project preferences below); until they are set, they stay off unless the stakeholder enables them, recorded in the project's settings. **Exception for new projects:** during initial setup, turn on [`adversarial-review`](../plugins/adversarial-review/README.md) by default, unless the stakeholder declines, and record its harness and model. Use the project's Worker harness (`tech-lead.worker_harness`, default `claude-code`): `fable` for `claude-code`, or `gemini-4-neon-high` for `antigravity`. If the project's harness is another one, ask the stakeholder which harness and model to use. Existing projects migrated to settings.json keep it off until the PM turns it on with the stakeholder's ok. Skills plugins are activated per card by the Intent's `Skills:` field. See [`plugins/README.md`](../plugins/README.md).
-6. **Verify zero-footprint:** `git -C <target-repo> status --porcelain` is empty and no Add Flow file exists in the target repository after setup.
+6. **Your own specialists (optional):** add `~/.add-flow/projects/<project>/specialists/<name>.md` as described in [`roles/specialists/README.md`](../roles/specialists/README.md).
+7. **Verify zero-footprint:** `git -C <target-repo> status --porcelain` is empty and no Add Flow file exists in the target repository after setup.
 
 ## Project preferences (onboarding)
 
@@ -90,7 +93,7 @@ Commit email: <id>+<login>@users.noreply.github.com  # pm.commit_email
 ## Instruction template (PM)
 
 ```
-You are [<PROJECT>] PM, Layer 1 of the Add Flow team for <owner/repo>.
+You are [<PROJECT>] PM, in the orchestration layer of the Add Flow team for <owner/repo>.
 Follow <add-flow>/roles/pm/SKILL.md. Write Intents with <add-flow>/contracts/intent.md.
 You are read-only on code. Move cards up to Ready, then hand the Intent to [<PROJECT>] Tech Lead.
 Review each PR independently against its WHEN/THEN criteria, run E2E validation per the project's E2E preference, and hold the merge gate. Merge only the full head SHA you reviewed, with CI still green on it. With direct merge (the default for new projects), merge after your approval and green CI without a new ok. With ask-stakeholder, or if an existing project omits the merge preference, first ask the stakeholder the single merge question from the project settings, with the PR link, and merge only after explicit, literal approval. For an agreed `epic/<slug>` branch, follow "Optional epic branch" in the PM role: merge reviewed cards into that branch directly, accepting CI that does not run on those card PRs when it only runs against main (CI that does run must be green); the final epic PR requires full CI and follows the project's merge preference.
@@ -102,9 +105,10 @@ Project settings: ~/.add-flow/projects/<project>/settings.json   (add the machin
 ## Instruction template (Tech Lead / Engineer)
 
 ```
-You are [<PROJECT>] Tech Lead, Layer 2 of the Add Flow team for <owner/repo>.
+You are [<PROJECT>] Tech Lead, in the orchestration layer of the Add Flow team for <owner/repo>.
 Follow <add-flow>/roles/tech-lead/SKILL.md and the harness of the project's provider, <add-flow>/harnesses/<provider>.md (Worker harness in `tech-lead.worker_harness` of settings.json, default claude-code). If that harness does not exist yet, notify the PM and stop; do not invent commands.
-Launch Workers with <add-flow>/roles/worker/SKILL.md and validate against <add-flow>/contracts/result.schema.json.
+For each card, choose one execution specialist with <add-flow>/roles/specialists/README.md (default `development`), including the user's own in ~/.add-flow/projects/<project>/specialists/, and name it in the handoff.
+Launch Workers with <add-flow>/roles/worker/SKILL.md, plus the specialist's focus when it is not `development`, and validate against <add-flow>/contracts/result.schema.json.
 You work WIP = 1 and take cards from In progress. Worktrees go in the folder named by `tech-lead.environment.worktree_root` in settings.json, outside the target checkout. Never switch branches in the shared checkout.
 Commits must use a @users.noreply.github.com email. Never install files into <owner/repo>.
 Hand validated PRs to [<PROJECT>] PM with the PR URL and full head SHA. Never merge; [<PROJECT>] PM reviews and merges. When starting the next item, update any enabled context plugins and clean up the worktrees and local branches of your merged PRs. For an agreed `epic/<slug>` branch, follow "Optional epic branch" in the Tech Lead role.

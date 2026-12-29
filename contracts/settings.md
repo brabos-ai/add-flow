@@ -10,6 +10,8 @@ The file is on the project's environment machine, under the user that runs the T
 
 `<project>` is `<owner>-<repo>` in lowercase, for example `acme-shop` for `acme/shop`. [`settings.schema.json`](settings.schema.json) defines the format. `pm.schema_version` is `1`. Unknown fields are rejected. Never store tokens or secrets in it.
 
+The user's own execution specialists live next to it, in `~/.add-flow/projects/<project>/specialists/<name>.md` ([`roles/specialists/README.md`](../roles/specialists/README.md)). They are not part of `settings.json`.
+
 This is the only description of how settings are read and written, so the storage can later move to a central service without changing the roles.
 
 ## Validation

@@ -6,7 +6,7 @@ Add Flow works with **no plugins**. This file defines the extension points and l
 
 - A plugin is **optional** and **off by default**, with one exception: initial setup turns on [`adversarial-review`](adversarial-review/README.md) for new projects unless the stakeholder declines. Without any plugins, the team works through direct messages between bots and the Intent/result contracts.
 - A plugin **never writes into the target repository** and never creates a remote docs branch there. Its data lives in Add Flow's own storage or in an external service. Zero-footprint holds with or without plugins.
-- A plugin never changes the layer boundaries: PM and Tech Lead stay read-only on code, the Worker stays inside its worktree, and the merge gate stays with the PM.
+- A plugin never changes the boundaries of the two layers: orchestration (PM and Tech Lead) stays read-only on code, execution (the Worker session of any specialist) stays inside its worktree, and the merge gate stays with the PM.
 - A plugin is enabled per project, in the project's settings, not by files committed to the target repository. The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`; `pm.plugins` is a map of booleans for the plugins those preferences do not cover, for example `{"across-agents": false}`.
 - Roles refer to a plugin only by its category. Swapping one implementation for another must not require editing `roles/`.
 
@@ -39,7 +39,7 @@ Context from these plugins is a hint. Acceptance is still judged against the rea
 
 ### 4. Skills
 
-Default: none. A skills plugin ships skill folders under `plugins/<name>/skills/<skill>/`, copied by the installers to `~/.add-flow/plugins/<name>/skills/<skill>/`. The Worker resolves a `Skills:` entry `<skill>` or `<skill>/<option>` to that `SKILL.md`, so nothing is installed in the target repository. See [`landing`](landing/README.md) and [`video`](video/README.md). Skills from different plugins can be combined on the same card.
+Default: none. A skills plugin ships skill folders under `plugins/<name>/skills/<skill>/`, copied by the installers to `~/.add-flow/plugins/<name>/skills/<skill>/`. The Worker resolves a `Skills:` entry `<skill>` or `<skill>/<option>` to that `SKILL.md`, so nothing is installed in the target repository. The skill is applied by the execution specialist the Tech Lead chose for the card ([`roles/specialists/README.md`](../roles/specialists/README.md)). See [`landing`](landing/README.md) and [`video`](video/README.md). Skills from different plugins can be combined on the same card.
 
 ### 5. Planning review
 
