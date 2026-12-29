@@ -19,7 +19,7 @@ At the start of each job, read the project's settings file, `~/.add-flow/project
 
 Finish or explicitly park the current item before starting the next one.
 
-**Cleanup:** when starting an item, find the worktrees and local branches of your own PRs that were already merged (confirm on GitHub that the PR is merged). Before removing each one, do any pending wiki and knowledge-graph updates it needs ([`plugins/wiki/README.md`](../../plugins/wiki/README.md), [`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md)). Then remove that worktree and delete its local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it. No message to the PM is needed. For an epic branch, follow the cleanup rule in [Optional epic branch](#optional-epic-branch). Also remove the empty worktree and local branch of each video-only card the PM accepted, with the same commands, and keep its video folder.
+**Cleanup:** when starting an item, find the worktrees and local branches of your own PRs that were already merged (confirm on GitHub that the PR is merged). Before removing each one, do any pending wiki and knowledge-graph updates it needs ([`plugins/wiki/README.md`](../../plugins/wiki/README.md), [`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md)). Then remove that worktree and delete its local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it. No message to the PM is needed. For an epic branch, follow the cleanup rule in [Optional epic branch](#optional-epic-branch). Also remove the item's review folder (`<worktree-root>/<id>-<slug>-review/`), if any. Also remove the empty worktree and local branch of each video-only card the PM accepted, with the same commands, and keep its video folder.
 
 **Update check:** when starting an item, run `~/.add-flow/install.sh --check-update` (`~/.add-flow/install.ps1 -CheckUpdate` on Windows) at most once a day. When it reports a new version, tell the PM once. Never update without the user's ok. If the check is missing or unsupported (an older install), or it fails (for example no network), continue the work.
 
@@ -119,7 +119,7 @@ It is **on** by default, including for existing projects that do not have the se
 3. **Trivial PR:** skip it and record the reason, for example `trivial: 2 files, no excluded area`. A PR is trivial only when it changes **at most 2 files** and touches none of these: CI workflows, installers, authentication, migrations, schemas or contracts. Check with `gh pr view <n> --json changedFiles,files`. Any other PR is not trivial.
 4. **Otherwise** it runs, on the full head SHA you validated. This includes card PRs into an epic branch and the epic's final PR. Work pushed directly to `epic/<slug>` without a PR has no review of its own: the final PR covers it.
 
-When the Worker harness has no default review model and none is configured, ask the PM as early as possible, when starting the item, so that the PR does not wait for the answer. Ask once and save the answer.
+When the Worker harness has no default review model and none is configured, ask the PM as early as possible, when starting the item, so that the PR does not wait for the answer. Ask once and save the answer in `tech-lead.technical_review`. While the project still uses the old profile, keep it there and move it to the settings file once that file exists.
 
 ### After the verdict
 
@@ -149,7 +149,7 @@ open: src/export.js:48 unclear variable name (non-blocking)
 
 ## 4. Hand off to the PM
 
-Send the PM: PR URL, full head SHA, CI status, the technical review record (the path of `verdict.md` and its first line, or the reason it was skipped), the execution specialist that did the card (for example `Specialist: front-end`), the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. For a video, also send the MP4, poster and captions paths. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
+Send the PM: PR URL, full head SHA, CI status, the full technical review record (the text of `verdict.md`, a few lines, or the reason it was skipped), the execution specialist that did the card (for example `Specialist: front-end`), the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. For a video, also send the MP4, poster and captions paths. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
 
 **Video-only card:** when the card only produces a video and changes no code, there is no PR. Validate the result JSON, the criteria evidence and the video files, check that the worktree has no commits and the target repository is unchanged, then hand the result to the PM with the video paths and the specialist.
 
@@ -158,7 +158,7 @@ Send the PM: PR URL, full head SHA, CI status, the technical review record (the 
 - The PM merges on GitHub after its review and the approval required by the project's merge preference (see sections 4 and 5 of [`roles/pm/SKILL.md`](../pm/SKILL.md)). **Never merge** yourself.
 - Route PM rejections and returned PRs (changed head, conflict or failed merge) to a Worker in the same worktree (resume or start a new session, with the same specialist), then repeat section 3, the [technical review](#technical-review) and section 4, and ask the PM for a new review with the new full head SHA.
 - **Queue control:** when the user pauses, finish the item in progress and do not start the next one, unless the user asks to stop immediately. When the user resumes, continue from where it stopped. A prioritized card becomes the next item.
-- When an item is **canceled or abandoned**, clean it up immediately as in the **Cleanup** paragraph above: stop its tmux session if running, remove the worktree, and delete the item's local branch (`git branch -D feat/<id>-<slug>`, since it is not merged). Update the card accordingly.
+- When an item is **canceled or abandoned**, clean it up immediately as in the **Cleanup** paragraph above: stop its tmux session if running, remove the worktree, and delete the item's local branch (`git branch -D feat/<id>-<slug>`, since it is not merged) and its review folder. Update the card accordingly.
 - Deleting a remote branch outside normal post-merge cleanup, and any other deletion, needs explicit approval.
 - **Deletions** happen only with explicit, literal approval from the stakeholder (unless project-level autonomy is configured). **Merge** is performed by the PM and follows the project's merge preference. **Release and deploy** follow the project's release preference: by default both need the stakeholder's explicit confirmation; if the project chose automatic release, release proceeds and only deploy needs confirmation.
 
