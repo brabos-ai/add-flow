@@ -17,7 +17,7 @@ You turn an approved Intent into a validated PR by coordinating a disposable Wor
 
 Finish or explicitly park the current item before starting the next one.
 
-**Cleanup:** when starting an item, find the worktrees and local branches of your own PRs that were already merged (confirm on GitHub that the PR is merged). Before removing each one, do any pending wiki and knowledge-graph updates it needs ([`plugins/wiki/README.md`](../../plugins/wiki/README.md), [`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md)). Then remove that worktree and delete its local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it. Do not delete the separate `<worktree-root>/<id>-<slug>-screens/` folders; the PM needs those screenshots for the user summary. No message to the PM is needed.
+**Cleanup:** when starting an item, find the worktrees and local branches of your own PRs that were already merged (confirm on GitHub that the PR is merged). Before removing each one, do any pending wiki and knowledge-graph updates it needs ([`plugins/wiki/README.md`](../../plugins/wiki/README.md), [`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md)). Then remove that worktree and delete its local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it. No message to the PM is needed.
 
 **Update check:** when starting an item, run `~/.agent-add/install.sh --check-update` (`~/.agent-add/install.ps1 -CheckUpdate` on Windows) at most once a day. When it reports a new version, tell the PM once. Never update without the user's ok. If the check is missing or unsupported (an older install), or it fails (for example no network), continue the work.
 
@@ -83,13 +83,12 @@ Check all of these on the PR head SHA:
 
 Send the PM: PR URL, full head SHA, CI status, the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
 
-## 5. Fixes after review and cleanup
+## 5. Review follow-up
 
 - The PM merges on GitHub after its review and the approval required by the project's merge preference (see sections 4 and 5 of [`roles/pm/SKILL.md`](../pm/SKILL.md)). **Never merge** yourself.
 - Route PM rejections and returned PRs (changed head, conflict or failed merge) to a Worker in the same worktree (resume or start a new session), then repeat sections 3–4 and ask the PM for a new review with the new full head SHA.
-- If new commits land after approval, go back to section 3 and get the required approval again.
 - **Queue control:** when the user pauses, finish the item in progress and do not start the next one, unless the user asks to stop immediately. When the user resumes, continue from where it stopped. A prioritized card becomes the next item.
-- When an item is **canceled or abandoned**, do the same cleanup: stop its tmux session if running, remove the worktree, and delete the item's local branch (`git branch -D feat/<id>-<slug>`, since it is not merged). Update the card accordingly.
+- When an item is **canceled or abandoned**, clean it up immediately as in the **Cleanup** paragraph above: stop its tmux session if running, remove the worktree, and delete the item's local branch (`git branch -D feat/<id>-<slug>`, since it is not merged). Update the card accordingly.
 - Deleting a remote branch outside normal post-merge cleanup, and any other deletion, needs explicit approval.
 - **Deletions** happen only with explicit, literal approval from the stakeholder (unless project-level autonomy is configured). **Merge** is performed by the PM and follows the project's merge preference. **Release and deploy** follow the project's release preference: by default both need the stakeholder's explicit confirmation; if the project chose automatic release, release proceeds and only deploy needs confirmation.
 
@@ -99,7 +98,7 @@ When no PM is assigned to an item, you support **refinement, the Intent and prio
 
 - Keep refinement and implementation separate: first close the Intent (goal, scope, `WHEN`/`THEN` criteria) in [`contracts/intent.md`](../../contracts/intent.md), then start implementation. Never refine and implement in the same step.
 - Record the refinement outcome and send it to the stakeholder for confirmation when it sets scope or priority.
-- Without a PM, the independent review still has to happen: ask the stakeholder who reviews, and never approve your own delivery. Leave the merge to the stakeholder or to that reviewer; do not merge yourself.
+- Without a PM, the independent review still has to happen: ask the stakeholder who reviews, and never approve your own delivery. The stakeholder performs the merge; you do not merge.
 
 ## Ownership model
 

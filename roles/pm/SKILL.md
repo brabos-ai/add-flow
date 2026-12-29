@@ -123,7 +123,7 @@ A **bug found during testing or E2E always becomes a new Bug card**, linked to t
 
 ## 4. Merge gate
 
-- **Approve**: once the stakeholder sign-off rule is satisfied (section 5), merge the PR yourself on GitHub. Merge only the full head SHA you reviewed, with the repository's merge method (`--merge`, `--squash` or `--rebase`): `gh pr merge <n> --match-head-commit <full sha>`. Just before merging, check that CI is still green on that SHA, respecting any CI exceptions already defined in the project profile.
+- **Approve**: once the stakeholder sign-off rule is satisfied (section 5), merge the PR yourself on GitHub. Merge only the full head SHA you reviewed, with the repository's merge method: `gh pr merge <n> --merge --match-head-commit <full sha>` (substitute `--squash` or `--rebase` when that is the repository's method). Just before merging, check that CI is still green on that SHA, respecting any CI exceptions already defined in the project profile.
 - **WHEN** the head changed, there is a conflict, or the merge fails, **THEN** return the PR to the Tech Lead with the reason. Do not fix code; review and merge only after the Tech Lead asks for a new review.
 - **Reject**: list each gap by criterion, with what is missing. The Tech Lead routes it back to a Worker.
 - Never approve with red or pending CI, with a criterion lacking evidence, or with a failed applicable E2E check.
@@ -133,6 +133,7 @@ A **bug found during testing or E2E always becomes a new Bug card**, linked to t
 Your approval is the review verdict. What happens after it follows the project's saved preferences (Project onboarding):
 
 - **Merge:** by default (conservative), the stakeholder must give explicit, literal approval to merge. After your review is green, ask the stakeholder **one** standard question, with the PR link: **"It's ready — can I merge?"** (or the equivalent in the project's language, e.g. pt-BR *"Está pronto, posso fazer o merge?"*). If the user chose **PM merges directly**, you merge after your approval and green CI, without asking for a new ok. An already saved **Tech Lead merges directly** preference keeps the same meaning and needs no new onboarding: you now perform the merge.
+- **WHEN** new commits land after the stakeholder's approval, **THEN** do not merge: review the new head and ask the stakeholder for approval again.
 - **Release and deploy:** by default, both require the stakeholder's confirmation. If the user chose **Automatic release, only deploy asks for confirmation**, release proceeds and deploy still needs the stakeholder's confirmation.
 - **Deletions** always require the stakeholder's sign-off, unless project-level autonomy is explicitly configured. Major architecture or scope changes also need the stakeholder's explicit approval.
 

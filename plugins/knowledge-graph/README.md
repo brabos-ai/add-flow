@@ -40,7 +40,7 @@ Only when the plugin is enabled for the project and `gitnexus` is installed:
    ```
 
    Apply the same exclude save/restore, then restore the exclude file.
-4. **Cleanup:** when starting the next item, for a PR confirmed as merged on GitHub, or immediately when the item is canceled, update the wiki first if needed, then drop the worktree slot: `gitnexus remove <absolute worktree path> --force`. This deletes that slot and its registry entry and leaves the base index alone.
+4. **Cleanup:** when starting the next item, for a PR confirmed as merged on GitHub, or immediately when the item is canceled, drop the worktree slot: `gitnexus remove <absolute worktree path> --force`. This deletes that slot and its registry entry and leaves the base index alone.
 
 ## How the Tech Lead and the Worker query it
 
