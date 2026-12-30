@@ -43,7 +43,7 @@ Each open question with a recommendation, or `None` when everything is closed. *
 
 `Skills: <skill>, <skill>` — skills the Worker must apply for this card, whichever execution specialist the Tech Lead chooses. Omit this section when no skill applies; then nothing changes.
 
-A skill shipped by a plugin is named `<skill>` or `<skill>/<option>`. For the optional landing plugin: `Skills: landing-pages/<preset>`, with `<preset>` one of `saas-modern`, `minimal`, `vsl`, `infoproduct-launch`, `immersive-showcase`. For a landing page, also state the audience, the goal and the visual direction, and ask for visual evidence on desktop and phone.
+A skill shipped by a plugin is named `<skill>` or `<skill>/<option>`. For the optional landing plugin: `Skills: landing-pages/<preset>`, with `<preset>` one of `saas-modern`, `minimal`, `vsl`, `infoproduct-launch`, `immersive-showcase`. For a landing page, also state the audience, the goal, the visual direction and the message: the visitor's pain, the outcome they want, the differentiator and the main message. Leave technical details to the documentation. For a landing page or a translation of one, ask for the screenshots of the [visual check](../plugins/landing/README.md#visual-check).
 
 For the optional video plugin: `Skills: video`, alone or combined with another skill, for example `Skills: landing-pages/vsl, video`. For a video, state the subject, audience, language, approximate duration, format (aspect ratio), whether it has narration, and where it will be used. Say explicitly if the video file may be committed; otherwise it stays out of git.
 
