@@ -106,7 +106,7 @@ git -C <target-repo> status --porcelain --ignored   # must show nothing new
 
 1. **Onboarding:** build the index once, from the target checkout on the base branch.
 2. **Before launching the Worker:** Graphify has no direct equivalent of `gitnexus status`, so compare the saved commit with the updated checkout: `git -C <target-repo> diff --name-status "$(cat "$GRAPHIFY_OUT/add-flow-commit")" HEAD`. Refresh when there is no index or saved commit, or when that diff touched code structure (new, moved or removed files, modules, symbols or dependencies). Skip the refresh for docs-only or trivial changes. Update the base index with work from the `epic/<slug>` branch only after the final merge.
-3. **Optional, per worktree:** to index the Worker's own branch, run the same commands on the worktree path with its own folder, never the base one: `GRAPHIFY_OUT="$HOME/.add-flow/cache/<repo>/wt-<id>-<slug>-graphify"`. Set `GRAPHIFY_OUT` back to the base folder afterwards.
+3. **Optional, per worktree:** to index the Worker's own branch, run the same commands on the worktree path with its own folder, never the base one: `GRAPHIFY_OUT="$HOME/.add-flow/cache/<repo>/wt-<id>-<slug>-graphify"`. Set `GRAPHIFY_OUT` back to the base folder afterwards. When the Worker should use this index, give its `graph.json` path in the `Context plugins:` line and set `GRAPHIFY_OUT` to its folder before the Worker command, instead of the base ones.
 4. **Cleanup:** when starting the next item, for a PR confirmed as merged on GitHub, or immediately when the item is canceled, delete only that worktree folder: `rm -rf "$HOME/.add-flow/cache/<repo>/wt-<id>-<slug>-graphify"`. The base index stays.
 
 ### Queries (Tech Lead and Worker)
