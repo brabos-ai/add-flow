@@ -11,13 +11,11 @@ The verdict follows [`contracts/review.schema.json`](../../contracts/review.sche
 
 ## Harness and model
 
-Set by `tech-lead.technical_review` in the project's settings ([`contracts/settings.md`](../../contracts/settings.md#technical-review)). When `harness` and `model` are not set, use the project's Worker harness with its default model:
+Set by `tech-lead.technical_review` in the project's settings ([`contracts/settings.md`](../../contracts/settings.md#technical-review)). The review runs in the **strong** tier ([`contracts/models.md`](../../contracts/models.md)):
 
-| Worker harness | Review model |
-|---|---|
-| `claude-code` | `fable` |
-| `antigravity` | `gemini-4-neon-high` |
-| any other | none: ask the PM once which harness (`claude-code` or `antigravity`) and model to use, and save the answer in `tech-lead.technical_review` |
+- **Harness:** `harness`, or the project's Worker harness when it is not set. If the Worker harness is not `claude-code` or `antigravity`, ask the PM once which of the two to use, and save the answer in `tech-lead.technical_review`.
+- **Model:** `model`, exactly as saved, with its saved `effort` if any. When `model` is not set, the strong-tier default of the review harness, with the effort in that table, if any.
+- **Pin a version or change the model:** only when the user asks; the Tech Lead saves it in those fields.
 
 Antigravity models must be Gemini models ([Antigravity harness](../../harnesses/antigravity.md)).
 
@@ -36,6 +34,7 @@ INTENT="<intent-file>"            # absolute path, outside the target repository
 PREVIOUS=""                       # absolute path of the previous verdict JSON, if any
 SCREENS=""                        # absolute path of the item's screenshot folder, if any
 MODEL="<model>"
+EFFORT=""                         # claude-code only: the saved effort, or the one in the tier table, if any
 ADD_FLOW="$HOME/.add-flow"
 
 REVIEW="$(mktemp -d)"
@@ -64,7 +63,7 @@ If this fails, for example because the diff is empty, there is no `prompt.md` an
 
 ```bash
 [ -f "$REVIEW/input/prompt.md" ] && cd "$REVIEW/wt" && claude -p \
-  --model "$MODEL" \
+  --model "$MODEL" ${EFFORT:+"--effort=$EFFORT"} \
   --output-format json \
   --json-schema "$(cat "$ADD_FLOW/contracts/review.schema.json")" \
   --restricted \

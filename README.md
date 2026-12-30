@@ -90,9 +90,11 @@ contracts/result.schema.json Output schema: status, summary, evidence per criter
 contracts/review.schema.json Output schema of the technical review: verdict and findings
 contracts/extra-roles.md     Extra orchestration roles: entry points, answers, required and advisory
 contracts/settings.md        Project settings file: where it lives, and how it is read and written
+contracts/models.md          Default model tier of each role, per harness, and how to pin a version
 contracts/settings.schema.json Schema of ~/.add-flow/projects/<project>/settings.json
 harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
 harnesses/antigravity.md     Harness for Antigravity (agy -p)
+harnesses/codex.md           Harness for Codex (codex exec), from the official docs, not yet tested on a real machine
 plugins/README.md            Extension points: transport, board, code context, skills
 plugins/knowledge-graph/     Code context plugin: GitNexus index outside the target repo
 plugins/wiki/                Code context plugin: architectural wiki outside the target repo
@@ -190,13 +192,14 @@ curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh 
 ## Quickstart
 
 1. **PM** writes an Intent from [`contracts/intent.md`](contracts/intent.md) and sends it to the Tech Lead.
-2. **Tech Lead** chooses the execution specialist (`development` by default), creates a worktree outside the target checkout and starts the Worker with the Worker contract, the focus of the specialist when it is not `development`, the Intent and the result schema (exact commands in the harness of the project's provider, `harnesses/<provider>.md`: [`claude-code`](harnesses/claude-code.md) by default, or [`antigravity`](harnesses/antigravity.md)). With the skill installed, the prompt only names it; otherwise the contract file is injected into the prompt:
+2. **Tech Lead** chooses the execution specialist (`development` by default), creates a worktree outside the target checkout and starts the Worker with the Worker contract, the focus of the specialist when it is not `development`, the Intent and the result schema (exact commands in the harness of the project's provider, `harnesses/<provider>.md`: [`claude-code`](harnesses/claude-code.md) by default, [`antigravity`](harnesses/antigravity.md) or [`codex`](harnesses/codex.md)). With the skill installed, the prompt only names it; otherwise the contract file is injected into the prompt:
 
    ```bash
    git -C <target-repo> fetch origin
    git -C <target-repo> worktree add -b feat/<id>-<slug> ../<target-repo>-wt/<id>-<slug> origin/main
    cd ../<target-repo>-wt/<id>-<slug>
    CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "Use the add-flow-worker skill. <intent + result schema>" \
+     --model opus --effort low \
      --output-format json --json-schema "$(cat <add-flow>/contracts/result.schema.json)" > result.json
    ```
 

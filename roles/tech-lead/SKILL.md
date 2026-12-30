@@ -65,7 +65,10 @@ Each card is done by **one** execution specialist. [`roles/specialists/README.md
 
 ### Launch
 
-Follow the harness of the project's provider: `harnesses/<provider>.md`, where `<provider>` is the **Worker harness** field in the project's settings (see [`bot-factory/README.md`](../../bot-factory/README.md)). The default is [`harnesses/claude-code.md`](../../harnesses/claude-code.md); [`harnesses/antigravity.md`](../../harnesses/antigravity.md) covers Antigravity. Build the prompt from [`roles/worker/SKILL.md`](../worker/SKILL.md) + the specialist's file (only when it is not `development`) + the Intent + [`contracts/result.schema.json`](../../contracts/result.schema.json), run it inside the worktree, and save the JSON envelope.
+Follow the harness of the project's provider: `harnesses/<provider>.md`, where `<provider>` is the **Worker harness** field in the project's settings (see [`bot-factory/README.md`](../../bot-factory/README.md)). The default is [`harnesses/claude-code.md`](../../harnesses/claude-code.md); [`harnesses/antigravity.md`](../../harnesses/antigravity.md) covers Antigravity and [`harnesses/codex.md`](../../harnesses/codex.md) covers Codex. Build the prompt from [`roles/worker/SKILL.md`](../worker/SKILL.md) + the specialist's file (only when it is not `development`) + the Intent + [`contracts/result.schema.json`](../../contracts/result.schema.json), run it inside the worktree, and save the JSON envelope.
+
+- **Model:** use the cost-effective tier of the Worker harness, whichever the specialist, or the model saved for that specialist in `tech-lead.models` ([`contracts/models.md`](../../contracts/models.md)). Do not ask the user. **WHEN** the model is unavailable, **THEN** hold the item and tell the PM: never switch models silently.
+- **WHEN** the user, directly or through the PM, asks to pin a version or change the model of a specialist or of the technical review, **THEN** save it in `tech-lead.models` or `tech-lead.technical_review`. It is valid until the user changes it. Never do it on your own.
 
 - **Technical review:** always say in the prompt whether it is on for the project: `Technical review: on. Do not dispatch the add-flow-reviewer subagent.` or `Technical review: off.` When it is off, the subagent stays available as usual.
 
@@ -84,8 +87,8 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 
 - **Video:** when the Intent lists `video`, give the Worker an absolute video folder next to the worktree (`<worktree-root>/<id>-<slug>-video/`), outside the repository, and grant write access to it as for the screenshot folder. Find the aav install root from the `install` check of `aav doctor --global`, tell the Worker that path, and grant it read access to that root; also grant read access to the provider's aav skills when installed there (`$HOME/.claude/skills` for Claude Code, `$HOME/.agents/skills` for Codex). Allow `Bash(aav:*)` and `Bash(ffmpeg:*)`.
 
-- Read the session id from the envelope (`session_id` for Claude Code, `conversation_id` for Antigravity). Resume **only** by that id, as the harness describes. Never use `-c` / `--continue`, never the newest session file.
-- The Worker CLI exits 0 whenever the model finishes (and `agy -p` can exit 0 even when an action was denied; check `stderr`). Judge by `structured_output.status`, not the exit code.
+- Read the session id from the envelope (`session_id` for Claude Code, `conversation_id` for Antigravity, `thread_id` of the `thread.started` event for Codex). Resume **only** by that id, as the harness describes. Never use `-c` / `--continue` or `resume --last`, never the newest session file.
+- The Worker CLI exits 0 whenever the model finishes (and `agy -p` can exit 0 even when an action was denied; check `stderr`). Judge by the `status` of the structured result, not the exit code.
 - **WHEN** the project's provider has no `harnesses/<provider>.md` yet, **THEN** do not invent commands: notify the PM and stop.
 - `needs-approval`: answer in the same session if the answer is within the Intent; otherwise ask the PM.
 - `stopped` / `failed`: read `reason`, fix the cause (permissions, environment) or report it.
@@ -128,7 +131,7 @@ It is **on** by default, including for existing projects that do not have the se
 3. **Trivial PR:** skip it and record the reason, for example `trivial: 2 files, no excluded area`. A PR is trivial only when it changes **at most 2 files** and touches none of these: CI workflows, installers, authentication, migrations, schemas or contracts. Check with `gh pr view <n> --json changedFiles,files`. Any other PR is not trivial.
 4. **Otherwise** it runs, on the full head SHA you validated. This includes card PRs into an epic branch and the epic's final PR. Work pushed directly to `epic/<slug>` without a PR has no review of its own: the final PR covers it.
 
-When the Worker harness has no default review model and none is configured, ask the PM as early as possible, when starting the item, so that the PR does not wait for the answer. Ask once and save the answer in `tech-lead.technical_review`. While the project still uses the old profile, keep it there and move it to the settings file once that file exists.
+When the Worker harness has no review command and no review harness is configured, ask the PM which harness to use as early as possible, when starting the item, so that the PR does not wait for the answer. Ask once and save the answer in `tech-lead.technical_review`. While the project still uses the old profile, keep it there and move it to the settings file once that file exists.
 
 ### After the verdict
 
@@ -149,7 +152,7 @@ Before the handoff, check that the PR head is still the reviewed SHA. **WHEN** t
 Keep the record outside the target repository, in `<worktree-root>/<id>-<slug>-review/verdict.md`, next to the verdict JSON of each round. Fictitious example:
 
 ```text
-Technical review: approve · head <full head sha> · cycles 2 · reviewer claude-code / fable
+Technical review: approve · head <full head sha> · cycles 2 · reviewer claude-code / opus (strong tier)
 fixed: src/export.js:31 commas in the CSV were not escaped (blocking)
 open: src/export.js:48 unclear variable name (non-blocking)
 ```
@@ -174,7 +177,7 @@ Whenever the head changes later, for example after a fix the PM asked for, the r
 
 ## 4. Hand off to the PM
 
-Send the PM: PR URL, full head SHA, CI status, the full technical review record (the text of `verdict.md`, a few lines, or the reason it was skipped), the answers of the `before-pm-review` roles when there are any, the execution specialist that did the card (for example `Specialist: front-end`), the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. For a video, also send the MP4, poster and captions paths. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
+Send the PM: PR URL, full head SHA, CI status, the full technical review record (the text of `verdict.md`, a few lines, or the reason it was skipped), the answers of the `before-pm-review` roles when there are any, the execution specialist that did the card with its harness and model (for example `Specialist: front-end · harness claude-code · model opus, effort low (cost-effective tier)`), the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. For a video, also send the MP4, poster and captions paths. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
 
 **Video-only card:** when the card only produces a video and changes no code, there is no PR. Validate the result JSON, the criteria evidence and the video files, check that the worktree has no commits and the target repository is unchanged, call the `before-pm-review` roles, if any ([Extra roles before the PM](#extra-roles-before-the-pm)), then hand the result to the PM with the video paths, the specialist and the answers of those roles when there are any.
 

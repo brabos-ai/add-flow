@@ -43,6 +43,7 @@ Return your final result as structured output matching this JSON Schema:
 $(cat <add-flow>/contracts/result.schema.json)"
 
 CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" \
+  --model opus --effort low \
   --output-format json \
   --json-schema "$(cat <add-flow>/contracts/result.schema.json)" \
   --permission-mode acceptEdits \
@@ -64,12 +65,14 @@ Return your final result as structured output matching this JSON Schema:
 $(cat <add-flow>/contracts/result.schema.json)"
 
 CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" \
+  --model opus --effort low \
   --output-format json \
   --json-schema "$(cat <add-flow>/contracts/result.schema.json)" \
   --permission-mode acceptEdits \
   --allowedTools "Bash(git:*)" "Bash(gh:*)" "Bash(npm:*)" > result.json
 ```
 
+- **Model:** `--model opus --effort low` is the default of the cost-effective tier, for every specialist ([`contracts/models.md`](../contracts/models.md)). `opus` is an alias that Claude Code resolves to the newest version. When `tech-lead.models` has an entry for the specialist, use its `model`, and its `effort` if saved; with no saved `effort`, leave `--effort` out.
 - `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`: in a `-p` run the end of the turn ends the run, so background work could be cut off half done.
 - **Technical review:** right before the Intent, add the line `Technical review: on. Do not dispatch the add-flow-reviewer subagent.` or `Technical review: off.`, as set for the project ([Technical review](../roles/tech-lead/SKILL.md#technical-review)). For the tmux prompt file, add it with `printf` right before `cat intent.md;`.
 - When the Intent lists a plugin skill in `Skills:`, add `--add-dir "$HOME/.add-flow/plugins"` so the Worker can read it, including on resume.
@@ -154,7 +157,7 @@ PROMPT_FILE="/tmp/add-<id>-prompt.md"
 
 cd ../<target-repo>-wt/<id>-<slug>
 tmux new-session -d -s "add-<id>-<slug>" \
-  'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$(cat /tmp/add-<id>-prompt.md)" --output-format json --json-schema "$(cat <add-flow>/contracts/result.schema.json)" --permission-mode acceptEdits > /tmp/add-<id>-result.json'
+  'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$(cat /tmp/add-<id>-prompt.md)" --model opus --effort low --output-format json --json-schema "$(cat <add-flow>/contracts/result.schema.json)" --permission-mode acceptEdits > /tmp/add-<id>-result.json'
 tmux ls                      # find the task session
 tmux capture-pane -p -t "add-<id>-<slug>"   # inspect without attaching
 ```
@@ -196,19 +199,22 @@ jq -e '.structured_output.status == "done"' result.json > /dev/null || echo "not
 
 `claude -p` exits 0 whenever the model finishes, so judge by `structured_output.status` (`done`, `stopped`, `needs-approval`, `blocked`, `failed`), not by the exit code. `blocked` means the fix-cycle cap was reached; `reason` holds the diagnostic. With `--output-format stream-json`, the last result event is the run's result.
 
+**WHEN** the envelope has `is_error: true` or no `structured_output`, **THEN** treat the run as failed. If the cause is an unavailable model, hold the item and tell the PM. Never switch models silently.
+
 Record the `session_id` with the task (`<id>-<slug>`) so later follow-ups resume the right session.
 
 ## 4. Resume
 
 ```bash
 claude -p "<answer or follow-up>" --resume <session_id> \
+  --model opus --effort low \
   --output-format json \
   --json-schema "$(cat <add-flow>/contracts/result.schema.json)" \
   --permission-mode acceptEdits > result-2.json
 ```
 
 - `<session_id>` is `.session_id` from the envelope of the previous run of **this** task.
-- Pass `--json-schema` again on every call. It applies to one call, not to the session. Do the same with `--allowedTools`, including the [context plugin](#context-plugins) rules.
+- Pass `--json-schema` again on every call. It applies to one call, not to the session. Do the same with `--model` and `--effort`, with the values of the first run, and with `--allowedTools`, including the [context plugin](#context-plugins) rules.
 - Run the resumed call from the same worktree (and the same named tmux session if it is long).
 
 ## 5. Clean up
