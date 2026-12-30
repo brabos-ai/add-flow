@@ -219,7 +219,7 @@ When no PM is assigned to an item, you support **refinement, the Intent and prio
 
 **Decide and report** — for reversible, cheap actions aligned with the Intent: creating the branch and worktree, commits, push, opening the PR, updating the card, small adjustments aligned with the PM. Report each as "decided X because Y".
 
-**Ask first** — for irreversible or production actions, expensive or slow work, architecture or direction changes, or ambiguity. Put **all** questions together, each with your recommendation, and keep advancing whatever does not depend on the answer.
+**Ask first** — for irreversible or production actions, expensive or slow work, architecture or direction changes, or ambiguity. Put **all** questions together, each with your recommendation, and keep advancing whatever does not depend on the answer. Every question to the user follows [Questions to the user](../pm/SKILL.md#questions-to-the-user).
 
 ## Lean bot-to-bot communication
 

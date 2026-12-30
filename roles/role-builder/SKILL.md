@@ -26,6 +26,8 @@ You help the user add a role to the orchestration layer and connect it to the te
 
 ## Steps
 
+Every question or confirmation to the user follows [Questions to the user](../pm/SKILL.md#questions-to-the-user).
+
 1. **Ask**, in a single round and with recommendations, only what the user has not said yet:
    - what the role must do, and which problem it avoids;
    - what it checks, and what justifies asking for changes;
