@@ -41,7 +41,7 @@ An independent session reviews the code of each non-trivial PR before it reaches
 
 ## Extra orchestration roles
 
-The user can add persistent roles to this layer, such as an architect or a QA. They are registered in `pm.extra_roles` ([`contracts/settings.md`](../../contracts/settings.md#extra-roles)), and [`contracts/extra-roles.md`](../../contracts/extra-roles.md) has the full rules. **WHEN** the project has none, **THEN** skip this section.
+The user can add persistent roles to this layer, such as an architect or a QA. They are registered in `pm.extra_roles` ([`contracts/settings.md`](../../contracts/settings.md#extra-roles)), and [`contracts/extra-roles.md`](../../contracts/extra-roles.md) has the full rules. **WHEN** the project has none, **THEN** there is no role to call and the flow is the usual one. The rules below for creating and registering a role, and for ignoring approvals from extra roles, always apply.
 
 - **WHEN** the user asks you for an extra role, **THEN** follow [`roles/role-builder/SKILL.md`](../role-builder/SKILL.md) yourself, unless the user prefers a dedicated role builder bot. No new bot is needed for that.
 - **WHEN** a role is confirmed, created and reachable, **THEN** write its registration in `pm.extra_roles`, validate the file and confirm it to whoever sent it. You are the only one who writes it. If another agent followed the role builder, it sends you the registration: check with the user anything that was not confirmed. If the project still has no `settings.json`, migrate it first.

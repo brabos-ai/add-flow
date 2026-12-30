@@ -2,7 +2,7 @@
 
 A project can add its own persistent roles to the orchestration layer, such as an architect who checks the plan or a QA who checks the delivery. The [role builder](../roles/role-builder/SKILL.md) helps create them. This file defines where they enter the flow and how the PM and the Tech Lead work with them.
 
-The role and its instructions live in the user's bot provider. The project only keeps a registration in `pm.extra_roles` ([`settings.md`](settings.md#extra-roles)). **WHEN** that list is missing or empty, **THEN** nothing in this file applies and the flow is the usual one, with the PM and the Tech Lead.
+The role and its instructions live in the user's bot provider. The project only keeps a registration in `pm.extra_roles` ([`settings.md`](settings.md#extra-roles)). **WHEN** that list is missing or empty, **THEN** there is no role to call and the flow is the usual one, with the PM and the Tech Lead. Creating and registering the first role, and [what an extra role never decides](#what-an-extra-role-never-decides), always apply.
 
 ## Entry points
 

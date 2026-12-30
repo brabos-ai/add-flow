@@ -151,7 +151,7 @@ open: src/export.js:48 unclear variable name (non-blocking)
 
 ## Extra roles before the PM
 
-Applies only when `pm.extra_roles` in the project's settings has roles with `entry_point: "before-pm-review"`. [`contracts/extra-roles.md`](../../contracts/extra-roles.md) has the full rules, the message to send and the answer to expect. Call them after section 3 and the technical review (or its recorded skip), before section 4.
+Call roles here only when `pm.extra_roles` in the project's settings has some with `entry_point: "before-pm-review"`; otherwise go straight to section 4. The rule below for ignoring approvals always applies, to any extra role. [`contracts/extra-roles.md`](../../contracts/extra-roles.md) has the full rules, the message to send and the answer to expect. Call them after section 3 and the technical review (or its recorded skip), before section 4.
 
 - **Advisory:** the flow continues whatever the opinion says. Send it to the PM with the handoff, or `no answer`.
 - **Required, `accept`:** valid only for the head SHA the role checked.
