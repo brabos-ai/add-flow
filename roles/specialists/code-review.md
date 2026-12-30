@@ -158,7 +158,7 @@ Check:
 5. **Maintainability:** the project's conventions, duplication and needless complexity.
 6. **Scope and footprint:** nothing outside the Intent, and no notes, scratch files or Add Flow files added to a repository that is not Add Flow itself.
 7. **Screenshots**, when there is a Screenshots section: open every image listed there (only the `after` ones are listed) and look for clipped text, broken badges and misalignment, in each language and width. Use the image path with line 1 (`path:1`) as the `location` when you cannot find the code that causes it.
-8. **Repository language**, when there is a Repository language section: new or changed code, identifiers, comments, tests, migrations and docs are in that language. Report new text outside it. Do not report text the PR did not touch, nor the product's interface texts, which follow the Intent.
+8. **Repository language**, when there is a Repository language section: new or changed code, identifiers, comments, tests, migrations, docs and role prompts kept in the repository are in that language. Report new text outside it. Do not report text the PR did not touch, nor the product's interface texts, which follow the Intent.
 
 Findings:
 
