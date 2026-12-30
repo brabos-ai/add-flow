@@ -39,6 +39,12 @@ Each open question with a recommendation, or `None` when everything is closed. *
 
 - None
 
+## Interface
+
+`UI: <yes | no>` — `yes` when the card changes what the user sees or how they interact with it. Without this line, it is `no`. It decides whether the project's [designer](extra-roles.md#designer) is called; without a designer, nothing changes.
+
+`Approved mock: <path or link>` — only with a designer, added by the PM once the mock is approved ([approval rule](../roles/pm/SKILL.md#designer)).
+
 ## Skills (optional)
 
 `Skills: <skill>, <skill>` — skills the Worker must apply for this card, whichever execution specialist the Tech Lead chooses. Omit this section when no skill applies; then nothing changes.

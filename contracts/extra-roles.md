@@ -6,7 +6,7 @@ The role and its instructions live in the user's bot provider. The project only 
 
 ## Entry points
 
-An extra role enters at exactly one of these points:
+An extra role enters at one or more of these points. `entry_point` holds one of them, or a list when there are several:
 
 | `entry_point` | When | Called by | `mode` |
 |---|---|---|---|
@@ -16,7 +16,7 @@ An extra role enters at exactly one of these points:
 
 `before-pm-review` applies to every PR handed to the PM, including card PRs into an epic branch and the epic's final PR. On a video-only card there is no PR or head: the role checks the result and the video files, after the Tech Lead validates them. The same rules apply, with each new result in place of a new head. `after-merge` does not apply.
 
-When several roles share an entry point, call the advisory ones first, then the required ones, in the order of the list.
+When several roles share an entry point, call the advisory ones first, then the required ones, in the order of `pm.extra_roles`. A role whose `entry_point` is a list counts, and is called, at each of its points, always with the same `mode`. A list that has `after-merge` accepts only `advisory`.
 
 ## Call
 
@@ -31,7 +31,7 @@ Never send secrets.
 
 ## Answer
 
-The role answers with one verdict, naming what it checked (at `before-pm-review`, the full head SHA, or the result on a video-only card). Fictitious example:
+The role answers with one verdict, naming the entry point and what it checked (at `before-pm-review`, the full head SHA, or the result on a video-only card). Fictitious example:
 
 ```text
 [ACME] Architect: changes-requested · before-pm-review · head <full head sha>
@@ -54,6 +54,15 @@ An answer that is unclear, or about another head or result, is not an acceptance
 ## Advisory
 
 The flow continues whatever the opinion says, and also when there is no answer (record `no answer`). The opinion goes with the delivery: in the dispatch message, in the handoff to the PM or in the summary to the user. An advisory role is not called again when the head changes. Findings after the merge become new cards; a merged item does not go back.
+
+## Designer
+
+[`roles/designer/SKILL.md`](../roles/designer/SKILL.md) is a ready, optional role for projects with a UI. The PM and the Tech Lead recognize it by its registration: the name is exactly `[<PROJECT>] Designer`, with the same `[<PROJECT>]` as the PM and the Tech Lead, the `mode` is `required` and the `entry_point` is `["after-intent", "before-pm-review"]`. Any other role, such as `[ACME] Brand Designer`, is an ordinary extra role. The rules of this file apply, with these additions:
+
+- **Only cards that change the interface.** The PM marks them `UI: yes` in the [Intent](intent.md). **WHEN** the card has no mark or is marked `UI: no`, **THEN** nobody calls the designer and the flow is the usual one. The final PR of an epic has no Intent of its own: call the designer when one of its cards is `UI: yes`, with the approved mocks of those cards.
+- **`after-intent`:** the designer delivers a mock, outside the target repository. Once every required role of this point accepts, the mock is approved before the dispatch, by the same rule the project uses for the plan: by the user, or by the PM when the project allows it ([approval rule](../roles/pm/SKILL.md#designer)). The PM then adds the approved version to the Intent (`Approved mock:`). Adding that line does not need a new acceptance. A change the user asks for in the mock is a new version from the designer, not a fix cycle.
+- **`before-pm-review`:** the Tech Lead also sends the approved mock and the screenshots of the delivery, in every language and required width.
+- **Division of work:** on these cards the designer validates the UX/UI, and the PM checks only business and functionality.
 
 ## What an extra role never decides
 

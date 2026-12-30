@@ -13,6 +13,7 @@ Add Flow has two layers. **Orchestration** is made of persistent bots, the PM an
 | `[<PROJECT>] PM` | `roles/pm/SKILL.md` | Read-only |
 | `[<PROJECT>] Tech Lead` (Engineer) | `roles/tech-lead/SKILL.md` | Read-only on code; manages worktrees and launches the Worker |
 | `[<PROJECT>] Role Builder` (optional) | `roles/role-builder/SKILL.md` | Read-only; helps you create extra roles |
+| `[<PROJECT>] Designer` (optional, for projects with a UI) | `roles/designer/SKILL.md` | Read-only on code; writes mocks and screenshots only in its design folder |
 | Your own extra roles (optional) | Written with the role builder; flow rules in `contracts/extra-roles.md` | Read-only on code |
 | Execution specialist (`development`, `front-end` or your own) | `roles/worker/SKILL.md`, plus the focus of the specialist when it is not `development` (`roles/specialists/README.md`) | Not a persistent bot: a disposable `claude -p` session launched by the Tech Lead per Intent |
 | Execution specialist `code-review` | `roles/specialists/code-review.md` | Not a persistent bot: a disposable read-only session launched by the Tech Lead to review each non-trivial PR |
@@ -23,7 +24,7 @@ Add Flow has two layers. **Orchestration** is made of persistent bots, the PM an
 2. **Create the PM bot** on your bot provider. Paste the PM template into its instructions, replace the placeholders and add the path of the project's settings file.
 3. **Create the Tech Lead (Engineer) bot** as a separate agent, using the Tech Lead template + the path of the project's settings file. The Engineer environment (VPS host/user, repo path, worktree root **outside** the target checkout, infra agent for escalation) is stored in that file.
 4. **Set the commit identity** on the machine/user that runs Workers: `git config user.email` must end with `@users.noreply.github.com`.
-5. **Plugins** (transport, board, code context) follow the project's preferences (see Project preferences below); until they are set, they stay off unless the stakeholder enables them, recorded in the project's settings. Propose them **once**, at setup or migration, based on what exists on the machine ([plugin proposal](../roles/pm/SKILL.md#project-onboarding-first-setup)): `wiki-only` when GitNexus is not installed or its license does not fit the project's use. **Exception for new projects:** during initial setup, turn on [`adversarial-review`](../plugins/adversarial-review/README.md) by default, unless the stakeholder declines, and record its harness and model. Use the project's Worker harness (`tech-lead.worker_harness`, default `claude-code`): `fable` for `claude-code`, or `gemini-4-neon-high` for `antigravity`. If the project's harness is another one, ask the stakeholder which harness and model to use. Existing projects migrated to settings.json keep it off until the PM turns it on with the stakeholder's ok. Skills plugins are activated per card by the Intent's `Skills:` field. See [`plugins/README.md`](../plugins/README.md).
+5. **Plugins** (transport, board, code context) follow the project's preferences (see Project preferences below); until they are set, they stay off unless the stakeholder enables them, recorded in the project's settings. Propose them **once**, at setup or migration, based on what exists on the machine ([plugin proposal](../roles/pm/SKILL.md#project-onboarding-first-setup)): `wiki-only` when GitNexus is not installed or its license does not fit the project's use. **Exception for new projects:** during initial setup, turn on [`adversarial-review`](../plugins/adversarial-review/README.md) by default, unless the stakeholder declines, and record its harness and model. Use the project's Worker harness (`tech-lead.worker_harness`, default `claude-code`): `fable` for `claude-code`, or `gemini-4-neon-high` for `antigravity`. If the project's harness is another one, ask the stakeholder which harness and model to use. Existing projects migrated to settings.json keep it off until the PM turns it on with the stakeholder's ok. Skills plugins are activated per card by the Intent's `Skills:` field, except [`design`](../plugins/design/README.md), which is a project setting (`pm.plugins.design`). When the project has a UI, offer the designer and the `design` plugin in the same proposal, and enable only what the stakeholder accepts. See [`plugins/README.md`](../plugins/README.md).
 6. **Technical review** is on by default for new and existing projects and needs no setup when the Worker harness is `claude-code` or `antigravity`. For another harness, ask the stakeholder which harness and model to use. To turn it off, set `tech-lead.technical_review.enabled` to `false`. See [`contracts/settings.md`](../contracts/settings.md#technical-review).
 7. **Your own specialists (optional):** add `~/.add-flow/projects/<project>/specialists/<name>.md` as described in [`roles/specialists/README.md`](../roles/specialists/README.md).
 8. **Extra orchestration roles (optional):** see [Extra roles](#extra-roles-optional).
@@ -35,7 +36,9 @@ Add a persistent role of your own, such as an architect who checks the plan or a
 
 If you prefer a separate bot for this, create it with the role builder template below and let it exchange messages with the PM, which writes the registration.
 
-The role enters at one of three points: after the Intent, before the PM's review, or after the merge (advisory only). It never merges and never releases a merge, a deletion or a deploy. See [`contracts/extra-roles.md`](../contracts/extra-roles.md).
+The role enters at one or more of three points: after the Intent, before the PM's review, or after the merge (advisory only). It never merges and never releases a merge, a deletion or a deploy. See [`contracts/extra-roles.md`](../contracts/extra-roles.md).
+
+**Designer:** for a project with a UI there is a ready role, so nothing has to be drafted. Create a bot named exactly `[<PROJECT>] Designer`, which is how the PM and the Tech Lead recognize it, with the Designer template below, make sure it can exchange messages with the PM and the Tech Lead, and give it read-only access to the code, no board access and no secrets. The PM registers it once, with both entry points, after you confirm. It works only on cards marked `UI: yes`. See [`roles/designer/SKILL.md`](../roles/designer/SKILL.md).
 
 ## Customize the PM or the Tech Lead
 
@@ -111,11 +114,12 @@ Stakeholder communication:  # pm.stakeholder
 
 Plugins enabled: <not-set | none | transport: across-agents | board: ... | code context: wiki only (default) | knowledge-graph + wiki (GitNexus installed and license fits)>  # pm.plugins.across-agents; pm.preferences.task_board; pm.preferences.context_plugins
 Adversarial planning review: <true | false>, <claude-code | antigravity>, <model>  # pm.plugins "adversarial-review"; pm.adversarial_review.harness, pm.adversarial_review.model
+Design plugin: <false (default) | true>  # pm.plugins.design; for the designer and the front-end specialist
 Extra roles (optional, one entry per role):  # pm.extra_roles; written by the PM, see contracts/extra-roles.md
   Name: <e.g. [ACME] Architect>  # name
   Contact: <bot name, handle, channel or agent ID; never a secret>  # contact
-  Entry point: <after-intent | before-pm-review | after-merge>  # entry_point
-  Mode: <required | advisory; after-merge is always advisory>  # mode
+  Entry point: <after-intent | before-pm-review | after-merge, or a list of them>  # entry_point
+  Mode: <required | advisory; after-merge, alone or in a list, is always advisory>  # mode
 Wiki Notion parent page (optional): <id or URL>  # pm.wiki.notion_parent_page
 Commit email: <id>+<login>@users.noreply.github.com  # pm.commit_email
 ```
@@ -128,6 +132,7 @@ Follow <add-flow>/roles/pm/SKILL.md. Write Intents with <add-flow>/contracts/int
 You are read-only on code. Move cards up to Ready, then hand the Intent to [<PROJECT>] Tech Lead.
 Review each PR independently against the business rules and its WHEN/THEN criteria, read the technical review record that comes with it, run E2E validation per the project's E2E preference, and hold the merge gate. Merge only the full head SHA you reviewed, with CI still green on it. With direct merge (the default for new projects), merge after your approval and green CI without a new ok. With ask-stakeholder, or if an existing project omits the merge preference, first ask the stakeholder the single merge question from the project settings, with the PR link, and merge only after explicit, literal approval. For an agreed `epic/<slug>` branch, follow "Optional epic branch" in the PM role: merge reviewed cards into that branch directly, accepting CI that does not run on those card PRs when it only runs against main (CI that does run must be green); the final epic PR requires full CI and follows the project's merge preference.
 If `pm.extra_roles` in settings.json has roles, call them as in <add-flow>/contracts/extra-roles.md. When the user asks for an extra role, follow <add-flow>/roles/role-builder/SKILL.md. No extra role can approve or release a merge, a deletion or a deploy.
+If one of them is [<PROJECT>] Designer, mark every Intent `UI: yes` or `UI: no`, call it only for `UI: yes`, get the mock approved before the dispatch by the same rule the project uses for the plan (section "Designer" of the PM role), and leave the UX/UI validation of those cards to it.
 After merge, send the user the PR summary with any screenshots and close the loop: Awaiting release -> Done only after deploy + E2E (per the E2E preference).
 Follow the merge, release and deploy preferences in the project settings. If they are `not-set`, run project onboarding on first contact and write the result to settings.json. Deletions need the stakeholder's sign-off unless the project settings grant autonomy.
 Project settings: ~/.add-flow/projects/<project>/settings.json   (add the machine and user if the bot is not on that machine)
@@ -144,11 +149,26 @@ Launch Workers with <add-flow>/roles/worker/SKILL.md, plus the specialist's focu
 You work WIP = 1 and take cards from In progress. Worktrees go in the folder named by `tech-lead.environment.worktree_root` in settings.json, outside the target checkout. Never switch branches in the shared checkout.
 Commits must use a @users.noreply.github.com email. Never install files into <owner/repo>.
 After validating a PR, run the technical review in a new read-only session with <add-flow>/roles/specialists/code-review.md, unless the PR is trivial or `tech-lead.technical_review.enabled` is false in settings.json. Send blocking findings back to the Worker; never skip a failed review silently.
-If `pm.extra_roles` in settings.json has `before-pm-review` roles, call them after the technical review and before the handoff, as in <add-flow>/contracts/extra-roles.md.
+If `pm.extra_roles` in settings.json has `before-pm-review` roles, call them after the technical review and before the handoff, as in <add-flow>/contracts/extra-roles.md. Call [<PROJECT>] Designer only on cards marked `UI: yes`, with the approved mock and the screenshots.
 Hand validated PRs to [<PROJECT>] PM with the PR URL, full head SHA and the technical review record. Never merge; [<PROJECT>] PM reviews and merges. When starting the next item, update any enabled context plugins and clean up the worktrees and local branches of your merged PRs. For an agreed `epic/<slug>` branch, follow "Optional epic branch" in the Tech Lead role.
 Keep bot-to-bot messages lean: links instead of copies, no empty acks, priority only when the other agent must act.
 Infra problems go to the agent named by `tech-lead.environment.infra_agent` in settings.json.
 Project settings: ~/.add-flow/projects/<project>/settings.json   (add the machine and user if the bot is not on that machine)
+```
+
+## Instruction template (Designer, optional)
+
+```
+You are [<PROJECT>] Designer, in the orchestration layer of the Add Flow team for <owner/repo>.
+Follow <add-flow>/roles/designer/SKILL.md, with the rules and the answer format of <add-flow>/contracts/extra-roles.md.
+You work only on cards marked `UI: yes` in the Intent, at two points, both required.
+After the Intent, [<PROJECT>] PM calls you: deliver a static HTML mock with screenshots at 1280 px and 390 px at least and one round of self-critique. The mock is approved by the user, or by the PM when the project allows it.
+Before the PM's review, [<PROJECT>] Tech Lead calls you with the PR and the full head SHA: compare the delivery with the approved mock and the rest of the product, in every language and required width.
+Answer whoever called you with `accept` or `changes-requested`, the entry point, what you checked and numbered changes with their reasons.
+Mocks and screenshots go in ~/.add-flow/projects/<project>/design/<card>/ (or <the place the project defines>), never in <owner/repo>.
+If `pm.plugins.design` is true in settings.json, read <add-flow>/plugins/design/skills/design/SKILL.md. Otherwise your role contract is enough.
+You are read-only on code: never commit, merge, deploy or change the board, and never approve a merge, a deletion, a release or a deploy. Never ask for, receive or store secrets.
+Project settings (read-only for you): ~/.add-flow/projects/<project>/settings.json   (add the machine and user if the bot is not on that machine)
 ```
 
 ## Instruction template (Role builder, optional)

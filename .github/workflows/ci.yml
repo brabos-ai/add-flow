@@ -19,7 +19,7 @@ jobs:
       - name: Required files exist
         run: |
           missing=0
-          for f in README.md LICENSE roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/role-builder/SKILL.md roles/worker/SKILL.md \
+          for f in README.md LICENSE roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/role-builder/SKILL.md roles/designer/SKILL.md roles/worker/SKILL.md \
                    roles/specialists/README.md roles/specialists/front-end.md roles/specialists/code-review.md \
                    contracts/intent.md contracts/result.schema.json contracts/review.schema.json contracts/extra-roles.md contracts/settings.md contracts/settings.schema.json contracts/settings.example.json harnesses/claude-code.md harnesses/antigravity.md \
                    plugins/README.md bot-factory/README.md .github/workflows/ci.yml .gitignore \
@@ -34,6 +34,14 @@ jobs:
                    plugins/landing/skills/landing-pages/references/presets/infoproduct-launch.md \
                    plugins/landing/skills/landing-pages/references/presets/immersive-showcase.md \
                    plugins/video/README.md plugins/video/skills/video/SKILL.md plugins/adversarial-review/README.md \
+                   plugins/design/README.md plugins/design/skills/design/SKILL.md \
+                   plugins/design/skills/design/references/critique-rubric.md \
+                   plugins/design/skills/design/references/design-contract.md \
+                   plugins/design/skills/design/references/design-direction.md \
+                   plugins/design/skills/design/references/modern-patterns.md \
+                   plugins/design/skills/design/references/saas-patterns.md \
+                   plugins/design/skills/design/references/ux-laws.md \
+                   plugins/design/skills/design/references/ux-writing.md \
                    install.sh install.ps1 \
                    subagents/README.md subagents/explorer.md subagents/reviewer.md subagents/implementer.md; do
             if [ -f "$f" ]; then echo "ok      $f"; else echo "MISSING $f"; missing=1; fi
@@ -975,6 +983,14 @@ jobs:
           assert not list(v.iter_errors(ok)), "language tag es rejected"
           print("ok   language tag outside pt-BR/en-US accepted")
 
+          assert "design" not in example["pm"]["plugins"], "the example must cover a file without the design plugin"
+          for switch in (True, False):
+              ok = copy.deepcopy(example); ok["pm"]["plugins"]["design"] = switch
+              assert not list(v.iter_errors(ok)), "design plugin switch rejected"
+          print("ok   design plugin on, off and missing accepted")
+          bad = copy.deepcopy(example); bad["pm"]["plugins"]["design"] = "yes"
+          rejects(bad, "non-boolean design plugin switch")
+
           def review(value):
               doc = copy.deepcopy(example)
               del doc["tech-lead"]["technical_review"]
@@ -1226,7 +1242,9 @@ jobs:
 
           schema = json.load(open("contracts/settings.schema.json"))
           extra = schema["properties"]["pm"]["properties"]["extra_roles"]
-          points = extra["items"]["properties"]["entry_point"]["enum"]
+          single, several = extra["items"]["properties"]["entry_point"]["oneOf"]
+          points = single["enum"]
+          assert several["items"]["enum"] == points, "the list accepts other points"
           documented = re.findall(r"^\| `([a-z-]+)` \|", read("contracts/extra-roles.md"), re.M)
           assert documented == points, (documented, points)
           for point in points:
@@ -1239,10 +1257,32 @@ jobs:
           Draft202012Validator(extra).validate(sample)
           print("ok   documented registration is valid")
 
+          designer = read("roles/designer/SKILL.md")
+          assert re.match(r"---\nname: add-flow-designer\ndescription: \".+\"\n---\n", designer), "designer frontmatter"
+          registration = json.loads(re.search(r"```json\n(.*?)```", designer, re.S).group(1))
+          assert registration["entry_point"] == ["after-intent", "before-pm-review"] and registration["mode"] == "required"
+          print("ok   designer frontmatter and registration")
+
+          def valid(entry_point, mode):
+              return Draft202012Validator(extra).is_valid([dict(registration, entry_point=entry_point, mode=mode)])
+          for point in points:
+              assert valid(point, "advisory") and valid([point], "advisory"), point
+          for entry_point in ("after-intent", "before-pm-review", ["after-intent", "before-pm-review"]):
+              assert valid(entry_point, "required"), entry_point
+          assert valid(points, "advisory"), "advisory list with after-merge"
+          print("ok   single entry point and list of entry points accepted")
+          for entry_point in ([], ["after-intent", "after-intent"], ["after-intent", "before-merge"], [None], None):
+              assert not valid(entry_point, "advisory"), f"accepted: {entry_point}"
+          for entry_point in ("after-merge", ["after-merge"], ["before-pm-review", "after-merge"]):
+              assert not valid(entry_point, "required"), f"accepted as required: {entry_point}"
+          print("ok   rejected empty, duplicate and unknown lists, and after-merge as required")
+
           guide = read("bot-factory/README.md")
           assert "## Instruction template (Role builder" in guide
           assert "roles/role-builder/SKILL.md" in guide.split("## Instruction template (Role builder", 1)[1]
           print("ok   role builder template is in the setup guide")
+          assert "roles/designer/SKILL.md" in guide.split("## Instruction template (Designer", 1)[1].split("\n## ", 1)[0]
+          print("ok   designer template is in the setup guide")
           PY
 
       - name: install.sh keeps ~/.add-flow/projects across install, update and uninstall

@@ -73,6 +73,11 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 
 - **Visual evidence:** when the Intent may alter the UI and PM E2E validation is on, tell the Worker in the prompt that visual evidence is needed, whether phone-size screenshots apply (responsive project), and the absolute screenshot folder next to the worktree (`<worktree-root>/<id>-<slug>-screens/`); grant the Worker write access to that folder through the harness permissions. The Worker cannot see the project's E2E preference otherwise.
 
+- **Designer and design plugin:** the Worker cannot see these settings either, so say them in the prompt, as the harness describes in "Design plugin and approved mock":
+  - **WHEN** the Intent has `Approved mock:`, **THEN** give the Worker its path and read access to that folder only, whichever the specialist.
+  - **WHEN** `pm.plugins.design` is `true` and the specialist is `front-end`, **THEN** give it the path of the [design plugin](../../plugins/design/README.md) and read access to it.
+  - **WHEN** the project has a [designer](../../contracts/extra-roles.md#designer) and the card is `UI: yes`, **THEN** always ask for visual evidence, regardless of PM E2E validation: every language of the changed screens, at 1280 px, 390 px and any other width the project or the Intent requires.
+
 - **Landing pages:** when the card delivers a landing page or a translation of one, always request the screenshots of the [visual check](../../plugins/landing/README.md#visual-check) (every language, at 320, 375, 768 px and desktop) through the same screenshot folder mechanism, regardless of PM E2E validation or whether the project is marked responsive.
 
 - **Plugin skills:** when the Intent lists a plugin skill in `Skills:`, grant the Worker read access to the plugins folder with `--add-dir "$HOME/.add-flow/plugins"`.
@@ -107,7 +112,7 @@ Check all of these on the PR head SHA:
 4. **Zero-footprint**: the diff adds no Add Flow files and no docs-only branch was pushed.
 5. **Result JSON** matches `contracts/result.schema.json` and names the same branch and PR.
 6. **Local unit tests**: when the project or the change has testable logic, local unit tests covering the change exist, are isolated (no database or external services) and pass, with their evidence in `checks`. Leave E2E validation to the PM, per the project's E2E preference.
-7. **Visual evidence**: when the change alters the UI and PM E2E validation is on, the before and after screenshots exist at the paths listed in the result (plus phone size when the project is responsive; a brand-new page has no before), outside the target repository. For a landing page or a translation of one, open every screenshot yourself and do the [visual check](../../plugins/landing/README.md#visual-check), always; a missing language or width, or a visible defect, goes back to the Worker.
+7. **Visual evidence**: when the change alters the UI and PM E2E validation is on, or the designer will check the card, the before and after screenshots exist at the paths listed in the result (plus phone size when the project is responsive; a brand-new page has no before), outside the target repository. For a landing page or a translation of one, open every screenshot yourself and do the [visual check](../../plugins/landing/README.md#visual-check), always; a missing language or width, or a visible defect, goes back to the Worker.
 8. **Video**: when the Intent lists `video`, the MP4, poster and captions exist at the absolute paths listed in `criteria[].evidence`, outside the target repository, and no video file is committed unless the Intent explicitly allows it.
 
 ## Technical review
@@ -153,8 +158,9 @@ open: src/export.js:48 unclear variable name (non-blocking)
 
 ## Extra roles before the PM
 
-Call roles here only when `pm.extra_roles` in the project's settings has some with `entry_point: "before-pm-review"`; otherwise go straight to section 4. The rule below for ignoring approvals always applies, to any extra role. [`contracts/extra-roles.md`](../../contracts/extra-roles.md) has the full rules, the message to send and the answer to expect. Call them after section 3 and the technical review (or its recorded skip), before section 4.
+Call roles here only when `pm.extra_roles` in the project's settings has some with `before-pm-review` as their `entry_point` or in its list; otherwise go straight to section 4. The rule below for ignoring approvals always applies, to any extra role. [`contracts/extra-roles.md`](../../contracts/extra-roles.md) has the full rules, the message to send and the answer to expect. Call them after section 3 and the technical review (or its recorded skip), before section 4.
 
+- **Designer:** the role named exactly `[<PROJECT>] Designer`. Call it only when the Intent says `UI: yes`, and also send the approved mock and the screenshot paths ([rules](../../contracts/extra-roles.md#designer)). It checks the UX/UI in the PM's place.
 - **Advisory:** the flow continues whatever the opinion says. Send it to the PM with the handoff, or `no answer`.
 - **Required, `accept`:** valid only for the head SHA the role checked.
 - **Required, `changes-requested`:** send the changes to the Worker, in the same worktree and with the same specialist. This is one fix cycle, in the same cap ([Anti-loop cap](#anti-loop-cap)). On the new head, repeat section 3, then the technical review (when it was off or skipped, follow [When the head changes](#when-the-head-changes)), and only then ask every required role to check that head. A request that changes the scope or the criteria goes to the PM instead.
@@ -203,7 +209,7 @@ When no PM is assigned to an item, you support **refinement, the Intent and prio
 
 - Keep refinement and implementation separate: first close the Intent (goal, scope, `WHEN`/`THEN` criteria) in [`contracts/intent.md`](../../contracts/intent.md), then start implementation. Never refine and implement in the same step.
 - Record the refinement outcome and send it to the stakeholder for confirmation when it sets scope or priority.
-- If the project has `after-intent` or `after-merge` roles, call them yourself in the PM's place and report blockers to the stakeholder ([`contracts/extra-roles.md`](../../contracts/extra-roles.md)).
+- If the project has `after-intent` or `after-merge` roles, call them yourself in the PM's place and report blockers to the stakeholder ([`contracts/extra-roles.md`](../../contracts/extra-roles.md)). With a designer, also mark the Intent with `UI:` and take the Intent and the mock to the stakeholder for approval.
 - Without a PM, the independent review still has to happen: ask the stakeholder who reviews, and never approve your own delivery. The stakeholder performs the merge; you do not merge.
 
 ## Ownership model

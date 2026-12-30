@@ -7,7 +7,7 @@ Add Flow works with **no plugins**. This file defines the extension points and l
 - A plugin is **optional** and **off by default**, with one exception: initial setup turns on [`adversarial-review`](adversarial-review/README.md) for new projects unless the stakeholder declines. Without any plugins, the team works through direct messages between bots and the Intent/result contracts.
 - A plugin **never writes into the target repository** and never creates a remote docs branch there. Its data lives in Add Flow's own storage or in an external service. Zero-footprint holds with or without plugins.
 - A plugin never changes the boundaries of the two layers: orchestration (PM, Tech Lead and any extra role) stays read-only on code, execution (the Worker session of any specialist) stays inside its worktree, and the merge gate stays with the PM.
-- A plugin is enabled per project, in the project's settings, not by files committed to the target repository. The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`; `pm.plugins` is a map of booleans for the plugins those preferences do not cover, for example `{"across-agents": false}`.
+- A plugin is enabled per project, in the project's settings, not by files committed to the target repository. The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`; `pm.plugins` is a map of booleans for the plugins those preferences do not cover, for example `{"across-agents": false, "design": true}`.
 - Roles refer to a plugin only by its category. Swapping one implementation for another must not require editing `roles/`.
 
 ## Categories
@@ -17,7 +17,7 @@ Add Flow works with **no plugins**. This file defines the extension points and l
 | 1 | **Transport / communication** | How PM, Tech Lead and Worker exchange Intents, results and review verdicts, including across providers | `across-agents` — multi-provider agent-to-agent communication | hook only, not implemented yet |
 | 2 | **Board** | Optional tracking of Intents, status and PR links | Any board: Notion, Trello, GitHub Issues or another ([`board`](board/README.md)) | instructions |
 | 3 | **Code context** | Optional knowledge about the target codebase, kept outside it | [`knowledge-graph`](knowledge-graph/README.md) (GitNexus), [`wiki`](wiki/README.md) (OpenWiki-style) | implemented |
-| 4 | **Skills** | Optional skills the Worker loads from the Add Flow installation when the Intent lists them in `Skills:` | [`landing`](landing/README.md) (landing pages), [`video`](video/README.md) (videos) | implemented |
+| 4 | **Skills** | Optional skills the Worker loads from the Add Flow installation when the Intent lists them in `Skills:` | [`landing`](landing/README.md) (landing pages), [`video`](video/README.md) (videos); [`design`](design/README.md) (UX/UI, enabled per project instead) | implemented |
 | 5 | **Planning review** | Optional second look at the Intent before dispatch to the Tech Lead | [`adversarial-review`](adversarial-review/README.md) | instructions |
 
 ### 1. Transport / communication
@@ -40,6 +40,8 @@ Context from these plugins is a hint. Acceptance is still judged against the rea
 ### 4. Skills
 
 Default: none. A skills plugin ships skill folders under `plugins/<name>/skills/<skill>/`, copied by the installers to `~/.add-flow/plugins/<name>/skills/<skill>/`. The Worker resolves a `Skills:` entry `<skill>` or `<skill>/<option>` to that `SKILL.md`, so nothing is installed in the target repository. The skill is applied by the execution specialist the Tech Lead chose for the card ([`roles/specialists/README.md`](../roles/specialists/README.md)). See [`landing`](landing/README.md) and [`video`](video/README.md). Skills from different plugins can be combined on the same card.
+
+[`design`](design/README.md) is the exception to the `Skills:` field: it is a project setting, `pm.plugins.design`, and is read from `~/.add-flow/plugins/design/` by the optional [designer](../roles/designer/SKILL.md) and by the `front-end` specialist. The PM offers both at setup or migration when the project has a UI. When it is off, the designer works from its role contract alone.
 
 ### 5. Planning review
 

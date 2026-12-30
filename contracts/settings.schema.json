@@ -148,7 +148,7 @@
           }
         },
         "plugins": {
-          "description": "Enabled plugins not covered by preferences, as booleans. Board and context plugins are enabled by pm.preferences.task_board and pm.preferences.context_plugins. Skills plugins are activated per card by the Intent, not here.",
+          "description": "Enabled plugins not covered by preferences, as booleans. Board and context plugins are enabled by pm.preferences.task_board and pm.preferences.context_plugins. Skills plugins are activated per card by the Intent, not here, except design, which is a project setting.",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -159,6 +159,11 @@
             },
             "adversarial-review": {
               "description": "Adversarial planning review. Missing or false means off. It is enabled by default only during initial setup of new projects.",
+              "type": "boolean",
+              "default": false
+            },
+            "design": {
+              "description": "Design skill read by the designer and the front-end specialist. Missing or false means off.",
               "type": "boolean",
               "default": false
             }
@@ -215,11 +220,27 @@
                 "pattern": "^[^\\r\\n]+$"
               },
               "entry_point": {
-                "description": "after-intent: called by the PM before the dispatch. before-pm-review: called by the Tech Lead after the technical review. after-merge: called by the PM, advisory only.",
-                "enum": [
-                  "after-intent",
-                  "before-pm-review",
-                  "after-merge"
+                "description": "One point, or a list of distinct points when the role enters at more than one. after-intent: called by the PM before the dispatch. before-pm-review: called by the Tech Lead after the technical review. after-merge: called by the PM, advisory only, also when it is in a list.",
+                "oneOf": [
+                  {
+                    "enum": [
+                      "after-intent",
+                      "before-pm-review",
+                      "after-merge"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "enum": [
+                        "after-intent",
+                        "before-pm-review",
+                        "after-merge"
+                      ]
+                    }
+                  }
                 ]
               },
               "mode": {
@@ -236,7 +257,17 @@
               ],
               "properties": {
                 "entry_point": {
-                  "const": "after-merge"
+                  "anyOf": [
+                    {
+                      "const": "after-merge"
+                    },
+                    {
+                      "type": "array",
+                      "contains": {
+                        "const": "after-merge"
+                      }
+                    }
+                  ]
                 }
               }
             },

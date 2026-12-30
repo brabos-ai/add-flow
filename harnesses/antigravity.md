@@ -100,6 +100,17 @@ For the knowledge graph, add an `allow` list to the same `permissions` object: `
 - The rules cover the file tools. They do not limit what an allowed shell command can read or write.
 - Never grant the home directory, the whole `~/.add-flow` or `~/.add-flow/projects`, which holds the project settings.
 
+### Design plugin and approved mock
+
+When the project has `pm.plugins.design: true` and the specialist is `front-end`, add the first line. When the Intent has `Approved mock:`, add the second, for any specialist. Put them right before the Intent, after the `Context plugins:` line if there is one, with absolute paths; for the tmux prompt file, use `printf` in the same place:
+
+```text
+Design plugin: /home/<user>/.add-flow/plugins/design/skills/design/SKILL.md
+Approved mock: /home/<user>/.add-flow/projects/<project>/design/<card>/v1/index.html
+```
+
+Grant read access to those folders only, on every run, including tmux and resume: one `--add-dir` for each (`$HOME/.add-flow/plugins/design` and `$HOME/.add-flow/projects/<project>/design/<card>`, or the place the project defines), each with its `write_file(<folder>)` entry in the `deny` list of the same `--settings` JSON, as for the wiki above. The card's design folder is the only part of `~/.add-flow/projects` a Worker may read.
+
 ### Specialist focus
 
 With the `development` specialist, use the prompts in this section as they are. With any other specialist ([`roles/specialists/README.md`](../roles/specialists/README.md)), add its file between the Worker contract (or the line that names the skill) and the Intent:
