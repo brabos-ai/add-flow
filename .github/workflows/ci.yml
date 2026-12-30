@@ -1103,6 +1103,18 @@ jobs:
               assert used == [defaults["cost-effective", harness]] * commands[harness], (harness, used)
               print(f"ok   harnesses/{harness}.md: {len(used)} commands with {used[0]}")
 
+          # The README quickstart block is indented, inside a list.
+          blocks = "\n".join(re.findall(r"^ *```bash\n(.*?)^ *```", read("README.md"), re.S | re.M))
+          used = [m.groups() for m in re.finditer(flag["claude-code"], blocks)]
+          assert blocks.count("claude -p") == 1 and used == [defaults["cost-effective", "claude-code"]], ("README.md", used)
+          print(f"ok   README.md: quickstart command with {used[0]}")
+
+          # Each codex exec first removes the result file it writes.
+          for block in re.findall(r"^```bash\n(.*?)^```", read("harnesses/codex.md"), re.S | re.M):
+              if "codex exec" in block:
+                  assert re.search(r"rm -f (\S+?);?\s.*?codex exec.*?-o \1\s", block, re.S), block
+          print("ok   harnesses/codex.md: no stale result file")
+
           sample = json.loads(re.search(r"```json\n(.*?)```", text, re.S).group(1))
           schema = json.load(open("contracts/settings.schema.json"))
           Draft202012Validator(schema["properties"]["tech-lead"]["properties"]["models"]).validate(sample)

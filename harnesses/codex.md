@@ -37,6 +37,7 @@ RUN="/tmp/add-<id>"
 jq '.required = (.properties | keys)' <add-flow>/contracts/result.schema.json > "$RUN-schema.json"
 { printf 'Use the add-flow-worker skill: follow it as your Worker contract for this task.\n'; printf '\n---\n'; cat intent.md; printf '\n---\nReturn your final result as structured output matching this JSON Schema:\n'; cat "$RUN-schema.json"; } > "$RUN-prompt.md"
 
+rm -f "$RUN-result.json"   # a stale result must not survive a relaunch
 codex exec \
   -m gpt-6.2-sol \
   --sandbox workspace-write \
@@ -70,7 +71,7 @@ Write the schema and the prompt files as above, then, from the worktree:
 
 ```bash
 tmux new-session -d -s "add-<id>-<slug>" \
-  'codex exec -m gpt-6.2-sol --sandbox workspace-write --add-dir "$(git rev-parse --path-format=absolute --git-common-dir)" -c sandbox_workspace_write.network_access=true -c approval_policy=never --output-schema /tmp/add-<id>-schema.json -o /tmp/add-<id>-result.json --json - < /tmp/add-<id>-prompt.md > /tmp/add-<id>-events.jsonl 2> /tmp/add-<id>-result.err'
+  'rm -f /tmp/add-<id>-result.json; codex exec -m gpt-6.2-sol --sandbox workspace-write --add-dir "$(git rev-parse --path-format=absolute --git-common-dir)" -c sandbox_workspace_write.network_access=true -c approval_policy=never --output-schema /tmp/add-<id>-schema.json -o /tmp/add-<id>-result.json --json - < /tmp/add-<id>-prompt.md > /tmp/add-<id>-events.jsonl 2> /tmp/add-<id>-result.err'
 tmux capture-pane -p -t "add-<id>-<slug>"   # inspect without attaching
 ```
 
@@ -86,12 +87,14 @@ With `--json`, stdout is one JSON event per line. The session ID is the `thread_
 RUN="/tmp/add-<id>"
 jq -r 'select(.type == "thread.started") | .thread_id' "$RUN-events.jsonl"   # SESSION_ID
 jq -c 'select(.type == "turn.failed" or .type == "error")' "$RUN-events.jsonl"
+jq -e 'select(.type == "turn.completed")' "$RUN-events.jsonl" > /dev/null || echo "run failed: no completed turn"
 jq -e '.status == "done"' "$RUN-result.json" > /dev/null || echo "not done: $(jq -r '.status + " — " + (.reason // "")' "$RUN-result.json")"
 cat "$RUN-result.err"
 ```
 
 - Judge by `.status` (`done`, `stopped`, `needs-approval`, `blocked`, `failed`), not by the exit code. Before accepting `done`, check that the commits, the PR and the changed files exist.
-- **WHEN** there is a `turn.failed` event, or the result file is missing, empty or not valid JSON, **THEN** treat the run as failed. If the cause is an unavailable model, hold the item and tell the PM. Never switch models silently.
+- After a resume, read that run's numbered files instead.
+- **WHEN** there is a `turn.failed` event, there is no `turn.completed` event, or the result file is missing, empty or not valid JSON, **THEN** treat the run as failed. If the cause is an unavailable model, hold the item and tell the PM. Never switch models silently.
 
 Record the session ID with the task (`<id>-<slug>`) so later follow-ups resume the right session.
 
@@ -102,6 +105,7 @@ From the same worktree. The options go **before** `resume`:
 ```bash
 RUN="/tmp/add-<id>"
 printf '%s\n' "<answer or follow-up>" > "$RUN-prompt-2.md"
+rm -f "$RUN-result-2.json"
 codex exec \
   -m gpt-6.2-sol \
   --sandbox workspace-write \
@@ -115,6 +119,7 @@ codex exec \
 ```
 
 - `<SESSION_ID>` is the `thread_id` of the first run of **this** task.
+- `-2` is the first resume. Each further resume uses the next number (`-3`, `-4`) in the prompt, result, events and error files.
 - Pass the same model, effort and other options as in the first run.
 
 ## 5. Clean up
