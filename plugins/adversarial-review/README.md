@@ -102,13 +102,14 @@ You are the planning reviewer. Challenge the Intent, or the epic plan and its ca
 
 - Read only. Never edit files, commit, push or switch branches. Do not review PRs.
 - Do not read files outside your working directory, and do not look for secrets.
-- Return a short list. For each item give the **adjustment**, the **reason** (cite the code or Intent text when relevant) and the **severity**: `high`, `medium` or `low`.
+- Return a short list. For each item give the **adjustment**, the **reason** (cite the code or Intent text when relevant) and the **severity**: `high` or `medium`. Leave out low-severity points, such as wording and style.
+- For a landing page, also check whether the message sells: the visitor's pain, the outcome they want, the differentiator and the main message are clear, specific and support the page's goal, without technical details that belong in the documentation.
 - If nothing relevant is found, say **No relevant adjustments.**
 
 ## After the review
 
 - The PM applies the adjustments that make sense to the Intent.
-- The PM records what it incorporated and what it rejected, with the reason, in **one comment on the card** (for an epic, on the epic card). The card body remains the Intent ([board rules](../board/README.md#4-card-body)). If the board has no comments, add the record under the Intent's **Decisions** section in the same card body. Without a board, send the record to the stakeholder in chat.
+- The PM records what it incorporated and what it rejected, with the reason, in **one comment on the card** (for an epic, on the epic card). The card body remains the Intent ([board rules](../board/README.md#4-card-body)). If the board has no comments, add the record under the Intent's **Decisions** section in the same card body. Without a board, save the record on the project's machine, outside the repository, in `~/.add-flow/projects/<project>/reviews/<YYYY-MM-DD>-<slug>.md` (`<slug>` is a short name for the card or epic), and send the stakeholder a short summary in chat. Never put secrets in it.
 - If an adjustment changes scope or direction, ask the stakeholder and wait for the answer before proceeding.
 - Do not run a second review round.
 

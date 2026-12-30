@@ -2,7 +2,7 @@
 
 Optional **code context** plugin, off by default. It indexes the target codebase into a knowledge graph (symbols, calls, dependencies, execution flows) with [GitNexus](https://github.com/abhigyanpatwari/GitNexus), and lets the Tech Lead and the Worker look up dependency and impact maps before editing. The index lives **outside** the target repository.
 
-GitNexus is not bundled or installed by Add Flow. License note: GitNexus is PolyForm Noncommercial; commercial use needs a license from its authors.
+GitNexus is not bundled or installed by Add Flow. License note: GitNexus is PolyForm Noncommercial; commercial use needs a license from its authors. When it is not installed, or its license does not fit the project's use, the recommended choice is `wiki-only`.
 
 ## Zero-footprint storage
 
@@ -44,6 +44,8 @@ Only when the plugin is enabled for the project and `gitnexus` is installed:
 
 ## How the Tech Lead and the Worker query it
 
+Query it when the change touches several files or shared symbols (used by other modules). Skip it for trivial fixes, such as copy, styling or a local fix in one file.
+
 Run from the target checkout, or from the worktree with `-r` pointing at the indexed path. Pass `-r <absolute path>`: a worktree index is registered under the same name as the base repository, so `-r <name>` can be ambiguous.
 
 | Question | Command |
@@ -56,7 +58,7 @@ Run from the target checkout, or from the worktree with `-r` pointing at the ind
 | Which symbols and flows does a diff touch? | `gitnexus detect-changes --scope compare --base-ref origin/main -r <indexed-path>` |
 
 - **Tech Lead:** before launching the Worker, query the symbols and files named in the Intent and add a short impact note (affected callers, flows, modules) to the Worker prompt. Use the same map when validating the diff.
-- **Worker:** before editing, check `context` / `impact` for the symbols it will change. `detect-changes` on the worktree's own diff needs the worktree slot from step 3; against the base index it does not see symbols that exist only on the branch.
+- **Worker:** when the prompt lists the graph as active, before editing check `context` / `impact` for the symbols it will change. `detect-changes` on the worktree's own diff needs the worktree slot from step 3; against the base index it does not see symbols that exist only on the branch.
 - Graph answers are hints. Acceptance is still judged against the real code, diff and CI.
 - If the LadybugDB full-text extension is unavailable, keyword `query` returns no matches while `context`, `impact` and `detect-changes` still work. Prefer symbol lookups in that case.
 

@@ -25,11 +25,16 @@ aav supports `en-US` and `pt-BR`. Formats are `16:9`, `9:16`, `4:5`, `1:1`, `3:4
 
 ## Produce
 
+Run each command on its own, one per call, with absolute paths: no `cd`, no `&&` and no loops. Chained commands do not match the permissions the Worker was given, and relative paths can point to the wrong folder.
+
 1. Follow the installed `aav-explain` skill from the provider's skill folder when present (`~/.claude/skills/aav-explain/SKILL.md` for Claude Code, `~/.agents/skills/aav-explain/SKILL.md` for Codex); otherwise read `<install-root>/skills/aav-explain/SKILL.md`, as on Antigravity. It leads the flow and calls the other aav skills when needed.
 2. Create the run inside the video folder given by the Tech Lead, outside the repository: `aav plan <inputs> --global --out <video-folder>/<run-name> --title "..." --lang <en-US|pt-BR>`. `--out` is the run folder itself and must not exist or must be empty. Set the aspect ratio in `video.spec.json` as `"format": {"preset": "<aspect>"}`, or use `--draft --format <aspect>`: `--format` only applies with `--draft`.
-3. The card already asks for the video, so do not wait for plan approval. If the `network-isolation` check of `aav doctor --global` is ok, render with `aav render <run> --global --offline`; otherwise render with `aav render <run> --global`, since rendering does not access the network by default. Then do the final review with `aav review <run> --global` and fix and render again the same way, as `aav-explain` describes.
-4. Outputs in the run folder: `video.mp4` and `captions.srt`. aav has no poster file; export one frame as `poster.png` in the run folder, for example `ffmpeg -ss 1 -i video.mp4 -frames:v 1 poster.png`.
-5. Without narration, the video still has captions. With narration, use a voice of the video language. Never use a voice with a non-commercial license in a public video: `piper_faber` is not for commercial use, so do not use it in a public video.
+3. Before the first full render, resolve these, so the video is not rendered again because of them:
+   - **Spec:** run `aav spec validate <run>` and fix every error **and warning** until the output is clean. When a warning is a deliberate choice, say why in the result.
+   - **Audio volume:** when the video has sound, make a quick draft with `aav render <run> --global --quality draft` and measure it with `ffmpeg -nostdin -i <run>/video.mp4 -af ebur128=peak=true -f null -`. Aim for about -16 LUFS integrated, with a true peak of at most -1 dBFS. aav's own `audio-level` check only catches near silence. If it is off, fix the source audio; when it is the narration, which has no volume setting in the spec, plan to normalize the audio of the final file with ffmpeg (`loudnorm`, with `-c:v copy`), which needs no new render.
+4. The card already asks for the video, so do not wait for plan approval. If the `network-isolation` check of `aav doctor --global` is ok, render with `aav render <run> --global --offline`; otherwise render with `aav render <run> --global`, since rendering does not access the network by default. Then do the final review with `aav review <run> --global` and fix and render again the same way, as `aav-explain` describes.
+5. Outputs in the run folder: `video.mp4` and `captions.srt`. aav has no poster file; export one frame as `poster.png` in the run folder, for example `ffmpeg -ss 1 -i <run>/video.mp4 -frames:v 1 <run>/poster.png`.
+6. Without narration, the video still has captions. With narration, use a voice of the video language. Never use a voice with a non-commercial license in a public video: `piper_faber` is not for commercial use, so do not use it in a public video.
 
 ## Delivery
 

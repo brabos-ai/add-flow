@@ -23,7 +23,7 @@ Load ONLY the selected preset file alongside this skill.
 
 ## Roles and Workflow
 
-The PM defines in the Intent the preset, the audience, the goal, and the visual direction. The Worker plans and builds. The PM reviews with the Audit Rubric below.
+The PM defines in the Intent the preset, the audience, the goal, the visual direction, and the message: the visitor's pain, the outcome they want, the differentiator and the main message. Build the copy from that message. Leave technical details to the documentation and link to it. The Worker plans and builds. The PM reviews with the Audit Rubric below.
 
 1. **Plan (Worker)**: Read the selected preset and the Intent. Before building, draft a short plan with the structure below, and lock section order, copy draft, offer stack, proof slots, and tracking events. Include this plan in the PR body (never as a file in the target repository):
 
@@ -38,8 +38,8 @@ The PM defines in the Intent the preset, the audience, the goal, and the visual 
    - CWV & SEO targets: ...
    ```
 
-2. **Build (Worker)**: Build the planned section hierarchy and copy while honoring project tokens and existing components. Wire conversion events, semantic landmarks, structured metadata, and media sizing. Always capture desktop and phone screenshots of the page in the screenshot folder given by the Tech Lead, regardless of the E2E preference or whether the project is marked responsive; a brand-new page has no `before`.
-3. **Review (PM)**: Audit the implementation against the Audit Rubric below and the preset's checklist, using the desktop and phone screenshots.
+2. **Build (Worker)**: Build the planned section hierarchy and copy while honoring project tokens and existing components. Wire conversion events, semantic landmarks, structured metadata, and media sizing. Always capture the screenshots of the [visual check](../../README.md#visual-check) (every language, at 320, 375, 768 px and desktop) in the screenshot folder given by the Tech Lead, regardless of the E2E preference or whether the project is marked responsive, and fix what they show before delivering.
+3. **Review (PM)**: Audit the implementation against the Audit Rubric below and the preset's checklist, opening every screenshot.
 
 ## Visual & Conversion Precedence
 
@@ -97,7 +97,7 @@ When the page sells a product, plan, or launch offer:
 ## Technical, Performance, SEO, A11y & Tracking
 
 - **Core Web Vitals:** reserve explicit `width`/`height` or `aspect-ratio` on images/video embeds (CLS <= 0.1); preload hero font/LCP image and avoid render-blocking scripts above the fold (LCP <= 2.5s); keep interactive handlers lightweight and avoid heavy client hydration on static copy sections (INP <= 200ms).
-- **Mobile-First Layout:** 375px viewport checked first; tap targets >= 44×44px; no horizontal overflow; sticky mobile CTA only if it never obscures form inputs or cookie banners.
+- **Mobile-First Layout:** 320px and 375px viewports checked first; tap targets >= 44×44px; no horizontal overflow; sticky mobile CTA only if it never obscures form inputs or cookie banners.
 - **SEO & Shareability:** unique `<title>` and `<meta name="description">`, single `<h1>`, canonical URL, Open Graph / Twitter tags, and valid JSON-LD (`Product`, `SoftwareApplication`, `Course`, or `FAQPage` matching visible content).
 - **Accessibility (WCAG AA):** semantic landmarks (`header`, `main`, `section`, `footer`), logical heading hierarchy, >= 4.5:1 text contrast (>= 3:1 large text/UI), keyboard-accessible FAQ/tabs/modals, `prefers-reduced-motion` respected on all reveal/scroll animations, descriptive `alt` text.
 - **Conversion Tracking:** define a typed event map (e.g., `lp_view`, `cta_click`, `video_start` / `video_progress` for VSL, `checkout_start`, `lead_submit` / `purchase`) with section/CTA identifiers; guard third-party pixels behind consent configuration and load analytics scripts non-blocking (`defer`/async).
@@ -110,7 +110,7 @@ In review, verify every item and report failures as findings:
 2. **Message & Preset Fidelity:** section order, copy, and offer stack match the Worker's plan in the PR body, the Intent, and the chosen preset.
 3. **Integrity Gate:** zero fabricated scarcity, zero fake testimonials/logos/metrics, zero unverified superlatives or AI-tell filler.
 4. **Visual Token Respect:** uses the project's tokens or the visual direction in the Intent; primary CTA stands out cleanly.
-5. **Technical / CWV / A11y:** proper image dimensions, semantic headings, contrast, keyboard focus, reduced-motion, no horizontal overflow.
+5. **Technical / CWV / A11y:** proper image dimensions, semantic headings, contrast, keyboard focus, reduced-motion, no horizontal overflow, clipped text, broken badges or misalignment in any language or width.
 6. **SEO & Tracking:** metadata, canonical, OG tags, and conversion event triggers wired cleanly without blocking LCP.
 
 ## Attributions (MIT License)

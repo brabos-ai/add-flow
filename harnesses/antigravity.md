@@ -76,6 +76,30 @@ agy -p "$PROMPT" \
 - The Intent file lives outside the target repository (for example next to the worktree), so nothing is added to the target.
 - Model choice: `gemini-4-hydrogen-high` suits implementation. Use a stronger Gemini model (for example `gemini-4-neon-high`) for hard tasks.
 
+### Context plugins
+
+When the project has active context plugins, add this line right before the Intent (after the `Technical review:` line), with absolute paths and only the plugins that are active; for the tmux prompt file, add it with `printf` in the same place:
+
+```text
+Context plugins: wiki at /home/<user>/.add-flow/wikis/<repo>/; knowledge-graph indexed at <absolute target-repo path> (query with gitnexus -r).
+```
+
+Grant only those locations, by adding these flags to every run, including the tmux and resume commands. For the wiki, add the folder and deny writes to it for this session (in the tmux command, write the absolute path instead of `$WIKI`, which is not set there):
+
+```bash
+WIKI="$HOME/.add-flow/wikis/<repo>"
+# add to the agy command:
+  --add-dir "$WIKI" \
+  --settings "{\"permissions\":{\"deny\":[\"write_file($WIKI)\"]}}"
+```
+
+For the knowledge graph, add an `allow` list to the same `permissions` object: `"allow":["command(gitnexus status)","command(gitnexus query)","command(gitnexus context)","command(gitnexus impact)","command(gitnexus detect-changes)"]`. The graph is read through the `gitnexus` command, so its index folder needs no file access.
+
+- `--add-dir` alone is **not** read-only: in Antigravity 1.6.4 it also let the session write there. The `deny` rule blocked the write and the run continued. `--settings` applies to this session only and is never saved. If the machine's `settings.json` already has permission rules, repeat the needed ones in this JSON: whether the two lists are merged was not verified.
+- Without a grant, reading a folder under the home directory ends the run with no result. Folders under `/tmp` were readable and writable without any grant, so never keep private files there.
+- The rules cover the file tools. They do not limit what an allowed shell command can read or write.
+- Never grant the home directory, the whole `~/.add-flow` or `~/.add-flow/projects`, which holds the project settings.
+
 ### Specialist focus
 
 With the `development` specialist, use the prompts in this section as they are. With any other specialist ([`roles/specialists/README.md`](../roles/specialists/README.md)), add its file between the Worker contract (or the line that names the skill) and the Intent:
@@ -170,7 +194,7 @@ agy -p "<answer or follow-up>" --conversation <conversation_id> \
 ```
 
 - `<conversation_id>` is `.conversation_id` from the envelope of the previous run of **this** task.
-- Pass `--json-schema` and `--model` again on every call.
+- Pass `--json-schema` and `--model` again on every call, and the same [context plugin](#context-plugins) flags (`--add-dir` always with its `deny` rule).
 - Run the resumed call from the same worktree.
 
 ## 5. Clean up
