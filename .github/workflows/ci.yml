@@ -1332,6 +1332,21 @@ jobs:
           n=$(grep -c '^Every question to the user follows "Questions to the user"' bot-factory/README.md || true)
           [ "$n" -eq 3 ] || { echo "expected 3 templates with the question rule, found $n"; exit 1; }
 
+      - name: Card evidence rule is stated once and the roles point to it
+        run: |
+          set -euo pipefail
+          # Evidence goes next to each point: the rule is a note under Problem, never a card section.
+          if grep -Eiq '^#+ *evidence' contracts/intent.md; then echo "evidence must not be a card section"; exit 1; fi
+          rule=$(sed -n '/<a id="evidence">/,/^## Goal$/p' contracts/intent.md)
+          for want in 'right next to it' 'Lines checked on' '**Expected:**' 'at least one per point' 'a screenshot **and** `file:line`' 'One item, one evidence' 'stays in Backlog' 'without a board' 'evidence/<slug>/' 'No secrets'; do
+            grep -qF -- "$want" <<<"$rule" || { echo "evidence rule lacks: $want"; exit 1; }
+          done
+          for f in plugins/board/README.md contracts/extra-roles.md roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/designer/SKILL.md roles/worker/SKILL.md; do
+            grep -qF 'intent.md#evidence' "$f" || { echo "$f does not point to the evidence rule"; exit 1; }
+          done
+          # The template of a new role is plain text, without Markdown links.
+          grep -qF 'contracts/intent.md, evidence rule' roles/role-builder/SKILL.md || { echo "role template does not point to the evidence rule"; exit 1; }
+
       - name: Role builder, fixed guardrails and extra role entry points
         run: |
           python3 - <<'PY'

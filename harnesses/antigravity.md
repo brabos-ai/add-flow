@@ -110,7 +110,24 @@ Design plugin: /home/<user>/.add-flow/plugins/design/skills/design/SKILL.md
 Approved mock: /home/<user>/.add-flow/projects/<project>/design/<card>/v1/index.html
 ```
 
-Grant read access to those folders only, on every run, including tmux and resume: one `--add-dir` for each (`$HOME/.add-flow/plugins/design` and `$HOME/.add-flow/projects/<project>/design/<card>`, or the place the project defines), each with its `write_file(<folder>)` entry in the `deny` list of the same `--settings` JSON, as for the wiki above. The card's design folder is the only part of `~/.add-flow/projects` a Worker may read.
+Grant read access to those folders only, on every run, including tmux and resume: one `--add-dir` for each (`$HOME/.add-flow/plugins/design` and `$HOME/.add-flow/projects/<project>/design/<card>`, or the place the project defines), each with its `write_file(<folder>)` entry in the `deny` list of the same `--settings` JSON, as for the wiki above. The card's design folder and the [evidence screenshots](#evidence-screenshots) named in the prompt are the only parts of `~/.add-flow/projects` a Worker may read.
+
+### Evidence screenshots
+
+When the Worker needs to open screenshots cited as evidence in the Intent, name each file right before the Intent, after the lines above, with absolute paths:
+
+```text
+Evidence screenshots: /home/<user>/.add-flow/projects/<project>/evidence/<slug>/<file>.png
+```
+
+`--add-dir` grants a whole folder, so the folder must hold only the named screenshots. **WHEN** it holds anything else, **THEN** copy just those files to a folder of their own, such as `$HOME/.add-flow/projects/<project>/evidence/<slug>/worker`, and name the copies in the prompt. Grant that folder on every run, including tmux and resume, with its `write_file(<folder>)` entry in the `deny` list of the same `--settings` JSON, as for the wiki above:
+
+```bash
+EVIDENCE="$HOME/.add-flow/projects/<project>/evidence/<slug>"
+# add to the agy command:
+  --add-dir "$EVIDENCE" \
+  --settings "{\"permissions\":{\"deny\":[\"write_file($EVIDENCE)\"]}}"
+```
 
 ### Specialist focus
 

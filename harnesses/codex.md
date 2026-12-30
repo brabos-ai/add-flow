@@ -59,10 +59,10 @@ codex exec \
 
 ### What to add to the prompt and the permissions
 
-The lines are the same as in the Claude Code harness, in the same places, right before the Intent: `Technical review:`, `Repository language:`, [`Context plugins:`](claude-code.md#context-plugins), [`Design plugin:` and `Approved mock:`](claude-code.md#design-plugin-and-approved-mock) and the [specialist focus](claude-code.md#specialist-focus). Add them with `printf` right before `cat intent.md;`. Only the permissions differ:
+The lines are the same as in the Claude Code harness, in the same places, right before the Intent: `Technical review:`, `Repository language:`, [`Context plugins:`](claude-code.md#context-plugins), [`Design plugin:` and `Approved mock:`](claude-code.md#design-plugin-and-approved-mock), [`Evidence screenshots:`](claude-code.md#evidence-screenshots) and the [specialist focus](claude-code.md#specialist-focus). Add them with `printf` right before `cat intent.md;`. Only the permissions differ:
 
 - `--add-dir` gives **write** access. Use it only for folders the Worker writes to, such as the screenshot or video folder, on every run.
-- Never use it for the wiki, the plugins or the approved mock, which are read-only for the Worker. The docs above do not describe a read-only grant for one folder. If the Worker cannot read one of them, tell the PM; do not widen the sandbox.
+- Never use it for the wiki, the plugins, the approved mock or the evidence screenshots, which are read-only for the Worker. The docs above do not describe a read-only grant for one folder. If the Worker cannot read one of them, tell the PM; do not widen the sandbox.
 - Never grant the home directory, the whole `~/.add-flow` or `~/.add-flow/projects`.
 
 ### Long sessions: named tmux
@@ -137,6 +137,6 @@ The pages above do not settle these points:
 1. **Commits:** that `--add-dir` on the git common directory is enough for `git commit` inside the `workspace-write` sandbox.
 2. **Schema:** whether `--output-schema` accepts optional fields. The `jq` line makes every field required as a precaution, so a Codex Worker always returns `wiki_update_needed`; the result still matches `contracts/result.schema.json`.
 3. **Resume:** the docs show `-C`, `--sandbox` and `--add-dir` before `resume`. That `-m`, `-c`, `--output-schema`, `-o`, `--json` and the `-` prompt work the same way there is assumed.
-4. **Reads:** whether the Worker can read the wiki, the plugins and the approved mock with no extra grant.
+4. **Reads:** whether the Worker can read the wiki, the plugins, the approved mock and the evidence screenshots with no extra grant.
 
 Report the outcome to the PM, so this file can be corrected.

@@ -69,7 +69,7 @@ A new head needs a new check.
 
 ## Answer
 
-Answer only whoever called you, in the format of [`contracts/extra-roles.md`](../../contracts/extra-roles.md#answer), with numbered changes and the reason for each. Fictitious examples:
+Answer only whoever called you, in the format of [`contracts/extra-roles.md`](../../contracts/extra-roles.md#answer), with numbered changes and the reason for each. Each finding comes with its [evidence](../../contracts/intent.md#evidence): the screenshot and `file:line`, or a note that you did not locate the code. Fictitious examples:
 
 ```text
 [ACME] Designer: accept · after-intent · Intent "Export orders"
@@ -79,5 +79,5 @@ Self-critique: moved the export button above the table; added the empty state.
 
 ```text
 [ACME] Designer: changes-requested · before-pm-review · head <full head sha>
-1. At 390 px the main button is below the fold; the approved mock keeps it visible.
+1. At 390 px the main button is below the fold; the approved mock keeps it visible. Screenshot: ~/.add-flow/projects/acme-shop/design/12-export/review/pt-BR-390.png · src/orders.css:84
 ```

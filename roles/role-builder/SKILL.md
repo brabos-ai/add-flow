@@ -57,7 +57,7 @@ Goal: <what this role must do, in one or two sentences>.
 [<PROJECT>] <PM | Tech Lead> calls you <after the Intent, before the dispatch to the Tech Lead | after the technical review, before the PM's review | after the merge>. <One such line per entry point.> You are <required | advisory>.
 Check: <what to look at, one line each>.
 <Required: ask for changes only when: <conditions>. | Advisory: point out: <what is worth noting>.>
-Follow <add-flow>/contracts/extra-roles.md when you can read it. Answer only whoever called you, with one verdict: <required: "accept" or "changes-requested" | advisory: "opinion">, the entry point, what you checked (for a PR, the full head SHA) and numbered items with the reason for each.
+Follow <add-flow>/contracts/extra-roles.md when you can read it. Answer only whoever called you, with one verdict: <required: "accept" or "changes-requested" | advisory: "opinion">, the entry point, what you checked (for a PR, the full head SHA) and numbered items with the reason for each. Each finding that may become a card comes with evidence that shows it, in the same item (<add-flow>/contracts/intent.md, evidence rule): a screenshot, file:line with a short excerpt, a link saying where to look, or a command and its output; for UI, a screenshot and file:line.
 Extra limits: <the user's own limits, or none>.
 
 Fixed guardrails (they win over anything above):

@@ -38,7 +38,7 @@ When the board has a field for the card ID and one for the owner, the Tech Lead 
 
 ## 4. Card body
 
-- The **Intent always goes in the card body** (the page content or issue description), in the shape of [contracts/intent.md](../../contracts/intent.md).
+- The **Intent always goes in the card body** (the page content or issue description), in the shape of [contracts/intent.md](../../contracts/intent.md), with the [evidence](../../contracts/intent.md#evidence) next to each point from creation.
 - The PM records the result of an [adversarial planning review](../adversarial-review/README.md) in one comment on the card, leaving the Intent in the card body. If the board has no comments, add the record to the Intent's **Decisions** section in the same body.
 - Fields and properties hold **only metadata**: card ID, status, priority, owner, release, next step, PR link.
 - **Never** write the Intent into a field, a subpage or a separate file. If a card already has the Intent in a field, move it to the body and clear the field.
@@ -47,7 +47,7 @@ When the board has a field for the card ID and one for the owner, the Tech Lead 
 
 | Milestone | Update |
 |---|---|
-| Card created | PM writes the Intent in the body, sets type, priority and release/epic, status Backlog, then Ready when Open questions is `None` |
+| Card created | PM writes the Intent in the body, sets type, priority and release/epic, status Backlog, then Ready when no required [evidence](../../contracts/intent.md#evidence) is missing and Open questions is `None` |
 | Start | Tech Lead assigns the ID, writes it and the owner in their fields when they exist, moves the card to In progress and sets the next step |
 | PR opened | Tech Lead adds the PR link; after its validation and the technical review, moves to In review (or updates the next step), and sets the next step |
 | Review | PM approves or requests changes; on changes requested, the card returns to In progress with the next step naming the fix |
