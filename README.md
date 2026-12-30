@@ -96,7 +96,7 @@ harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
 harnesses/antigravity.md     Harness for Antigravity (agy -p)
 harnesses/codex.md           Harness for Codex (codex exec), from the official docs, not yet tested on a real machine
 plugins/README.md            Extension points: transport, board, code context, skills
-plugins/knowledge-graph/     Code context plugin: GitNexus index outside the target repo
+plugins/knowledge-graph/     Code context plugin: GitNexus or Graphify index outside the target repo
 plugins/wiki/                Code context plugin: architectural wiki outside the target repo
 plugins/design/              Design plugin: UX/UI references for the designer and the front-end specialist
 plugins/adversarial-review/  Planning review plugin: read-only review of the Intent before dispatch
@@ -213,7 +213,7 @@ By default, each card goes straight to the project's base branch. When an epic's
 
 ## Plugins
 
-Optional, off by default, and always outside the target repository. Five categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues), **skills**: [`landing`](plugins/landing/README.md) (landing pages, loaded by the Worker from `~/.add-flow/plugins/landing/` when the Intent lists `Skills: landing-pages/<preset>`), [`video`](plugins/video/README.md) (videos produced with Anything as Video when the Intent lists `Skills: video`), [`design`](plugins/design/README.md) (UX/UI references for the designer and the `front-end` specialist, enabled per project with `pm.plugins.design`), **planning review**: [`adversarial-review`](plugins/adversarial-review/README.md) (off by default, except that initial setup enables it for new projects unless the stakeholder declines) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.add-flow/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.add-flow/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
+Optional, off by default, and always outside the target repository. Five categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues), **skills**: [`landing`](plugins/landing/README.md) (landing pages, loaded by the Worker from `~/.add-flow/plugins/landing/` when the Intent lists `Skills: landing-pages/<preset>`), [`video`](plugins/video/README.md) (videos produced with Anything as Video when the Intent lists `Skills: video`), [`design`](plugins/design/README.md) (UX/UI references for the designer and the `front-end` specialist, enabled per project with `pm.plugins.design`), **planning review**: [`adversarial-review`](plugins/adversarial-review/README.md) (off by default, except that initial setup enables it for new projects unless the stakeholder declines) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (index in `~/.add-flow/cache/<repo>/`, with one tool per project: GitNexus, PolyForm Noncommercial, commercial use needs a license from its authors; or Graphify, Apache-2.0, commercial use allowed) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.add-flow/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
 
 ## Status
 
