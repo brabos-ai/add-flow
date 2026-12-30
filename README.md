@@ -20,7 +20,8 @@ You can add your own persistent roles to this layer, such as an architect or a Q
 | Optional role | Access | Owns |
 |---|---|---|
 | **Role builder** — [`roles/role-builder/SKILL.md`](roles/role-builder/SKILL.md) | Read-only | Helping the user create an extra role. A dedicated bot, or the PM itself, follows it |
-| **Your extra roles** | Read-only on code | Checking the item at one entry point, as required or advisory |
+| **Designer** — [`roles/designer/SKILL.md`](roles/designer/SKILL.md) | Read-only on code | On cards that change the interface: a mock before development, and the UX/UI check of the PR before the PM's review |
+| **Your extra roles** | Read-only on code | Checking the item at one or more entry points, as required or advisory |
 
 **Execution** does the work. It is made of disposable headless coding sessions (`claude -p`), one specialist per card:
 
@@ -50,7 +51,13 @@ It is on by default, skipped with a recorded reason for trivial PRs (at most 2 f
 
 ### Extra roles
 
-Ask the PM, or a dedicated role builder bot, for a role such as "an architect who reviews the plan before it goes to the Tech Lead". The role builder asks what it must do, drafts its instructions with fixed guardrails and creates it after you confirm. It enters at one of three points: after the Intent, after the technical review and before the PM's review, or after the merge (advisory only). A required role holds the item until it accepts; an advisory one only gives its opinion. No extra role can merge or release a merge, a deletion or a deploy. See [`contracts/extra-roles.md`](contracts/extra-roles.md).
+Ask the PM, or a dedicated role builder bot, for a role such as "an architect who reviews the plan before it goes to the Tech Lead". The role builder asks what it must do, drafts its instructions with fixed guardrails and creates it after you confirm. It enters at one or more of three points: after the Intent, after the technical review and before the PM's review, or after the merge (advisory only). A required role holds the item until it accepts; an advisory one only gives its opinion. No extra role can merge or release a merge, a deletion or a deploy. See [`contracts/extra-roles.md`](contracts/extra-roles.md).
+
+### Designer
+
+A ready extra role for projects with a UI, optional and registered once for two points. On cards the PM marks `UI: yes` in the Intent, it delivers a static HTML mock with desktop and phone screenshots before development, kept outside the target repository, and the PM takes the Intent and the mock to you for approval. Before the PM's review, it compares the PR with the approved mock and the rest of the product, and accepts it or asks for changes. The PM then checks only business and functionality. Other cards, and projects without a designer, follow the usual flow. The optional [`design` plugin](plugins/design/README.md) gives the designer and the `front-end` specialist UX/UI references. The PM offers both at setup or migration. See the [setup guide](bot-factory/README.md#extra-roles-optional).
+
+### Your own instructions
 
 You can also add your own instructions to the PM or the Tech Lead; the base contract stays in force ([setup guide](bot-factory/README.md#customize-the-pm-or-the-tech-lead)). Without extra roles, the flow is the one above.
 
@@ -74,6 +81,7 @@ Add Flow lives in **this** repository and in the bots' own instructions. On a ta
 roles/pm/SKILL.md            Orchestration: PM contract
 roles/tech-lead/SKILL.md     Orchestration: Tech Lead contract
 roles/role-builder/SKILL.md  Orchestration: role builder contract, to create extra roles
+roles/designer/SKILL.md      Orchestration: designer contract, optional, for cards that change the interface
 roles/worker/SKILL.md        Execution: Worker contract, used by every specialist (installed as the add-flow-worker skill, or injected into the prompt)
 roles/specialists/           Execution: specialist catalog, selection rule, the front-end focus and the code-review session
 subagents/                   3 core subagents dispatched on demand by the Worker (explorer, reviewer, implementer)
@@ -88,6 +96,7 @@ harnesses/antigravity.md     Harness for Antigravity (agy -p)
 plugins/README.md            Extension points: transport, board, code context, skills
 plugins/knowledge-graph/     Code context plugin: GitNexus index outside the target repo
 plugins/wiki/                Code context plugin: architectural wiki outside the target repo
+plugins/design/              Design plugin: UX/UI references for the designer and the front-end specialist
 plugins/adversarial-review/  Planning review plugin: read-only review of the Intent before dispatch
 bot-factory/README.md        How to set up a PM and Tech Lead on any bot provider
 install.sh                   User-level installer for Linux/macOS
@@ -201,7 +210,7 @@ By default, each card goes straight to the project's base branch. When an epic's
 
 ## Plugins
 
-Optional, off by default, and always outside the target repository. Five categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues), **skills**: [`landing`](plugins/landing/README.md) (landing pages, loaded by the Worker from `~/.add-flow/plugins/landing/` when the Intent lists `Skills: landing-pages/<preset>`), [`video`](plugins/video/README.md) (videos produced with Anything as Video when the Intent lists `Skills: video`), **planning review**: [`adversarial-review`](plugins/adversarial-review/README.md) (off by default, except that initial setup enables it for new projects unless the stakeholder declines) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.add-flow/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.add-flow/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
+Optional, off by default, and always outside the target repository. Five categories: **transport / communication** (`across-agents`, hook only), **board** ([`plugins/board/README.md`](plugins/board/README.md): instructions for any board tool, such as Notion, Trello or GitHub Issues), **skills**: [`landing`](plugins/landing/README.md) (landing pages, loaded by the Worker from `~/.add-flow/plugins/landing/` when the Intent lists `Skills: landing-pages/<preset>`), [`video`](plugins/video/README.md) (videos produced with Anything as Video when the Intent lists `Skills: video`), [`design`](plugins/design/README.md) (UX/UI references for the designer and the `front-end` specialist, enabled per project with `pm.plugins.design`), **planning review**: [`adversarial-review`](plugins/adversarial-review/README.md) (off by default, except that initial setup enables it for new projects unless the stakeholder declines) and **code context**: [`knowledge-graph`](plugins/knowledge-graph/README.md) (GitNexus index in `~/.add-flow/cache/<repo>/`) and [`wiki`](plugins/wiki/README.md) (architectural memory in `~/.add-flow/wikis/<repo>/`). See [`plugins/README.md`](plugins/README.md).
 
 ## Status
 

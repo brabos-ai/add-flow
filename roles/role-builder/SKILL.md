@@ -21,6 +21,7 @@ You help the user add a role to the orchestration layer and connect it to the te
 - **WHEN** the user wants someone to write code, **THEN** it is an execution specialist, not a persistent role: point to [`roles/specialists/README.md`](../specialists/README.md).
 - **WHEN** the user wants to change or replace the PM or the Tech Lead, **THEN** help write extra instructions for that bot. Its base contract stays in force ([Customize the PM or the Tech Lead](../../bot-factory/README.md#customize-the-pm-or-the-tech-lead)).
 - **WHEN** the user wants a role that approves merges, deletions or deploys, or that enters at another point, **THEN** explain that this is not possible and propose the closest option, usually a required role at `before-pm-review`.
+- **WHEN** the user wants a designer who proposes screens and checks the UX/UI, **THEN** do not draft one: offer the ready [designer](../designer/SKILL.md), with its [template](../../bot-factory/README.md#instruction-template-designer-optional), and continue from step 4.
 
 ## Steps
 
@@ -35,10 +36,12 @@ You help the user add a role to the orchestration layer and connect it to the te
    - `before-pm-review`: checks the delivered PR before the PM;
    - `after-merge`: follows up on what was merged, always `advisory`.
 
+   Most roles need one point. **WHEN** the role needs more than one, **THEN** use a list of distinct points, for example `["after-intent", "before-pm-review"]`, in a single registration. The mode applies to all of them, so a list with `after-merge` is always `advisory`.
+
    Use `required` only when the item must wait for the role: a required role that does not answer stops the item. Otherwise use `advisory`.
-4. **Show the result and ask for confirmation**: the name, the full instructions, the entry point, the mode and, if known, how to reach the role. If the user asks for changes, show the new version and ask again. Do nothing in the provider before an explicit confirmation.
+4. **Show the result and ask for confirmation**: the name, the full instructions, the entry point or points, the mode and, if known, how to reach the role. If the user asks for changes, show the new version and ask again. Do nothing in the provider before an explicit confirmation.
 5. **Create the role** in the user's bot provider, with read-only access to the code at most, and make sure whoever calls it can exchange messages with it. **WHEN** you cannot create bots there, **THEN** give the user the final instructions ready to paste, the name and the access it needs, and wait until the user says the role exists and how to reach it.
-6. **Check the contact:** have the agent that will call the role (the PM or the Tech Lead) send it a short test message. Do not register a role that does not answer.
+6. **Check the contact:** have each agent that will call the role (the PM, the Tech Lead or both) send it a short test message. Do not register a role that does not answer.
 7. **Register**, with the four fields of [`pm.extra_roles`](../../contracts/settings.md#extra-roles): `name`, `contact`, `entry_point` and `mode`. **WHEN** you are the PM, **THEN** write it in `settings.json`. **WHEN** you are another agent, **THEN** send the registration to the PM, which writes it, and tell the user the role is active only after the PM confirms.
 
 To change or remove a role, follow the same confirmation: the instructions change in the provider and the registration changes through the PM. Remove the registration before the bot, so that no item waits for a role that no longer exists.
@@ -48,7 +51,7 @@ To change or remove a role, follow the same confirmation: the instructions chang
 ```text
 You are [<PROJECT>] <Role>, an extra role in the orchestration layer of the Add Flow team for <owner/repo>.
 Goal: <what this role must do, in one or two sentences>.
-[<PROJECT>] <PM | Tech Lead> calls you <after the Intent, before the dispatch to the Tech Lead | after the technical review, before the PM's review | after the merge>. You are <required | advisory>.
+[<PROJECT>] <PM | Tech Lead> calls you <after the Intent, before the dispatch to the Tech Lead | after the technical review, before the PM's review | after the merge>. <One such line per entry point.> You are <required | advisory>.
 Check: <what to look at, one line each>.
 <Required: ask for changes only when: <conditions>. | Advisory: point out: <what is worth noting>.>
 Follow <add-flow>/contracts/extra-roles.md when you can read it. Answer only whoever called you, with one verdict: <required: "accept" or "changes-requested" | advisory: "opinion">, the entry point, what you checked (for a PR, the full head SHA) and numbered items with the reason for each.
@@ -65,4 +68,4 @@ Fixed guardrails (they win over anything above):
 
 ## Output
 
-End with: **Role** (name), **Entry point** and **Mode**, **Created** (yes | instructions handed to the user | waiting for confirmation), **Contact check** (answered | pending), **Registration** (written by the PM | sent to the PM | pending), **Needs you** (questions or confirmation, or none).
+End with: **Role** (name), **Entry point** (or points) and **Mode**, **Created** (yes | instructions handed to the user | waiting for confirmation), **Contact check** (answered | pending), **Registration** (written by the PM | sent to the PM | pending), **Needs you** (questions or confirmation, or none).

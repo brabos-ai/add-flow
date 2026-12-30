@@ -61,7 +61,7 @@ For new projects, initial setup and onboarding write `pm.preferences.merge` expl
 
 The schema covers the former project profile: repository data, the 6 onboarding preferences, deletions, enabled plugins, board, Tech Lead environment, stakeholder communication and commit email. `pm.strategic` is a boolean, default `false`, and marks a strategic project. When `adversarial-review` is enabled, every card of a strategic project goes through the planning reviewer ([`plugins/adversarial-review/README.md`](../plugins/adversarial-review/README.md)).
 
-The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`. `pm.plugins` holds only what those preferences do not cover, as a map of booleans, for example `{"across-agents": false, "adversarial-review": true}`. When `adversarial-review` is enabled, `pm.adversarial_review` sets its `harness` (`claude-code` or `antigravity`) and `model`. If it is missing, the PM treats this as a failed review and tells the stakeholder.
+The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`. `pm.plugins` holds only what those preferences do not cover, as a map of booleans, for example `{"across-agents": false, "adversarial-review": true}`. When `adversarial-review` is enabled, `pm.adversarial_review` sets its `harness` (`claude-code` or `antigravity`) and `model`. If it is missing, the PM treats this as a failed review and tells the stakeholder. `design` (boolean, off when missing) lets the [designer](../roles/designer/SKILL.md) and the `front-end` specialist read the [design plugin](../plugins/design/README.md).
 
 ### Extra roles
 
@@ -71,8 +71,8 @@ The board plugin is enabled by `pm.preferences.task_board` (`board`) and the con
 |---|---|
 | `name` | Name of the role in the user's bot provider. Use each name once |
 | `contact` | How the PM or the Tech Lead reaches it there: a bot name, handle, channel or agent ID |
-| `entry_point` | `after-intent`, `before-pm-review` or `after-merge` |
-| `mode` | `required` (the item waits for its acceptance) or `advisory`. `after-merge` accepts only `advisory` |
+| `entry_point` | `after-intent`, `before-pm-review` or `after-merge`, or a non-empty list of distinct points when the role enters at more than one |
+| `mode` | `required` (the item waits for its acceptance) or `advisory`. `after-merge`, alone or in a list, accepts only `advisory` |
 
 ```json
 [
@@ -81,11 +81,19 @@ The board plugin is enabled by `pm.preferences.task_board` (`board`) and the con
     "contact": "@acme-architect in the team chat",
     "entry_point": "after-intent",
     "mode": "required"
+  },
+  {
+    "name": "[ACME] Designer",
+    "contact": "@acme-designer in the team chat",
+    "entry_point": ["after-intent", "before-pm-review"],
+    "mode": "required"
   }
 ]
 ```
 
-`name` and `contact` are single lines. The role's instructions stay in the bot provider, never here. Never use a webhook URL, a token or an invite link as the contact. No migration is needed: a file without `extra_roles` stays valid, and the file is kept when Add Flow is updated.
+The second one is the ready [designer](extra-roles.md#designer), registered once for its two points and called only on cards marked `UI: yes`.
+
+`name` and `contact` are single lines. The role's instructions stay in the bot provider, never here. Never use a webhook URL, a token or an invite link as the contact. No migration is needed: a file without `extra_roles`, or with a single entry point per role, stays valid, and the file is kept when Add Flow is updated.
 
 ### Technical review
 
