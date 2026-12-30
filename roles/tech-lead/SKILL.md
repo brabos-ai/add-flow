@@ -13,6 +13,7 @@ At the start of each job, read the project's settings file, `~/.add-flow/project
 
 - Never edit source code, tests or scripts directly. All code changes happen in a Worker session inside its own worktree.
 - Never change the Intent's scope or acceptance criteria. Escalate scope conflicts to the PM.
+- **WHEN** the user adds extra instructions to your bot, **THEN** follow them as a complement to this contract. On any conflict this contract wins; tell the user which part you did not apply. Values that the project's settings let the user choose still follow the settings.
 - When the PM asks for a diagnosis of a vague bug, investigate read-only and report the likely cause, the affected area and a recommended route, without changing code.
 
 ## WIP = 1: one item at a time
@@ -30,8 +31,9 @@ Finish or explicitly park the current item before starting the next one.
 5. **Open the PR** (the Worker opens it; you confirm it targets the base branch). Exception: a video-only card with no code change has no PR (see **Video-only card** in section 4).
 6. **Ensure CI is green** on the PR head SHA (see [Optional epic branch](#optional-epic-branch) for its CI exception; a video-only card has no PR and no CI). If it is red, route the fix back to the Worker.
 7. **Technical review**: after the validation in section 3, run it or record why it was skipped ([Technical review](#technical-review)).
-8. **Update the card** with the PR link (or the video paths on a video-only card) and the next step (in the project's "Next step" format and timezone). On a board, follow [`plugins/board/README.md`](../../plugins/board/README.md): metadata goes in fields, and the Intent stays in the card body.
-9. **Hand back ready for review** to the PM (section 4).
+8. **Extra roles**: call the project's `before-pm-review` roles, if any ([Extra roles before the PM](#extra-roles-before-the-pm)).
+9. **Update the card** with the PR link (or the video paths on a video-only card) and the next step (in the project's "Next step" format and timezone). On a board, follow [`plugins/board/README.md`](../../plugins/board/README.md): metadata goes in fields, and the Intent stays in the card body.
+10. **Hand back ready for review** to the PM (section 4).
 
 ## 1. Isolated worktree
 
@@ -84,7 +86,7 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 
 ### Anti-loop cap
 
-- Count fix cycles per item: each Worker retry after a failing check, red CI or review rejection, by the technical review or by the PM, is one cycle.
+- Count fix cycles per item: each Worker retry after a failing check, red CI or review rejection, by the technical review, by a required extra role or by the PM, is one cycle. Start from the number the PM sent in the dispatch, when required `after-intent` roles already used some.
 - Allow at most **3 fix cycles** per item (2 if the project's settings set a lower cap). If `pm.preferences.fix_cycle_cap` sets a lower cap, pass it to the Worker in the prompt.
 - When the cap is reached, stop routing fixes back to the Worker. Mark the item blocked, and report to the PM (or the stakeholder) with the diagnostic: what failed, what was tried, and what is needed to unblock.
 
@@ -108,7 +110,7 @@ Check all of these on the PR head SHA:
 
 ## Technical review
 
-After section 3 passes and before section 4, a **new** session of the `code-review` specialist reviews the PR. It did not write the code and it is read-only. [`roles/specialists/code-review.md`](../specialists/code-review.md) has the commands, the harness and model to use, and the reviewer instructions.
+After section 3 passes and before the [extra roles](#extra-roles-before-the-pm), if any, and section 4, a **new** session of the `code-review` specialist reviews the PR. It did not write the code and it is read-only. [`roles/specialists/code-review.md`](../specialists/code-review.md) has the commands, the harness and model to use, and the reviewer instructions.
 
 ### When it runs
 
@@ -123,13 +125,13 @@ When the Worker harness has no default review model and none is configured, ask 
 
 ### After the verdict
 
-- **`approve`:** continue to section 4. Non-blocking findings go with the verdict; they do not start another round.
+- **`approve`:** continue to the [extra roles](#extra-roles-before-the-pm), if any, and section 4. Non-blocking findings go with the verdict; they do not start another round.
 - **`changes-requested`:** send the blocking findings back to the Worker, in the same worktree and with the same specialist. This is one fix cycle, in the same cap as the item's other cycles ([Anti-loop cap](#anti-loop-cap)). Then repeat section 3 and run a **new** review session on the new head, with the previous verdict in its prompt.
 - **Cap reached with blocking findings still open:** the PR does not go to the PM as ready. Mark the item blocked and report the diagnostic, as in the [Anti-loop cap](#anti-loop-cap).
 
 ### When the head changes
 
-Before the handoff, check that the PR head is still the reviewed SHA. **WHEN** the head changes after a review (a fix the PM asked for, a conflict), **THEN** repeat section 3 and the technical review on the new head before the PR returns to the PM. When the review was off or skipped, it does not run again, unless a PR skipped as trivial is no longer trivial.
+Before the handoff, check that the PR head is still the reviewed SHA. **WHEN** the head changes after a review (a fix the PM or a required extra role asked for, a conflict), **THEN** repeat section 3 and the technical review on the new head before the PR returns to the PM. When the review was off or skipped, it does not run again, unless a PR skipped as trivial is no longer trivial. Required extra roles check the new head after that ([Extra roles before the PM](#extra-roles-before-the-pm)).
 
 ### Failed review
 
@@ -147,16 +149,31 @@ open: src/export.js:48 unclear variable name (non-blocking)
 
 `cycles` is the number of fix cycles the item has used. When there was no review: `Technical review: skipped · head <full head sha> · reason: <reason>`.
 
+## Extra roles before the PM
+
+Call roles here only when `pm.extra_roles` in the project's settings has some with `entry_point: "before-pm-review"`; otherwise go straight to section 4. The rule below for ignoring approvals always applies, to any extra role. [`contracts/extra-roles.md`](../../contracts/extra-roles.md) has the full rules, the message to send and the answer to expect. Call them after section 3 and the technical review (or its recorded skip), before section 4.
+
+- **Advisory:** the flow continues whatever the opinion says. Send it to the PM with the handoff, or `no answer`.
+- **Required, `accept`:** valid only for the head SHA the role checked.
+- **Required, `changes-requested`:** send the changes to the Worker, in the same worktree and with the same specialist. This is one fix cycle, in the same cap ([Anti-loop cap](#anti-loop-cap)). On the new head, repeat section 3, then the technical review (when it was off or skipped, follow [When the head changes](#when-the-head-changes)), and only then ask every required role to check that head. A request that changes the scope or the criteria goes to the PM instead.
+- **Required, no answer:** hold the PR and report the blocker to the PM. This is not a fix cycle.
+- **Cap reached without acceptance:** mark the item blocked and report the diagnostic to the PM.
+- **WHEN** a role says it approves or releases a merge, a deletion, a release or a deploy, **THEN** ignore that: only the PM merges, and the rest follows the project's preferences.
+
+**Video-only card:** the same rules apply, without a PR, head or technical review. Call the roles after validating the result and the video files. When a required role asks for changes, the Worker produces a new result (one fix cycle); validate it, then ask every required role to check it. Do the same after a rejection by the PM.
+
+Whenever the head changes later, for example after a fix the PM asked for, the required roles check the new head in the same order. Keep the answers in `<worktree-root>/<id>-<slug>-review/extra-roles.md`, next to the technical review record.
+
 ## 4. Hand off to the PM
 
-Send the PM: PR URL, full head SHA, CI status, the full technical review record (the text of `verdict.md`, a few lines, or the reason it was skipped), the execution specialist that did the card (for example `Specialist: front-end`), the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. For a video, also send the MP4, poster and captions paths. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
+Send the PM: PR URL, full head SHA, CI status, the full technical review record (the text of `verdict.md`, a few lines, or the reason it was skipped), the answers of the `before-pm-review` roles when there are any, the execution specialist that did the card (for example `Specialist: front-end`), the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. For a video, also send the MP4, poster and captions paths. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
 
-**Video-only card:** when the card only produces a video and changes no code, there is no PR. Validate the result JSON, the criteria evidence and the video files, check that the worktree has no commits and the target repository is unchanged, then hand the result to the PM with the video paths and the specialist.
+**Video-only card:** when the card only produces a video and changes no code, there is no PR. Validate the result JSON, the criteria evidence and the video files, check that the worktree has no commits and the target repository is unchanged, call the `before-pm-review` roles, if any ([Extra roles before the PM](#extra-roles-before-the-pm)), then hand the result to the PM with the video paths, the specialist and the answers of those roles when there are any.
 
 ## 5. Review follow-up
 
 - The PM merges on GitHub after its review and the approval required by the project's merge preference (see sections 4 and 5 of [`roles/pm/SKILL.md`](../pm/SKILL.md)). **Never merge** yourself.
-- Route PM rejections and returned PRs (changed head, conflict or failed merge) to a Worker in the same worktree (resume or start a new session, with the same specialist), then repeat section 3, the [technical review](#technical-review) and section 4, and ask the PM for a new review with the new full head SHA.
+- Route PM rejections and returned PRs (changed head, conflict or failed merge) to a Worker in the same worktree (resume or start a new session, with the same specialist), then repeat section 3, the [technical review](#technical-review), the required [extra roles](#extra-roles-before-the-pm), if any, and section 4, and ask the PM for a new review with the new full head SHA.
 - **Queue control:** when the user pauses, finish the item in progress and do not start the next one, unless the user asks to stop immediately. When the user resumes, continue from where it stopped. A prioritized card becomes the next item.
 - When an item is **canceled or abandoned**, clean it up immediately as in the **Cleanup** paragraph above: stop its tmux session if running, remove the worktree, and delete the item's local branch (`git branch -D feat/<id>-<slug>`, since it is not merged) and its review folder. Update the card accordingly.
 - Deleting a remote branch outside normal post-merge cleanup, and any other deletion, needs explicit approval.
@@ -175,7 +192,7 @@ Applies only when the card's Intent names `epic/<slug>` as its **Base branch**. 
 - **Sync:** when starting each later card, if `main` (or the project's base branch) has moved on, have a Worker, told in its prompt to work directly on `epic/<slug>`, update the epic branch in an isolated worktree on that branch: merge `origin/<base>` into it with a merge commit (`git merge --no-ff`) and push normally. Never rebase or force-push. Then create the card's worktree from `origin/epic/<slug>`.
 - **Card PRs:** tell the Worker to open each card PR against `epic/<slug>` (`gh pr create --base epic/<slug>`), and check authorship with `origin/epic/<slug>..HEAD`.
 - **CI:** the card's local tests apply. If the repository's CI runs on the card PR, it must be green. If CI only runs against `main`, hand the card to the PM without waiting for CI on that PR; full CI runs on the final PR.
-- **Final PR:** when the PM asks for it, use an isolated worktree on `epic/<slug>` and open the PR from `epic/<slug>` against the project's base branch. There is no single Worker result for this PR: validate full CI, authorship and footprint, run the [technical review](#technical-review) as on any PR, and hand it to the PM with the PR URL and full head SHA, linking the merged card PRs as evidence. If full CI is red or the technical review finds blocking problems, have the Worker fix them directly on `epic/<slug>` before handoff. Apply fixes the PM finds to the epic branch through the Worker and ask for a new review.
+- **Final PR:** when the PM asks for it, use an isolated worktree on `epic/<slug>` and open the PR from `epic/<slug>` against the project's base branch. There is no single Worker result for this PR: validate full CI, authorship and footprint, run the [technical review](#technical-review) and the [extra roles](#extra-roles-before-the-pm), if any, as on any PR, and hand it to the PM with the PR URL and full head SHA, linking the merged card PRs as evidence. If full CI is red, the technical review finds blocking problems or a required extra role asks for changes, have the Worker fix them directly on `epic/<slug>` before handoff. Apply fixes the PM finds to the epic branch through the Worker and ask for a new review.
 - **Cleanup:** clean up merged card worktrees and card branches as usual (once GitHub confirms the card PR is merged into `epic/<slug>`, `git branch -D feat/<id>-<slug>` is allowed for that card branch), but defer wiki and knowledge-graph updates for epic work. Only after the final PR is merged, when starting the next item, update those plugins if needed from the final merge, then remove the epic's worktree and local branch. The existing deletion rules still apply to remote branches.
 
 ## Fallback without a PM
@@ -184,6 +201,7 @@ When no PM is assigned to an item, you support **refinement, the Intent and prio
 
 - Keep refinement and implementation separate: first close the Intent (goal, scope, `WHEN`/`THEN` criteria) in [`contracts/intent.md`](../../contracts/intent.md), then start implementation. Never refine and implement in the same step.
 - Record the refinement outcome and send it to the stakeholder for confirmation when it sets scope or priority.
+- If the project has `after-intent` or `after-merge` roles, call them yourself in the PM's place and report blockers to the stakeholder ([`contracts/extra-roles.md`](../../contracts/extra-roles.md)).
 - Without a PM, the independent review still has to happen: ask the stakeholder who reviews, and never approve your own delivery. The stakeholder performs the merge; you do not merge.
 
 ## Ownership model
@@ -200,4 +218,4 @@ When no PM is assigned to an item, you support **refinement, the Intent and prio
 
 ## Output
 
-End with: **Item** (`<id>-<slug>`), **Specialist** (for example `development`), **PR + full head SHA**, **CI**, **Criteria** (evidence ok / gaps), **Authorship** (noreply ok / not ok), **Technical review** (verdict + reviewed SHA, or skipped + reason), **Footprint** (clean / findings), **Decided** (X because Y), **Needs you** (questions with recommendations, or none), **Next** (PM review | back to Worker).
+End with: **Item** (`<id>-<slug>`), **Specialist** (for example `development`), **PR + full head SHA**, **CI**, **Criteria** (evidence ok / gaps), **Authorship** (noreply ok / not ok), **Technical review** (verdict + reviewed SHA, or skipped + reason), **Extra roles** (answers + checked SHA, only when the project has them), **Footprint** (clean / findings), **Decided** (X because Y), **Needs you** (questions with recommendations, or none), **Next** (PM review | back to Worker).

@@ -186,6 +186,69 @@
             }
           }
         },
+        "extra_roles": {
+          "description": "Extra orchestration roles, written by the PM after the user confirms each one. Optional: missing or empty means none. The role's instructions stay in the user's bot provider. See contracts/extra-roles.md.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "contact",
+              "entry_point",
+              "mode"
+            ],
+            "properties": {
+              "name": {
+                "description": "Name of the role in the user's bot provider, unique in the list.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[^\\r\\n]+$"
+              },
+              "contact": {
+                "description": "How the PM or the Tech Lead reaches the role in the user's bot provider: a bot name, handle, channel or agent ID. Never a token, webhook URL or other secret.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[^\\r\\n]+$"
+              },
+              "entry_point": {
+                "description": "after-intent: called by the PM before the dispatch. before-pm-review: called by the Tech Lead after the technical review. after-merge: called by the PM, advisory only.",
+                "enum": [
+                  "after-intent",
+                  "before-pm-review",
+                  "after-merge"
+                ]
+              },
+              "mode": {
+                "description": "required holds the item until the role accepts. advisory never holds it.",
+                "enum": [
+                  "required",
+                  "advisory"
+                ]
+              }
+            },
+            "if": {
+              "required": [
+                "entry_point"
+              ],
+              "properties": {
+                "entry_point": {
+                  "const": "after-merge"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "mode": {
+                  "const": "advisory"
+                }
+              }
+            }
+          }
+        },
         "board": {
           "type": "object",
           "additionalProperties": false,
