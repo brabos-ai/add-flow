@@ -10,8 +10,20 @@
 
 > <a id="evidence"></a>**Evidence rule** for whoever opens a card or hands over a finding that may become one. It is not a section of the card: each point cited anywhere in the card (in Problem, a note or an item) carries its evidence right next to it, in the same paragraph or item. Fictitious example:
 >
-> 1. At 390 px the "Export" button is cut off. Screenshot attached to this card (also in `~/.add-flow/projects/acme-shop/evidence/orders-export/pt-BR-390.png`). `src/orders.css:84`: `.export-button { width: 480px; }`
+> Lines checked on `main` at `abc1234`.
 >
+> 1. **"Export" button cut off** — orders screen, 390 px, pt-BR.
+>    Screenshot attached here (also in `~/.add-flow/projects/acme-shop/evidence/orders-export/pt-BR-390.png`).
+>    `src/orders.css:84`: `.export-button { width: 480px; }`
+>    **Expected:** at 390 px the whole button is visible, with no horizontal scroll.
+> 2. **Empty list shows no message** — orders screen with no orders, 1280 px, every language.
+>    Screenshot attached here (also in `~/.add-flow/projects/acme-shop/evidence/orders-export/empty-1280.png`).
+>    `src/OrdersList.tsx:42`: `if (!orders.length) return null;`
+>    **Expected:** with no orders, the list shows "No orders yet".
+>
+> Already resolved, out of the list: the date column no longer wraps (`src/orders.css:31`: `white-space: nowrap;`).
+>
+> - **Format**, as in the example, where it applies: open with the commit the cited lines come from; in each item say where the problem appears (for UI: screen, width and language), with the screenshot right below, then `file:line` with a short excerpt, and end with a verifiable **Expected**. Items already resolved leave the list and go into a short note, also with `file:line`. This is the model to follow, not an extra reason to hold a card.
 > - **When:** from the creation of every adjustment, bug (including a hotfix), maintenance, refactor or planning card, whoever creates it, and of a new feature that changes something existing (show what exists today). **WHEN** a feature or planning card touches nothing that exists, **THEN** it needs no evidence: record the user's request in Problem. A project without a board follows the same rules for the Intent sent in chat.
 > - **What counts**, at least one per point:
 >   - a screenshot, attached to the card or as a file path;

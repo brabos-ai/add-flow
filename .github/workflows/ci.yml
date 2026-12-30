@@ -1338,7 +1338,7 @@ jobs:
           # Evidence goes next to each point: the rule is a note under Problem, never a card section.
           if grep -Eiq '^#+ *evidence' contracts/intent.md; then echo "evidence must not be a card section"; exit 1; fi
           rule=$(sed -n '/<a id="evidence">/,/^## Goal$/p' contracts/intent.md)
-          for want in 'right next to it' 'at least one per point' 'a screenshot **and** `file:line`' 'One item, one evidence' 'stays in Backlog' 'without a board' 'evidence/<slug>/' 'No secrets'; do
+          for want in 'right next to it' 'Lines checked on' '**Expected:**' 'at least one per point' 'a screenshot **and** `file:line`' 'One item, one evidence' 'stays in Backlog' 'without a board' 'evidence/<slug>/' 'No secrets'; do
             grep -qF -- "$want" <<<"$rule" || { echo "evidence rule lacks: $want"; exit 1; }
           done
           for f in plugins/board/README.md contracts/extra-roles.md roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/designer/SKILL.md roles/worker/SKILL.md; do
