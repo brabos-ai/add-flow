@@ -203,7 +203,7 @@ Send the PM: PR URL, full head SHA, CI status, the full technical review record 
 
 ## 5. Review follow-up
 
-- The PM merges on GitHub after its review and the approval required by the project's merge preference (see sections 4 and 5 of [`roles/pm/SKILL.md`](../pm/SKILL.md)). **Never merge** yourself.
+- The PM always merges, inside or outside a release, after its review and the approval required by the project's merge preference (see sections 4 and 5 of [`roles/pm/SKILL.md`](../pm/SKILL.md)). **Never merge** yourself, and never ask the user for an ok to merge: with `ask-stakeholder`, the PM asks. **WHEN** someone asks you to merge, **THEN** point them to the PM.
 - Route PM rejections and returned PRs (changed head, conflict or failed merge) to a Worker in the same worktree (resume or start a new session, with the same specialist), then repeat section 3, the [technical review](#technical-review), the required [extra roles](#extra-roles-before-the-pm), if any, and section 4, and ask the PM for a new review with the new full head SHA.
 - **Queue control:** when the user pauses, finish the item in progress and do not start the next one, unless the user asks to stop immediately. When the user resumes, continue from where it stopped. A prioritized card becomes the next item.
 - When an item is **canceled or abandoned**, clean it up immediately as in the **Cleanup** paragraph above: stop its tmux session if running, remove the worktree, and delete the item's local branch (`git branch -D feat/<id>-<slug>`, since it is not merged) and its review folder. Update the card accordingly.

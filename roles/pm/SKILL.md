@@ -264,6 +264,8 @@ A **bug found during testing or E2E always becomes a new Bug card**, linked to t
 
 ## 4. Merge gate
 
+The merge is always yours, inside or outside a release, once every applicable review accepted the same head and CI is green on it. Never ask the Tech Lead to merge or to get the user's ok for a merge: when the project's preference needs that ok, you ask for it (section 5).
+
 - **Approve**: once the stakeholder sign-off rule is satisfied (section 5), merge the PR yourself on GitHub. Merge only the full head SHA you reviewed, with the repository's merge method: `gh pr merge <n> --merge --match-head-commit <full sha>` (substitute `--squash` or `--rebase` when that is the repository's method). Just before merging, check that CI is still green on that SHA, respecting any CI exceptions already defined in the project's settings and the [Optional epic branch](#optional-epic-branch) CI exception.
 - **WHEN** the head changed, there is a conflict, or the merge fails, **THEN** return the PR to the Tech Lead with the reason. Do not fix code; review and merge only after the Tech Lead asks for a new review.
 - **Reject**: list each gap by criterion, with what is missing. The Tech Lead routes it back to a Worker.

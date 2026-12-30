@@ -209,7 +209,7 @@ curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh 
 
 3. **Worker** implements, commits with a `noreply` email, pushes, opens the PR and returns the result JSON.
 4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, runs the [technical review](#technical-review) in a new session, then hands the PR to the PM with the verdict, naming the specialist that did the card.
-5. **PM** reviews the PR against the Intent, validates the feature and approves or rejects. The PM merges **only** the full head SHA it reviewed, after the stakeholder's explicit approval (or directly after PM approval + green CI when configured in project onboarding).
+5. **PM** reviews the PR against the Intent, validates the feature and approves or rejects. The PM, never the Tech Lead, merges **only** the full head SHA it reviewed, directly after its approval and green CI, or after also asking for the stakeholder's explicit approval when the project's merge preference is `ask-stakeholder`.
 
 ## Optional epic branch
 
