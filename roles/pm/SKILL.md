@@ -57,11 +57,14 @@ The user can add persistent roles to this layer, such as an architect or a QA. T
 
 ### Designer
 
-The [designer](../designer/SKILL.md) is a ready optional role for projects with a UI ([rules](../../contracts/extra-roles.md#designer)). **WHEN** none is registered, **THEN** nothing in this section applies and you validate the UX/UI as described in section 3.
+The [designer](../designer/SKILL.md) is a ready optional role for projects with a UI ([rules](../../contracts/extra-roles.md#designer)). It is the role in `pm.extra_roles` named exactly `[<PROJECT>] Designer`, with the same `[<PROJECT>]` as your own name, registered as in **Create** below. **WHEN** none is registered, **THEN** nothing in this section applies and you validate the UX/UI as described in section 3.
 
-- **Create:** no draft is needed. Use the Designer template of the [setup guide](../../bot-factory/README.md#instruction-template-designer-optional), check that you and the Tech Lead can reach it, and register it once, with the user's confirmation, with a name that ends in `Designer`, `entry_point: ["after-intent", "before-pm-review"]` and `mode: "required"`.
+- **Create:** no draft is needed. Use the Designer template of the [setup guide](../../bot-factory/README.md#instruction-template-designer-optional), check that you and the Tech Lead can reach it, and register it once, with the user's confirmation, with the exact name `[<PROJECT>] Designer`, `entry_point: ["after-intent", "before-pm-review"]` and `mode: "required"`.
 - **Mark every Intent** with `UI: yes` or `UI: no`. Call the designer only for `UI: yes`; the other cards follow the usual flow.
-- **Approval before the dispatch:** once the required `after-intent` roles accept, take the Intent and the mock, with its screenshots, to the user in a single message, through the channel and the approval rules the project already uses for the plan. **WHEN** the project already lets you approve plans without asking, **THEN** approve the mock yourself and send it to the user for information. If the user asks for changes, send them to the designer and show the new version. Then add `Approved mock:` to the Intent and dispatch.
+- **Approval before the dispatch:** once the required `after-intent` roles accept, the mock follows the same approval rule the project already uses for the plan:
+  - **WHEN** the project lets you approve the plan without asking the user, **THEN** approve the mock yourself and send it to the user for information. Autopilot does not pause. This permission, when it exists, is a project rule in your instructions: `settings.json` has no field for it.
+  - **OTHERWISE** take the Intent and the mock, with its screenshots, to the user in a single message and wait for the approval. This is an autopilot pause.
+  - Send any change the user asks for to the designer, and handle the new version by the same rule. Once the mock is approved, add `Approved mock:` to the Intent and dispatch.
 - **Review:** on a `UI: yes` card, do not redo the UX/UI validation the designer accepted for this exact head. Check business and functionality only. Every other check of section 3 stays.
 
 ## Update notice
@@ -108,7 +111,7 @@ By default, each card goes straight to the project's base branch.
 - Autopilot pauses to call the user only in these 3 cases:
   1. A real blocker: more than 2–3 fix cycles, an infrastructure problem, or a required extra role that does not answer.
   2. A decision or scope change outside the approved plan.
-  3. A gate configured in the preferences: merge when conservative, release/deploy, or deletions; or, with a [designer](#designer), the approval of a mock.
+  3. A gate configured in the preferences: merge when conservative, release/deploy, or deletions. With a [designer](#designer), also the approval of a mock, unless the project lets you approve the plan without asking the user.
 
 ### Status on demand
 

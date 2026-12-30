@@ -160,7 +160,7 @@ open: src/export.js:48 unclear variable name (non-blocking)
 
 Call roles here only when `pm.extra_roles` in the project's settings has some with `before-pm-review` as their `entry_point` or in its list; otherwise go straight to section 4. The rule below for ignoring approvals always applies, to any extra role. [`contracts/extra-roles.md`](../../contracts/extra-roles.md) has the full rules, the message to send and the answer to expect. Call them after section 3 and the technical review (or its recorded skip), before section 4.
 
-- **Designer:** call it only when the Intent says `UI: yes`, and also send the approved mock and the screenshot paths ([rules](../../contracts/extra-roles.md#designer)). It checks the UX/UI in the PM's place.
+- **Designer:** the role named exactly `[<PROJECT>] Designer`. Call it only when the Intent says `UI: yes`, and also send the approved mock and the screenshot paths ([rules](../../contracts/extra-roles.md#designer)). It checks the UX/UI in the PM's place.
 - **Advisory:** the flow continues whatever the opinion says. Send it to the PM with the handoff, or `no answer`.
 - **Required, `accept`:** valid only for the head SHA the role checked.
 - **Required, `changes-requested`:** send the changes to the Worker, in the same worktree and with the same specialist. This is one fix cycle, in the same cap ([Anti-loop cap](#anti-loop-cap)). On the new head, repeat section 3, then the technical review (when it was off or skipped, follow [When the head changes](#when-the-head-changes)), and only then ask every required role to check that head. A request that changes the scope or the criteria goes to the PM instead.
@@ -209,7 +209,7 @@ When no PM is assigned to an item, you support **refinement, the Intent and prio
 
 - Keep refinement and implementation separate: first close the Intent (goal, scope, `WHEN`/`THEN` criteria) in [`contracts/intent.md`](../../contracts/intent.md), then start implementation. Never refine and implement in the same step.
 - Record the refinement outcome and send it to the stakeholder for confirmation when it sets scope or priority.
-- If the project has `after-intent` or `after-merge` roles, call them yourself in the PM's place and report blockers to the stakeholder ([`contracts/extra-roles.md`](../../contracts/extra-roles.md)). With a designer, also mark the Intent with `UI:` and take the mock to the stakeholder for approval.
+- If the project has `after-intent` or `after-merge` roles, call them yourself in the PM's place and report blockers to the stakeholder ([`contracts/extra-roles.md`](../../contracts/extra-roles.md)). With a designer, also mark the Intent with `UI:` and take the Intent and the mock to the stakeholder for approval.
 - Without a PM, the independent review still has to happen: ask the stakeholder who reviews, and never approve your own delivery. The stakeholder performs the merge; you do not merge.
 
 ## Ownership model

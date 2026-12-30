@@ -57,10 +57,10 @@ The flow continues whatever the opinion says, and also when there is no answer (
 
 ## Designer
 
-[`roles/designer/SKILL.md`](../roles/designer/SKILL.md) is a ready, optional role for projects with a UI. It is registered once, as `required`, with a name that ends in `Designer` and the list `["after-intent", "before-pm-review"]`: that is how the PM and the Tech Lead recognize it. The rules of this file apply, with these additions:
+[`roles/designer/SKILL.md`](../roles/designer/SKILL.md) is a ready, optional role for projects with a UI. The PM and the Tech Lead recognize it by its registration: the name is exactly `[<PROJECT>] Designer`, with the same `[<PROJECT>]` as the PM and the Tech Lead, the `mode` is `required` and the `entry_point` is `["after-intent", "before-pm-review"]`. Any other role, such as `[ACME] Brand Designer`, is an ordinary extra role. The rules of this file apply, with these additions:
 
 - **Only cards that change the interface.** The PM marks them `UI: yes` in the [Intent](intent.md). **WHEN** the card has no mark or is marked `UI: no`, **THEN** nobody calls the designer and the flow is the usual one. The final PR of an epic has no Intent of its own: call the designer when one of its cards is `UI: yes`, with the approved mocks of those cards.
-- **`after-intent`:** the designer delivers a mock, outside the target repository. Once every required role of this point accepts, the PM takes the Intent and the mock to the user for approval, before the dispatch, and adds the approved version to the Intent (`Approved mock:`). Adding that line does not need a new acceptance. A change the user asks for in the mock is a new version from the designer, not a fix cycle.
+- **`after-intent`:** the designer delivers a mock, outside the target repository. Once every required role of this point accepts, the mock is approved before the dispatch, by the same rule the project uses for the plan: by the user, or by the PM when the project allows it ([approval rule](../roles/pm/SKILL.md#designer)). The PM then adds the approved version to the Intent (`Approved mock:`). Adding that line does not need a new acceptance. A change the user asks for in the mock is a new version from the designer, not a fix cycle.
 - **`before-pm-review`:** the Tech Lead also sends the approved mock and the screenshots of the delivery, in every language and required width.
 - **Division of work:** on these cards the designer validates the UX/UI, and the PM checks only business and functionality.
 
