@@ -49,7 +49,7 @@ git -C "$TARGET" fetch origin "$BASE" "pull/$PR/head" &&
     sed -n '/^## Reviewer instructions$/,$p' "$ADD_FLOW/roles/specialists/code-review.md" &&
       printf '\n---\n# Intent\n\n' && cat "$INTENT" &&
       { [ -z "$PREVIOUS" ] || { printf '\n---\n# Previous verdict\n\n' && cat "$PREVIOUS"; }; } &&
-      { [ -z "$SCREENS" ] || { printf '\n---\n# Screenshots\n\n' && find "$REVIEW/input/screens" -type f | sort; }; } &&
+      { [ -z "$SCREENS" ] || { printf '\n---\n# Screenshots\n\n' && find "$REVIEW/input/screens" -type f ! -name "before-*" | sort; }; } &&
       printf '\n---\n# PR diff\n\n' && cat "$REVIEW/pr.diff"
   } > "$REVIEW/prompt.tmp" &&
   mv "$REVIEW/prompt.tmp" "$REVIEW/input/prompt.md" ||
@@ -156,7 +156,7 @@ Check:
 4. **Tests:** testable logic is covered by isolated unit tests that would fail if the change broke.
 5. **Maintainability:** the project's conventions, duplication and needless complexity.
 6. **Scope and footprint:** nothing outside the Intent, and no notes, scratch files or Add Flow files added to a repository that is not Add Flow itself.
-7. **Screenshots**, when there is a Screenshots section: open every image listed there and look for clipped text, broken badges and misalignment, in each language and width. Use the image path with line 1 (`path:1`) as the `location` when you cannot find the code that causes it.
+7. **Screenshots**, when there is a Screenshots section: open every image listed there (only the `after` ones are listed) and look for clipped text, broken badges and misalignment, in each language and width. Use the image path with line 1 (`path:1`) as the `location` when you cannot find the code that causes it.
 
 Findings:
 

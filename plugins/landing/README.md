@@ -16,7 +16,7 @@ Skills: landing-pages/<preset>
 
 It applies to every card that delivers a landing page **or a translation of one**, even when the Intent does not list `landing-pages`. The Tech Lead always requests the screenshots through the existing screenshot folder mechanism.
 
-- **Capture (Worker):** the full page in **every language it has**, at **320, 375 and 768 px** wide and on **desktop** (for example 1440 px), named `<language>-<width>.png`. A brand-new page has no `before`.
+- **Capture (Worker):** the changed sections, or the whole page when it is new, in **every language it has**, at **320, 375 and 768 px** wide and on **desktop** (for example 1440 px). Take viewport-height images, one per section or scroll step, never one long full-page image: it is scaled down when opened and hides the defects. Name them `<language>-<width>-<section>.png`, with the page in `<section>` when there is more than one (`pricing-hero`), and prefix the `before` ones with `before-`. A brand-new page has no `before`.
 - **Open and check (Tech Lead, then PM):** open every image; the file existing is not enough. Look for clipped or overflowing text, broken badges (wrapped, cut or overlapping) and misalignment. Longer translations break first.
 - The [technical review](../../roles/specialists/code-review.md) also checks them when they exist.
 
