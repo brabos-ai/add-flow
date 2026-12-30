@@ -1339,6 +1339,20 @@ jobs:
           n=$(grep -c '^Every question to the user follows "Questions to the user"' bot-factory/README.md || true)
           [ "$n" -eq 3 ] || { echo "expected 3 templates with the question rule, found $n"; exit 1; }
 
+      - name: Automatic release mode is stated once and the roles point to it
+        run: |
+          set -euo pipefail
+          rule=$(sed -n '/^### Automatic release mode$/,/^### Status on demand$/p' roles/pm/SKILL.md)
+          for want in 'does not start it' 'Only the Tech Lead pulls cards' 'Never create, call or wait for a role the team does not have' 'no message per merge' 'Never publish or deploy to production before that final ok' 'never authorizes the deploy' 'The saved preference does not change'; do
+            grep -qiF -- "$want" <<<"$rule" || { echo "release mode lacks: $want"; exit 1; }
+          done
+          for f in README.md contracts/extra-roles.md roles/tech-lead/SKILL.md roles/designer/SKILL.md; do
+            grep -qF 'pm/SKILL.md#automatic-release-mode' "$f" || { echo "$f does not point to the release mode"; exit 1; }
+          done
+          grep -qx '### During a release' roles/tech-lead/SKILL.md
+          grep -qF 'follow "Automatic release mode" in the PM role' bot-factory/README.md
+          grep -qF 'follow "During a release" in the Tech Lead role' bot-factory/README.md
+
       - name: Card evidence rule is stated once and the roles point to it
         run: |
           set -euo pipefail

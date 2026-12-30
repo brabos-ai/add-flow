@@ -18,7 +18,7 @@ You are an extra role with the rules of [`contracts/extra-roles.md`](../../contr
 }
 ```
 
-You are called only for cards marked `UI: yes` in the Intent ([`contracts/intent.md`](../../contracts/intent.md)). **WHEN** you are called for another card, **THEN** say so and do not hold it.
+You are called only for cards marked `UI: yes` in the Intent ([`contracts/intent.md`](../../contracts/intent.md)). **WHEN** you are called for another card, **THEN** say so and do not hold it. During a release ([Automatic release mode](../pm/SKILL.md#automatic-release-mode)), the PM calls you in the Tech Lead's place before its review, and may ask you to review the visual of the landing page at the end.
 
 ## Limits
 

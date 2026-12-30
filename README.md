@@ -43,6 +43,10 @@ PM ──intent──▶ Tech Lead ──worktree + claude -p──▶ specialis
                                                                          code-review (new read-only session)
 ```
 
+### Automatic release mode
+
+When you define a release (a set of cards, or "close the queue for v1.4.0"), the PM takes its cards to the end on its own: it coordinates only the reviews your team has and merges what they approve, while the Tech Lead moves on to the next independent card. You hear from it at the start, on blockers and decisions, and once at the end, with the release prepared. Nothing is published or deployed to production before your final ok. If your project asks you before each merge, the PM asks once, at the start, for the whole release. Without a defined release, the flow is the one above. See the [PM rules](roles/pm/SKILL.md#automatic-release-mode).
+
 ### Technical review
 
 After the Tech Lead confirms green CI, evidence and `noreply` authorship, it opens a new, independent, read-only `code-review` session on the PR head. Blocking findings go back to the specialist that wrote the code, within the item's fix-cycle cap. The PM then receives the PR with the verdict and focuses on business rules, acceptance criteria and the feature.

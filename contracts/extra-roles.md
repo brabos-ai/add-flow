@@ -16,6 +16,8 @@ An extra role enters at one or more of these points. `entry_point` holds one of 
 
 `before-pm-review` applies to every PR handed to the PM, including card PRs into an epic branch and the epic's final PR. On a video-only card there is no PR or head: the role checks the result and the video files, after the Tech Lead validates them. The same rules apply, with each new result in place of a new head. `after-merge` does not apply.
 
+During a release the user defined, the PM calls the `before-pm-review` roles in the Tech Lead's place, and returns their changes to the Tech Lead ([Automatic release mode](../roles/pm/SKILL.md#automatic-release-mode)). The rest of this file does not change.
+
 When several roles share an entry point, call the advisory ones first, then the required ones, in the order of `pm.extra_roles`. A role whose `entry_point` is a list counts, and is called, at each of its points, always with the same `mode`. A list that has `after-merge` accepts only `advisory`.
 
 ## Call
@@ -60,7 +62,7 @@ The flow continues whatever the opinion says, and also when there is no answer (
 
 [`roles/designer/SKILL.md`](../roles/designer/SKILL.md) is a ready, optional role for projects with a UI. The PM and the Tech Lead recognize it by its registration: the name is exactly `[<PROJECT>] Designer`, with the same `[<PROJECT>]` as the PM and the Tech Lead, the `mode` is `required` and the `entry_point` is `["after-intent", "before-pm-review"]`. Any other role, such as `[ACME] Brand Designer`, is an ordinary extra role. The rules of this file apply, with these additions:
 
-- **Only cards that change the interface.** The PM marks them `UI: yes` in the [Intent](intent.md). **WHEN** the card has no mark or is marked `UI: no`, **THEN** nobody calls the designer and the flow is the usual one. The final PR of an epic has no Intent of its own: call the designer when one of its cards is `UI: yes`, with the approved mocks of those cards.
+- **Only cards that change the interface.** The PM marks them `UI: yes` in the [Intent](intent.md). **WHEN** the card has no mark or is marked `UI: no`, **THEN** nobody calls the designer and the flow is the usual one. The final PR of an epic has no Intent of its own: call the designer when one of its cards is `UI: yes`, with the approved mocks of those cards. The other exception is the landing page review at the end of a release ([Automatic release mode](../roles/pm/SKILL.md#automatic-release-mode)).
 - **`after-intent`:** the designer delivers a mock, outside the target repository. Once every required role of this point accepts, the mock is approved before the dispatch, by the same rule the project uses for the plan: by the user, or by the PM when the project allows it ([approval rule](../roles/pm/SKILL.md#designer)). The PM then adds the approved version to the Intent (`Approved mock:`). Adding that line does not need a new acceptance. A change the user asks for in the mock is a new version from the designer, not a fix cycle.
 - **`before-pm-review`:** the Tech Lead also sends the approved mock and the screenshots of the delivery, in every language and required width.
 - **Division of work:** on these cards the designer validates the UX/UI, and the PM checks only business and functionality.

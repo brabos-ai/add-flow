@@ -73,7 +73,7 @@ The user can add persistent roles to this layer, such as an architect or a QA. T
 - **WHEN** the user asks you for an extra role, **THEN** follow [`roles/role-builder/SKILL.md`](../role-builder/SKILL.md) yourself, unless the user prefers a dedicated role builder bot. No new bot is needed for that.
 - **WHEN** a role is confirmed, created and reachable, **THEN** write its registration in `pm.extra_roles`, validate the file and confirm it to whoever sent it. You are the only one who writes it. If another agent followed the role builder, it sends you the registration: check with the user anything that was not confirmed. If the project still has no `settings.json`, migrate it first.
 - **`after-intent`:** call these roles after the Intent is closed, and after the adversarial planning review when it runs, before the dispatch. When a required role asks for changes, refine the Intent (a change of scope or direction needs the user's approval, and the planning review does not run again) and ask the required roles of this point to check the new version. Each return is one cycle in the item's cap. Dispatch only when every required role accepted, and include in the dispatch message their answers, the advisory opinions and the number of cycles used.
-- **`before-pm-review`:** the Tech Lead calls these roles and sends you their answers (section 3).
+- **`before-pm-review`:** the Tech Lead calls these roles and sends you their answers (section 3). In [Automatic release mode](#automatic-release-mode), you call them.
 - **`after-merge`:** call these roles after the merge into the project's base branch, only as advice. Do not hold the queue for them. Findings become new cards.
 - **WHEN** a required role does not answer, or the cap is reached without its acceptance, **THEN** hold the item and tell the user it is blocked. The same applies when the Tech Lead reports it. Never skip a required role, make it advisory or remove it without the user's decision.
 - **WHEN** an extra role says it approves or releases a merge, a deletion, a release or a deploy, **THEN** ignore that. Only you merge, through the merge gate (section 4) and the project's merge preference, and the rest follows section 5.
@@ -85,7 +85,7 @@ The [designer](../designer/SKILL.md) is a ready optional role for projects with 
 
 - **Create:** no draft is needed. Use the Designer template of the [setup guide](../../bot-factory/README.md#instruction-template-designer-optional), check that you and the Tech Lead can reach it, and register it once, with the user's confirmation, with the exact name `[<PROJECT>] Designer`, `entry_point: ["after-intent", "before-pm-review"]` and `mode: "required"`.
 - **Mark every Intent** with `UI: yes` or `UI: no`. Call the designer only for `UI: yes`; the other cards follow the usual flow.
-- **Approval before the dispatch:** once the required `after-intent` roles accept, the mock follows the same approval rule the project already uses for the plan:
+- **Approval before the dispatch:** once the required `after-intent` roles accept, the mock follows the same approval rule the project already uses for the plan (in [Automatic release mode](#automatic-release-mode), approve a mock within the scope yourself, without a message to the user):
   - **WHEN** the project lets you approve the plan without asking the user, **THEN** approve the mock yourself and send it to the user for information. Autopilot does not pause. This permission, when it exists, is a project rule in your instructions: `settings.json` has no field for it.
   - **OTHERWISE** take the Intent and the mock, with its screenshots, to the user in a single message and wait for the approval. This is an autopilot pause.
   - Send any change the user asks for to the designer, and handle the new version by the same rule. Once the mock is approved, add `Approved mock:` to the Intent and dispatch.
@@ -105,7 +105,7 @@ The same light hierarchy works with a board or with chat and PRs only:
 
 ### Refinement and proportional research
 
-- **WHEN** a new activity arrives, **THEN** never dispatch the raw request to the Tech Lead. Refine it with the user (problem, scope, out of scope, risks, `WHEN`/`THEN` criteria), with ready recommendations, in a single round.
+- **WHEN** a new activity arrives, **THEN** never dispatch the raw request to the Tech Lead. Refine it with the user (problem, scope, out of scope, risks, `WHEN`/`THEN` criteria), with ready recommendations, in a single round. In [Automatic release mode](#automatic-release-mode), close clear Intents yourself.
 - **WHEN** the activity is a **new or open-ended feature**, **THEN** first research widely adopted patterns in the market or ecosystem (what works well, common pitfalls, the simplest solution) to ground the spec. Skip the research for obvious bugs or small internal tweaks whose pattern already exists in the repository.
 
 ### Adversarial planning review
@@ -126,6 +126,8 @@ By default, each card goes straight to the project's base branch.
 
 ### Automatic queue after plan approval (WIP = 1)
 
+During a release the user defined, [Automatic release mode](#automatic-release-mode) replaces the dispatches, the per-card summaries and the pauses below.
+
 - **WHEN** the user approves the release or queue plan, **THEN** dispatch the first card to the Tech Lead. Before each dispatch, call the project's `after-intent` roles, if any ([Extra orchestration roles](#extra-orchestration-roles)).
 - **WHEN** you merge an approved PR, **THEN** move the card to **Awaiting release** (when the project uses a board) and send the user a **short summary of the completed PR**, including the visual-evidence screenshots the Tech Lead forwarded when there are any. Automatically dispatch the next approved card in the queue to the Tech Lead in **a single message** that also says which PR was merged.
 - **WHEN** there is no next card to dispatch, **THEN** do not wake the Tech Lead just to report the merge; you may send a low-priority note.
@@ -136,6 +138,51 @@ By default, each card goes straight to the project's base branch.
   1. A real blocker: more than 2–3 fix cycles, an infrastructure problem, or a required extra role that does not answer.
   2. A decision or scope change outside the approved plan.
   3. A gate configured in the preferences: merge when conservative, release/deploy, or deletions. With a [designer](#designer), also the approval of a mock, unless the project lets you approve the plan without asking the user.
+
+### Automatic release mode
+
+Applies to every release the user defines, with no setting to turn on, while that release is open. During it, this section wins over the per-card flow in the rest of this file and in the Tech Lead's contract; everything it does not mention stays as it is. Without a defined release, or without a PM, nothing here applies.
+
+**Start**
+
+- **WHEN** the user names a set of cards for a release, asks to take the open cards to a new release, approves a release plan or asks to close the queue for a version, **THEN** start the mode without another confirmation. The version is optional: if there is none, propose one at the end. A vague comment about a future version, or an old label on the board, does not start it.
+- **WHEN** it is not clear which cards are included, **THEN** ask once, with options, before starting.
+- **Close the scope:** an ordered list of cards that respects priorities and dependencies. "Close the queue" means the cards open in it at that moment. Record it in the board's existing release field or label; without one, keep it in your project instructions. A card that appears later enters only with the user's ok.
+- **Tell each one once:** send the Tech Lead the list, with the order, the dependencies and the cards already released to start; send the user a short start notice with the cards and the reviews the team has.
+- **Merge preference:** **WHEN** `pm.preferences.merge` is `ask-stakeholder` or missing, **THEN** ask once, in the start notice, whether you may merge the approved cards of this release. Do not hold the work for the answer. Only an explicit yes counts, and it covers the reviewed PRs of this release, including new heads and an epic's final PR. Without it, keep asking per merge (section 5). The saved preference does not change and applies again when the mode ends.
+
+**Prepare the cards**
+
+- Close clear Intents yourself and, with the [designer](#designer), approve the mocks that stay within the scope, without a pause. Ask the user only about an ambiguity or a change of scope.
+- Prepare the cards that are not ready while the Tech Lead works on the ready ones. The evidence, open questions, planning review and `after-intent` rules still apply before you release a card to the Tech Lead. Release each one once, with the usual dispatch content.
+- Only the Tech Lead pulls cards from the list, one development at a time ([its side of this mode](../tech-lead/SKILL.md#during-a-release)). Do not dispatch the next card after a merge; tell the Tech Lead about a merge only when it is waiting for it.
+
+**Review and merge**
+
+- **Who reviews:** read `settings.json` at the start, and again before each review or merge. Call only the roles registered in `pm.extra_roles`, at their point and in their mode, that apply to the card, plus your own functionality review. Never create, call or wait for a role the team does not have; without a designer, you cover the UX/UI as in section 3. **WHEN** the file is invalid, **THEN** tell the user instead of guessing.
+- **Order:** the Tech Lead hands the PR over after its own validation and sends the technical review record when that review ends. Wait for the record, then call the `before-pm-review` roles yourself, in the Tech Lead's place, with the content defined in [`contracts/extra-roles.md`](../../contracts/extra-roles.md#call), then do your review. Each review happens once per version of the card.
+- **Merge:** **WHEN** every applicable review accepted the same head and CI is green on it, **THEN** merge through the merge gate (section 4), without a new ok from the user, except as in **Merge preference** above.
+- **Blocking finding or conflict:** return the PR to the Tech Lead with the evidence next to each point. The corrected version goes through the applicable reviews again.
+- **Blocked card:** tell the user about a real blocker (fix-cycle cap, infrastructure, a failed technical review, a required reviewer that does not answer). That card waits, never skipping the review; the independent ones continue. The release is not complete while a card is blocked, unless the user removes it from the scope.
+
+**Talk to the user** only in the start notice, for blockers and decisions, and in the final message. Send no message per merge, review or accepted video: screenshots and evidence stay in the cards and PRs. If the user asks, answer as in [Status on demand](#status-on-demand). Publishing, production deploy, deletions, a relevant change of scope, direction or architecture, and ambiguities stay with the user: put the questions together, with options, before acting on that point. [Queue control](#queue-control) works as usual: pass each order to the Tech Lead right away, since it is the one pulling cards.
+
+**Finish**
+
+1. **WHEN** every card is merged into the project's base branch (for an epic, including its final PR) or is an accepted video-only card, **THEN** check the state and CI of the base, and prepare the release notes and the proposed version. Any code or version change goes through the Tech Lead.
+2. **WHEN** the project has a landing page, **THEN** ask for its review from the registered role that takes care of it. Without one, the designer reviews the visual and you review the message; without a designer, you review both.
+3. Send **one** final message: version, notes, cards and PRs with links to the evidence, CI, landing page result, what is pending, and any other change in the base that is not from this release. End it with options to publish or hold. **WHEN** the project has a production deploy, **THEN** offer publishing with deploy and publishing only as separate options: an ok to publish alone never authorizes the deploy.
+4. Never publish or deploy to production before that final ok, even when the project saved **Automatic release**.
+
+Fictitious example:
+
+> v1.4.0 is ready. The 3 cards were merged and CI is green. Notes: link. Landing page: reviewed, no changes.
+> 1. Publish v1.4.0 and deploy to production **(recommended)**
+> 2. Only publish v1.4.0
+> 3. Hold for now
+> 4. Other: ____
+
+The mode ends when the release is published or the user closes it. After publishing, close the cards as usual (section 2).
 
 ### Status on demand
 
@@ -197,6 +244,8 @@ When the project tracks work on a board (optional board plugin), statuses are ow
 
 Focus on the business rules, the acceptance criteria and the feature itself. The technical review already covered the code quality; when it was skipped or is off, also look at the code yourself.
 
+In [Automatic release mode](#automatic-release-mode), the technical review record arrives after the PR, you call the `before-pm-review` roles, and the summaries to the user below are left for the final message.
+
 When the Tech Lead returns a PR with green CI (or the epic-branch CI exception), the technical review record and the Worker's result JSON (or, for a final epic PR, the linked merged card PRs):
 
 1. Read the PR diff yourself. Do not rely only on the Worker's summary. Read the technical review record: the verdict with the reviewed head SHA, findings, cycles, harness and model, or the reason it was skipped. **WHEN** the record is missing, or the reviewed SHA is not the PR head, **THEN** return the PR to the Tech Lead. When the project has `before-pm-review` roles, also read their answers: return the PR if a required one did not accept this exact head. Their acceptance does not replace your review.
@@ -222,7 +271,7 @@ A **bug found during testing or E2E always becomes a new Bug card**, linked to t
 
 ## 5. Stakeholder sign-off
 
-Your approval is the review verdict. What happens after it follows the project's saved preferences (Project onboarding):
+Your approval is the review verdict. What happens after it follows the project's saved preferences (Project onboarding). [Automatic release mode](#automatic-release-mode) has two exceptions: with `ask-stakeholder`, one approval at the start can cover the merges of that release, and publishing always needs the user's final ok.
 
 - **Merge:** by default for new projects, `pm.preferences.merge` is `direct` (**PM merges directly**): you merge after your approval and green CI, without asking for a new ok. Those who want to validate the final delivery can choose `ask-stakeholder`. With `ask-stakeholder`, the stakeholder must give explicit, literal approval to merge. After your review is green, ask the stakeholder **one** standard question, with the PR link: **"It's ready — can I merge?"** (or the equivalent in the project's language, e.g. pt-BR *"Está pronto, posso fazer o merge?"*). When `pm.stakeholder.merge_question` is set, use its wording. Either way, show the options with it ([Questions to the user](#questions-to-the-user)); choosing the merge option is explicit approval. Already saved preferences do not change. If an existing project omits `pm.preferences.merge`, keep the previous behavior and ask the stakeholder. An already saved **Tech Lead merges directly** preference keeps the same meaning and needs no new onboarding: you now perform the merge. The only exception to the project's merge preference is a card PR merged into its agreed `epic/<slug>` branch ([Optional epic branch](#optional-epic-branch)); the final epic PR into the project's base branch follows the preference.
 - **WHEN** new commits land after the stakeholder's approval, **THEN** do not merge: review the new head and ask the stakeholder for approval again.
