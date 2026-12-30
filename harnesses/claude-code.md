@@ -116,7 +116,21 @@ Grant read access to those folders only, with these rules in `--allowedTools` on
 "Read(~/.add-flow/plugins/design/**)" "Read(~/.add-flow/projects/<project>/design/<card>/**)"
 ```
 
-The card's design folder is the only part of `~/.add-flow/projects` a Worker may read. If the project keeps its mocks elsewhere, use that folder, with an absolute path written as `Read(//absolute/path/**)`.
+The card's design folder and the [evidence screenshots](#evidence-screenshots) named in the prompt are the only parts of `~/.add-flow/projects` a Worker may read. If the project keeps its mocks elsewhere, use that folder, with an absolute path written as `Read(//absolute/path/**)`.
+
+### Evidence screenshots
+
+When the Worker needs to open screenshots cited as evidence in the Intent, name each file right before the Intent, after the lines above, with absolute paths:
+
+```text
+Evidence screenshots: /home/<user>/.add-flow/projects/<project>/evidence/<slug>/<file>.png
+```
+
+Grant read access to those files only, with one rule per file in `--allowedTools` on every run, including tmux and resume. For a file outside the home directory, write `Read(//absolute/path/<file>.png)`:
+
+```bash
+"Read(~/.add-flow/projects/<project>/evidence/<slug>/<file>.png)"
+```
 
 ### Specialist focus
 

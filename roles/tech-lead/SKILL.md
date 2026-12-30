@@ -78,7 +78,7 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 
 - **Context plugins:** when `pm.preferences.context_plugins` enables any, say in the prompt which ones are active and where they are, with absolute paths, right before the Intent, for example `Context plugins: wiki at /home/acme/.add-flow/wikis/shop/; knowledge-graph indexed at /home/acme/projects/shop (query with gitnexus -r).` List only what exists on this machine: create a missing wiki first, and leave out the graph when GitNexus is not installed. Give the Worker read access to those locations only, as the harness describes in "Context plugins"; never to the home directory, the whole `~/.add-flow` or `~/.add-flow/projects`.
 
-- **Card evidence:** when the Worker needs to open screenshots cited as evidence in the Intent, name them in the prompt with absolute paths and grant it read access to those files only, through the harness permissions.
+- **Card evidence:** when the Worker needs to open screenshots cited as evidence in the Intent, name them in the prompt with absolute paths and grant it read-only access to those files only, as the harness describes in "Evidence screenshots".
 
 - **Visual evidence:** when the Intent may alter the UI and PM E2E validation is on, tell the Worker in the prompt that visual evidence is needed, whether phone-size screenshots apply (responsive project), and the absolute screenshot folder next to the worktree (`<worktree-root>/<id>-<slug>-screens/`); grant the Worker write access to that folder through the harness permissions. The Worker cannot see the project's E2E preference otherwise.
 
