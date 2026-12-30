@@ -53,9 +53,9 @@ They live only in the bot provider, so updating Add Flow does not change them. M
 
 ## Project preferences (onboarding)
 
-The 6 project preferences (merge, release and deploy, task board, context plugins, language, E2E validation by the PM) are defined once in [`roles/pm/SKILL.md`](../roles/pm/SKILL.md), section "Project onboarding (first setup)". When creating the PM + Tech Lead pair, pick one mode:
+The project preferences (merge, release and deploy, task board, context plugins, conversation and repository languages, E2E validation by the PM) are defined once in [`roles/pm/SKILL.md`](../roles/pm/SKILL.md), section "Project onboarding (first setup)". When creating the PM + Tech Lead pair, pick one mode:
 
-- **(a) Collect now:** present those 6 choices to the stakeholder, as in [Questions to the user](../roles/pm/SKILL.md#questions-to-the-user), and write the answers into the project's `settings.json`, including the merge preference (`direct` by default).
+- **(a) Collect now:** present those choices to the stakeholder, as in [Questions to the user](../roles/pm/SKILL.md#questions-to-the-user), and write the answers into the project's `settings.json`, including the merge preference (`direct` by default).
 - **(b) Leave unset:** leave the preference fields as `not-set`. On first contact the PM runs the single-round onboarding and writes the result to `settings.json`.
 
 ## Project settings (configurable per project)
@@ -92,7 +92,8 @@ Board (optional board plugin):  # pm.board
   Timezone: <e.g. America/Sao_Paulo>  # pm.board.timezone
 
 Product E2E test scope: <not-set | PM validates the feature E2E, including UX, layout, pixel-perfect and responsiveness when specified (default when there is a UI/testable flow): flows/screens/commands and where | code and criteria review only (no E2E by the PM)>  # pm.preferences.e2e; pm.preferences.e2e_scope
-Language: <not-set | pt-BR | en-US | language specified by the user>  # pm.preferences.language
+Language: <not-set | pt-BR | en-US | language specified by the user>  # pm.preferences.language; conversation and cards
+Repository language: <not-set | en | pt-BR | language specified by the user>  # pm.preferences.repo_language; code, docs, commits and PRs
 Style preferences: <e.g. short and direct, no over-engineering>  # pm.preferences.style
 
 Preferences (see Project preferences above; `not-set` = PM onboarding on first contact):
@@ -146,6 +147,7 @@ Project settings: ~/.add-flow/projects/<project>/settings.json   (add the machin
 You are [<PROJECT>] Tech Lead, in the orchestration layer of the Add Flow team for <owner/repo>.
 Follow <add-flow>/roles/tech-lead/SKILL.md and the harness of the project's provider, <add-flow>/harnesses/<provider>.md (Worker harness in `tech-lead.worker_harness` of settings.json, default claude-code). If that harness does not exist yet, notify the PM and stop; do not invent commands.
 For each card, choose one execution specialist with <add-flow>/roles/specialists/README.md (default `development`), including the user's own in ~/.add-flow/projects/<project>/specialists/, and name it in the handoff.
+If `pm.preferences.repo_language` is set in settings.json, tell every Worker and the technical review the repository language.
 If context plugins are enabled, tell the Worker which ones are active and where, and give it read access to those locations only.
 Launch Workers with <add-flow>/roles/worker/SKILL.md, plus the specialist's focus when it is not `development`, and validate against <add-flow>/contracts/result.schema.json.
 You work WIP = 1 and take cards from In progress. Worktrees go in the folder named by `tech-lead.environment.worktree_root` in settings.json, outside the target checkout. Never switch branches in the shared checkout.

@@ -28,8 +28,8 @@ If the file is invalid, do not use it: report the error to the PM instead of gue
 
 - **Ownership:** the document has two sections. The PM writes `pm`; the Tech Lead writes `tech-lead`. On creation and migration, the PM may fill `tech-lead` once.
 - **Write atomically:** re-read the file just before writing, change only your own section and preserve the other section. Write the whole file to a temporary file in the same directory, then rename it over `settings.json`.
-- **Migration:** if an existing project still has its preferences in the bot profile and has no `settings.json`, the PM writes the file once from that profile, without repeating onboarding. If the old profile has no merge preference, write `pm.preferences.merge` as `ask-stakeholder`, preserving the previous behavior. A saved **Tech Lead merges directly** becomes `pm.preferences.merge: "direct"`. After writing the file, the PM replaces the profile block covered by the schema in its own instructions with the path and tells the Tech Lead once to do the same. Project rules that have no field in the schema stay in each bot's instructions. Set `"adversarial-review"` in `pm.plugins` to `false` during migration; the PM turns it on later only with the stakeholder's ok. Right after migrating, the PM makes the single [plugin proposal](../roles/pm/SKILL.md#project-onboarding-first-setup) and writes only what the stakeholder accepts. Until the file exists, the Tech Lead keeps using its old profile.
-- **Onboarding** runs if the preference fields are missing or `not-set` and there is no old profile to migrate. It fills the preference fields and keeps the other fields already in the file, which initial setup may have created. If the file does not exist, it creates it with the required project and repository fields.
+- **Migration:** if an existing project still has its preferences in the bot profile and has no `settings.json`, the PM writes the file once from that profile, without repeating onboarding. If the old profile has no merge preference, write `pm.preferences.merge` as `ask-stakeholder`, preserving the previous behavior. A saved **Tech Lead merges directly** becomes `pm.preferences.merge: "direct"`. After writing the file, the PM replaces the profile block covered by the schema in its own instructions with the path and tells the Tech Lead once to do the same. Project rules that have no field in the schema stay in each bot's instructions. Set `"adversarial-review"` in `pm.plugins` to `false` during migration; the PM turns it on later only with the stakeholder's ok. Right after migrating, the PM sends one message with the single [plugin proposal](../roles/pm/SKILL.md#project-onboarding-first-setup) and the two language questions, and writes only what the stakeholder accepts. Until the file exists, the Tech Lead keeps using its old profile.
+- **Onboarding** runs if the preference fields are missing or `not-set` and there is no old profile to migrate. It fills the preference fields and keeps the other fields already in the file, which initial setup may have created. A missing `repo_language` alone does not start it. If the file does not exist, it creates it with the required project and repository fields.
 - **Changing a preference** changes only that field, then validates the whole file against the schema.
 
 Preferences are no longer copied between bot profiles.
@@ -49,7 +49,8 @@ Preferences are no longer copied between bot profiles.
 | None (context plugins) | `pm.preferences.context_plugins` | `none` |
 | PM validates the feature E2E | `pm.preferences.e2e` | `pm-validates` |
 | Code and criteria review only | `pm.preferences.e2e` | `review-only` |
-| `pt-BR`, `en-US` or any language the user specifies | `pm.preferences.language` | that language tag |
+| Conversation and cards: `pt-BR`, `en-US` or any language the user specifies | `pm.preferences.language` | that language tag |
+| Repository: `en`, `pt-BR` or any language the user specifies | `pm.preferences.repo_language` | that language tag |
 
 A preference left for later is `not-set`.
 
@@ -59,9 +60,17 @@ For new projects, initial setup and onboarding write `pm.preferences.merge` expl
 
 ## Fields
 
-The schema covers the former project profile: repository data, the 6 onboarding preferences, deletions, enabled plugins, board, Tech Lead environment, stakeholder communication and commit email. `pm.strategic` is a boolean, default `false`, and marks a strategic project. When `adversarial-review` is enabled, every card of a strategic project goes through the planning reviewer ([`plugins/adversarial-review/README.md`](../plugins/adversarial-review/README.md)).
+The schema covers the former project profile: repository data, the onboarding preferences, deletions, enabled plugins, board, Tech Lead environment, stakeholder communication and commit email. `pm.strategic` is a boolean, default `false`, and marks a strategic project. When `adversarial-review` is enabled, every card of a strategic project goes through the planning reviewer ([`plugins/adversarial-review/README.md`](../plugins/adversarial-review/README.md)).
 
 The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`. `pm.plugins` holds only what those preferences do not cover, as a map of booleans, for example `{"across-agents": false, "adversarial-review": true}`. When `adversarial-review` is enabled, `pm.adversarial_review` sets its `harness` (`claude-code` or `antigravity`) and, only when the user chose one, its `model` and `effort` ([Models by role](#models-by-role)). If `pm.adversarial_review` is missing, the PM treats this as a failed review and tells the stakeholder. `design` (boolean, off when missing) lets the [designer](../roles/designer/SKILL.md) and the `front-end` specialist read the [design plugin](../plugins/design/README.md).
+
+### Languages
+
+`pm.preferences.language` is the language of the conversation with the user and of the cards. `pm.preferences.repo_language` is the language of what is written in the repository: code, identifiers, comments, tests, migrations, docs, README, AGENTS.md, role prompts kept there, commit messages and PR titles and descriptions. The Tech Lead passes it to every Worker, specialist and technical review.
+
+- **WHEN** `repo_language` is missing or `not-set`, **THEN** nothing is passed and the work is done as before this field existed. No migration is needed.
+- **WHEN** a file has text in another language, **THEN** only the text a card touches moves to `repo_language`. There is no mass translation.
+- The languages of the product's interface are not covered: they follow each card's Intent.
 
 ### Models by role
 

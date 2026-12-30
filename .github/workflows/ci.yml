@@ -987,6 +987,14 @@ jobs:
           ok = copy.deepcopy(example); ok["pm"]["preferences"]["language"] = "es"
           assert not list(v.iter_errors(ok)), "language tag es rejected"
           print("ok   language tag outside pt-BR/en-US accepted")
+          for tag in ("en", "pt-BR", "not-set", None):
+              ok = copy.deepcopy(example); del ok["pm"]["preferences"]["repo_language"]
+              if tag: ok["pm"]["preferences"]["repo_language"] = tag
+              assert not list(v.iter_errors(ok)), f"repo_language {tag} rejected"
+          print("ok   repo_language accepted when set, not-set or missing")
+          for tag in ("not set", "", None):
+              bad = copy.deepcopy(example); bad["pm"]["preferences"]["repo_language"] = tag
+              rejects(bad, f"repo_language {tag!r}")
 
           assert "design" not in example["pm"]["plugins"], "the example must cover a file without the design plugin"
           for switch in (True, False):
@@ -1208,6 +1216,8 @@ jobs:
           for want in "You are the technical reviewer" "WHEN x THEN y" "$PREVIOUS_WANT" "+two"; do
             grep -qF -- "$want" <<<"$prompt" || { echo "prompt lacks: $want" >&2; exit 9; }
           done
+          language="$(grep -A2 '^# Repository language$' <<<"$prompt" | tail -n 1 || true)"
+          [ "$language" = "$LANGUAGE_WANT" ] || { echo "wrong repository language: $language" >&2; exit 9; }
           if [ "$PREVIOUS_WANT" = "" ] && grep -q '^# Previous verdict$' <<<"$prompt"; then echo "unexpected previous verdict" >&2; exit 9; fi
           case "$SIDE_EFFECT" in
             file) echo x > new.txt ;;
@@ -1226,9 +1236,9 @@ jobs:
           sed "s|HEAD_SHA=.*|HEAD_SHA=\"$(git -C "$T/repo" rev-parse main)\"|" "$T/setup.sh" > "$T/setup-empty-diff.sh"
           sed 's|INTENT=.*|INTENT="/no/such/intent"|' "$T/setup.sh" > "$T/setup-no-intent.sh"
 
-          session() { # cli sample side-effect [setup] [previous marker]
+          session() { # cli sample side-effect [setup] [previous marker] [language]
             cat "$T/${4-setup}.sh" "$T/$1.sh" "$T/check.sh" "$T/read.sh" "$T/clean.sh" > "$T/run.sh"
-            HOME="$T/home" TMPDIR="$T/tmp" PATH="$T/bin:$PATH" HEAD_FULL="$HEAD_FULL" SAMPLE="$T/$2.json" SIDE_EFFECT="$3" PREVIOUS_WANT="${5-previous-marker}" STARTED="$T/started" \
+            HOME="$T/home" TMPDIR="$T/tmp" PATH="$T/bin:$PATH" HEAD_FULL="$HEAD_FULL" SAMPLE="$T/$2.json" SIDE_EFFECT="$3" PREVIOUS_WANT="${5-previous-marker}" LANGUAGE_WANT="${6-}" STARTED="$T/started" \
               bash "$T/run.sh" > "$T/out" 2>&1 || { cat "$T/out"; exit 1; }
             # Always cleaned up, and the target is untouched.
             [ -z "$(ls -A "$T/tmp")" ]
@@ -1244,6 +1254,13 @@ jobs:
           session claude approve none setup-first ""
           ! grep -q "review failed" "$T/out" && grep -q '"verdict"' "$T/out" || { cat "$T/out"; exit 1; }
           echo "ok   first review: no previous verdict in the prompt"
+          for c in "en en" "not-set"; do
+            read -r lang want <<<"$c"
+            sed "s|REPO_LANGUAGE=\"\"|REPO_LANGUAGE=\"$lang\"|" "$T/setup.sh" > "$T/setup-lang.sh"
+            session claude approve none setup-lang previous-marker "$want"
+            ! grep -q "review failed" "$T/out" && grep -q '"verdict"' "$T/out" || { cat "$T/out"; exit 1; }
+          done
+          echo "ok   repository language in the review prompt only when set"
           for s in setup-bad-base setup-empty-diff setup-no-intent; do
             for cli in claude agy; do
               rm -f "$T/started"

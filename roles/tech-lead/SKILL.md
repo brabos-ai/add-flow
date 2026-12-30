@@ -72,6 +72,8 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 
 - **Technical review:** always say in the prompt whether it is on for the project: `Technical review: on. Do not dispatch the add-flow-reviewer subagent.` or `Technical review: off.` When it is off, the subagent stays available as usual.
 
+- **Repository language:** when `pm.preferences.repo_language` is set, say it in the prompt of every Worker, whichever the specialist, right before the Intent: `Repository language: en.` When it is missing or `not-set`, leave the line out. [What it covers](../../contracts/settings.md#languages).
+
 - **Context plugins:** when `pm.preferences.context_plugins` enables any, say in the prompt which ones are active and where they are, with absolute paths, right before the Intent, for example `Context plugins: wiki at /home/acme/.add-flow/wikis/shop/; knowledge-graph indexed at /home/acme/projects/shop (query with gitnexus -r).` List only what exists on this machine: create a missing wiki first, and leave out the graph when GitNexus is not installed. Give the Worker read access to those locations only, as the harness describes in "Context plugins"; never to the home directory, the whole `~/.add-flow` or `~/.add-flow/projects`.
 
 - **Visual evidence:** when the Intent may alter the UI and PM E2E validation is on, tell the Worker in the prompt that visual evidence is needed, whether phone-size screenshots apply (responsive project), and the absolute screenshot folder next to the worktree (`<worktree-root>/<id>-<slug>-screens/`); grant the Worker write access to that folder through the harness permissions. The Worker cannot see the project's E2E preference otherwise.
@@ -112,7 +114,7 @@ Check all of these on the PR head SHA:
    git -C <worktree> log origin/main..HEAD --format="%H %an <%ae> | %cn <%ce>"
    ```
    Any other email: send it back to the Worker before handoff. For the epic branch and its final PR, accept exactly `noreply@github.com` as committer only.
-4. **Zero-footprint**: the diff adds no Add Flow files and no docs-only branch was pushed.
+4. **Zero-footprint**: the diff adds no Add Flow files and no docs-only branch was pushed. When the repository language is set, also check that the commit messages and the PR title and description are in it: the technical review does not see them.
 5. **Result JSON** matches `contracts/result.schema.json` and names the same branch and PR.
 6. **Local unit tests**: when the project or the change has testable logic, local unit tests covering the change exist, are isolated (no database or external services) and pass, with their evidence in `checks`. Leave E2E validation to the PM, per the project's E2E preference.
 7. **Visual evidence**: when the change alters the UI and PM E2E validation is on, or the designer will check the card, the before and after screenshots exist at the paths listed in the result (plus phone size when the project is responsive; a brand-new page has no before), outside the target repository. For a landing page or a translation of one, open every screenshot yourself and do the [visual check](../../plugins/landing/README.md#visual-check), always; a missing language or width, or a visible defect, goes back to the Worker.
@@ -120,7 +122,7 @@ Check all of these on the PR head SHA:
 
 ## Technical review
 
-After section 3 passes and before the [extra roles](#extra-roles-before-the-pm), if any, and section 4, a **new** session of the `code-review` specialist reviews the PR. It did not write the code and it is read-only. [`roles/specialists/code-review.md`](../specialists/code-review.md) has the commands, the harness and model to use, and the reviewer instructions. When the item has a screenshot folder, pass it in `SCREENS`.
+After section 3 passes and before the [extra roles](#extra-roles-before-the-pm), if any, and section 4, a **new** session of the `code-review` specialist reviews the PR. It did not write the code and it is read-only. [`roles/specialists/code-review.md`](../specialists/code-review.md) has the commands, the harness and model to use, and the reviewer instructions. When the item has a screenshot folder, pass it in `SCREENS`. When `pm.preferences.repo_language` is set, pass it in `REPO_LANGUAGE`.
 
 ### When it runs
 

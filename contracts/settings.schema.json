@@ -104,7 +104,12 @@
               ]
             },
             "language": {
-              "description": "not-set, or a language tag such as pt-BR, en-US, or another language the user specifies.",
+              "description": "Language for conversation and cards. not-set, or a language tag such as pt-BR, en-US, or another language the user specifies.",
+              "type": "string",
+              "pattern": "^(not-set|[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*)$"
+            },
+            "repo_language": {
+              "description": "Language of what is written in the repository: code, docs, commits and PRs. Same format as language. Missing or not-set: no language rule is passed on, as before this field existed.",
               "type": "string",
               "pattern": "^(not-set|[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*)$"
             },
