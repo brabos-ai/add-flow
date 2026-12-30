@@ -77,6 +77,26 @@ CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" \
 - Grant only the permissions the Intent needs. Adjust `--allowedTools` to the project's toolchain. Do not default to `bypassPermissions`.
 - The Intent file lives outside the target repository (for example next to the worktree), so nothing is added to the target.
 
+### Context plugins
+
+When the project has active context plugins, add this line right before the Intent (after the `Technical review:` line), with absolute paths and only the plugins that are active; for the tmux prompt file, add it with `printf` in the same place:
+
+```text
+Context plugins: wiki at /home/<user>/.add-flow/wikis/<repo>/; knowledge-graph indexed at <absolute target-repo path> (query with gitnexus -r).
+```
+
+Grant only those locations, by adding to the same `--allowedTools` list, on every run and resume:
+
+```bash
+"Read(~/.add-flow/wikis/<repo>/**)" \
+"Bash(gitnexus status:*)" "Bash(gitnexus query:*)" "Bash(gitnexus context:*)" "Bash(gitnexus impact:*)" "Bash(gitnexus detect-changes:*)"
+```
+
+- The first line is for the wiki, the second for the knowledge graph. The graph is read through the `gitnexus` command, so its index folder needs no file access.
+- Use the `Read(...)` rule, not `--add-dir`, for the wiki. In Claude Code 2.1.358 `--add-dir` also lets the session **write** there under `acceptEdits`, while the rule allowed reading, denied writing and left the sibling folders closed.
+- The rule covers the file tools. It does not limit what an allowed shell command, such as `npm`, can read or write.
+- Never grant the home directory, the whole `~/.add-flow` or `~/.add-flow/projects`, which holds the project settings.
+
 ### Specialist focus
 
 With the `development` specialist, use the prompts in this section as they are. With any other specialist ([`roles/specialists/README.md`](../roles/specialists/README.md)), add its file between the Worker contract (or the line that names the skill) and the Intent:

@@ -24,7 +24,7 @@ Finish or explicitly park the current item before starting the next one.
 
 **Update check:** when starting an item, run `~/.add-flow/install.sh --check-update` (`~/.add-flow/install.ps1 -CheckUpdate` on Windows) at most once a day. When it reports a new version, tell the PM once. Never update without the user's ok. If the check is missing or unsupported (an older install), or it fails (for example no network), continue the work.
 
-1. **Assign the ID** `<id>-<slug>` to the item (branch, worktree and tmux session use it).
+1. **Assign the ID** `<id>-<slug>` to the item (branch, worktree and tmux session use it). On a board, write that ID and the owner in the card's fields, when those fields exist.
 2. **Move the card to `In progress`** (when the project uses a board).
 3. **Choose the execution specialist** (section 2) and **execute in an isolated worktree** (section 1) through a Worker session.
 4. **Build and tests**: make sure the Worker ran the project's build and the **local unit tests** (strictly unit, isolated, no database or external services) covering the change when there is testable logic; check the results in `checks`.
@@ -69,9 +69,11 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 
 - **Technical review:** always say in the prompt whether it is on for the project: `Technical review: on. Do not dispatch the add-flow-reviewer subagent.` or `Technical review: off.` When it is off, the subagent stays available as usual.
 
+- **Context plugins:** when `pm.preferences.context_plugins` enables any, say in the prompt which ones are active and where they are, with absolute paths, right before the Intent, for example `Context plugins: wiki at /home/acme/.add-flow/wikis/shop/; knowledge-graph indexed at /home/acme/projects/shop (query with gitnexus -r).` List only what exists on this machine: create a missing wiki first, and leave out the graph when GitNexus is not installed. Give the Worker read access to those locations only, as the harness describes in "Context plugins"; never to the home directory, the whole `~/.add-flow` or `~/.add-flow/projects`.
+
 - **Visual evidence:** when the Intent may alter the UI and PM E2E validation is on, tell the Worker in the prompt that visual evidence is needed, whether phone-size screenshots apply (responsive project), and the absolute screenshot folder next to the worktree (`<worktree-root>/<id>-<slug>-screens/`); grant the Worker write access to that folder through the harness permissions. The Worker cannot see the project's E2E preference otherwise.
 
-- **Landing pages:** when the Intent lists `landing-pages`, always request desktop and phone screenshots through the same screenshot folder mechanism, regardless of PM E2E validation or whether the project is marked responsive.
+- **Landing pages:** when the card delivers a landing page or a translation of one, always request the screenshots of the [visual check](../../plugins/landing/README.md#visual-check) (every language, at 320, 375, 768 px and desktop) through the same screenshot folder mechanism, regardless of PM E2E validation or whether the project is marked responsive.
 
 - **Plugin skills:** when the Intent lists a plugin skill in `Skills:`, grant the Worker read access to the plugins folder with `--add-dir "$HOME/.add-flow/plugins"`.
 
@@ -105,12 +107,12 @@ Check all of these on the PR head SHA:
 4. **Zero-footprint**: the diff adds no Add Flow files and no docs-only branch was pushed.
 5. **Result JSON** matches `contracts/result.schema.json` and names the same branch and PR.
 6. **Local unit tests**: when the project or the change has testable logic, local unit tests covering the change exist, are isolated (no database or external services) and pass, with their evidence in `checks`. Leave E2E validation to the PM, per the project's E2E preference.
-7. **Visual evidence**: when the change alters the UI and PM E2E validation is on, the before and after screenshots exist at the paths listed in the result (plus phone size when the project is responsive; a brand-new page has no before), outside the target repository. When the Intent lists `landing-pages`, both desktop and phone screenshots always exist, regardless of PM E2E validation or whether the project is marked responsive.
+7. **Visual evidence**: when the change alters the UI and PM E2E validation is on, the before and after screenshots exist at the paths listed in the result (plus phone size when the project is responsive; a brand-new page has no before), outside the target repository. For a landing page or a translation of one, open every screenshot yourself and do the [visual check](../../plugins/landing/README.md#visual-check), always; a missing language or width, or a visible defect, goes back to the Worker.
 8. **Video**: when the Intent lists `video`, the MP4, poster and captions exist at the absolute paths listed in `criteria[].evidence`, outside the target repository, and no video file is committed unless the Intent explicitly allows it.
 
 ## Technical review
 
-After section 3 passes and before the [extra roles](#extra-roles-before-the-pm), if any, and section 4, a **new** session of the `code-review` specialist reviews the PR. It did not write the code and it is read-only. [`roles/specialists/code-review.md`](../specialists/code-review.md) has the commands, the harness and model to use, and the reviewer instructions.
+After section 3 passes and before the [extra roles](#extra-roles-before-the-pm), if any, and section 4, a **new** session of the `code-review` specialist reviews the PR. It did not write the code and it is read-only. [`roles/specialists/code-review.md`](../specialists/code-review.md) has the commands, the harness and model to use, and the reviewer instructions. When the item has a screenshot folder, pass it in `SCREENS`.
 
 ### When it runs
 

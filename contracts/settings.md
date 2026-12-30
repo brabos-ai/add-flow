@@ -28,7 +28,7 @@ If the file is invalid, do not use it: report the error to the PM instead of gue
 
 - **Ownership:** the document has two sections. The PM writes `pm`; the Tech Lead writes `tech-lead`. On creation and migration, the PM may fill `tech-lead` once.
 - **Write atomically:** re-read the file just before writing, change only your own section and preserve the other section. Write the whole file to a temporary file in the same directory, then rename it over `settings.json`.
-- **Migration:** if an existing project still has its preferences in the bot profile and has no `settings.json`, the PM writes the file once from that profile, without repeating onboarding. If the old profile has no merge preference, write `pm.preferences.merge` as `ask-stakeholder`, preserving the previous behavior. A saved **Tech Lead merges directly** becomes `pm.preferences.merge: "direct"`. After writing the file, the PM replaces the profile block covered by the schema in its own instructions with the path and tells the Tech Lead once to do the same. Project rules that have no field in the schema stay in each bot's instructions. Set `"adversarial-review"` in `pm.plugins` to `false` during migration; the PM turns it on later only with the stakeholder's ok. Until the file exists, the Tech Lead keeps using its old profile.
+- **Migration:** if an existing project still has its preferences in the bot profile and has no `settings.json`, the PM writes the file once from that profile, without repeating onboarding. If the old profile has no merge preference, write `pm.preferences.merge` as `ask-stakeholder`, preserving the previous behavior. A saved **Tech Lead merges directly** becomes `pm.preferences.merge: "direct"`. After writing the file, the PM replaces the profile block covered by the schema in its own instructions with the path and tells the Tech Lead once to do the same. Project rules that have no field in the schema stay in each bot's instructions. Set `"adversarial-review"` in `pm.plugins` to `false` during migration; the PM turns it on later only with the stakeholder's ok. Right after migrating, the PM makes the single [plugin proposal](../roles/pm/SKILL.md#project-onboarding-first-setup) and writes only what the stakeholder accepts. Until the file exists, the Tech Lead keeps using its old profile.
 - **Onboarding** runs if the preference fields are missing or `not-set` and there is no old profile to migrate. It fills the preference fields and keeps the other fields already in the file, which initial setup may have created. If the file does not exist, it creates it with the required project and repository fields.
 - **Changing a preference** changes only that field, then validates the whole file against the schema.
 
@@ -52,6 +52,8 @@ Preferences are no longer copied between bot profiles.
 | `pt-BR`, `en-US` or any language the user specifies | `pm.preferences.language` | that language tag |
 
 A preference left for later is `not-set`.
+
+For context plugins, `wiki-only` is the recommendation when GitNexus is not installed or its license does not fit the project's use. Values already saved stay valid and do not change.
 
 For new projects, initial setup and onboarding write `pm.preferences.merge` explicitly; the default is `direct`. Choose `ask-stakeholder` to validate the final delivery before merge. Already saved preferences do not change. An existing project that omits this field keeps the previous behavior, `ask-stakeholder`: the PM asks the stakeholder.
 

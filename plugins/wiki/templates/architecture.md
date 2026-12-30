@@ -1,5 +1,7 @@
 # Architecture: <repo>
 
+Reference commit: <full sha> (<YYYY-MM-DD>)
+
 ## Overview
 
 <What the system does and its main runtime parts, in a few lines.>

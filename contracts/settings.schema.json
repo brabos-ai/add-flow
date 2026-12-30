@@ -95,7 +95,7 @@
               ]
             },
             "context_plugins": {
-              "description": "knowledge-graph-and-wiki is the default.",
+              "description": "wiki-only is the default recommendation; knowledge-graph-and-wiki needs GitNexus installed and a license that fits the project.",
               "enum": [
                 "not-set",
                 "knowledge-graph-and-wiki",
