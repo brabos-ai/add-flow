@@ -59,7 +59,7 @@ codex exec \
 
 ### What to add to the prompt and the permissions
 
-The lines are the same as in the Claude Code harness, in the same places, right before the Intent: `Technical review:`, [`Context plugins:`](claude-code.md#context-plugins), [`Design plugin:` and `Approved mock:`](claude-code.md#design-plugin-and-approved-mock) and the [specialist focus](claude-code.md#specialist-focus). Add them with `printf` right before `cat intent.md;`. Only the permissions differ:
+The lines are the same as in the Claude Code harness, in the same places, right before the Intent: `Technical review:`, `Repository language:`, [`Context plugins:`](claude-code.md#context-plugins), [`Design plugin:` and `Approved mock:`](claude-code.md#design-plugin-and-approved-mock) and the [specialist focus](claude-code.md#specialist-focus). Add them with `printf` right before `cat intent.md;`. Only the permissions differ:
 
 - `--add-dir` gives **write** access. Use it only for folders the Worker writes to, such as the screenshot or video folder, on every run.
 - Never use it for the wiki, the plugins or the approved mock, which are read-only for the Worker. The docs above do not describe a read-only grant for one folder. If the Worker cannot read one of them, tell the PM; do not widen the sandbox.

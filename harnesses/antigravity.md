@@ -70,6 +70,7 @@ agy -p "$PROMPT" \
 ```
 
 - **Technical review:** right before the Intent, add the line `Technical review: on. Do not dispatch the add-flow-reviewer subagent.` or `Technical review: off.`, as set for the project ([Technical review](../roles/tech-lead/SKILL.md#technical-review)). For the tmux prompt file, add it with `printf` right before `cat intent.md;`.
+- **Repository language:** when `pm.preferences.repo_language` is set, add the line `Repository language: <tag>.` in the same place, after `Technical review:` ([Languages](../contracts/settings.md#languages)).
 - When the Intent lists a plugin skill in `Skills:`, add `--add-dir "$HOME/.add-flow/plugins"` so the Worker can read it, including on resume.
 - When the Intent lists `video`, also add `--add-dir` for the video folder and for the aav install root reported by `aav doctor --global` (the absolute path), including on resume. aav installs skills only for Claude Code and Codex, so Antigravity reads `<install-root>/skills/aav-explain/SKILL.md`.
 - Grant only the permissions the Intent needs. Pre-authorize them in `~/.gemini/antigravity-cli/settings.json` when needed. Do not default to `--dangerously-skip-permissions`.

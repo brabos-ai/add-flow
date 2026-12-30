@@ -23,7 +23,7 @@ Antigravity models must be Gemini models ([Antigravity harness](../../harnesses/
 
 Always start a **new** session: never resume the Worker's session or an earlier review. Keep using the same shell for all steps. Everything is written to a temporary directory outside the target repository.
 
-1. Create a detached temporary worktree at the PR head SHA you validated, outside the target checkout and the item's worktree, and build the prompt: the reviewer instructions, the Intent, the previous verdict (from the second review on) and the PR diff. For the final PR of an epic, `INTENT` is a file with the Intents of its cards. Never put secrets in the prompt.
+1. Create a detached temporary worktree at the PR head SHA you validated, outside the target checkout and the item's worktree, and build the prompt: the reviewer instructions, the repository language (when set), the Intent, the previous verdict (from the second review on) and the PR diff. For the final PR of an epic, `INTENT` is a file with the Intents of its cards. Never put secrets in the prompt.
 
 ```bash
 TARGET="<target-repo>"            # absolute path
@@ -33,6 +33,7 @@ HEAD_SHA="<full head sha>"
 INTENT="<intent-file>"            # absolute path, outside the target repository
 PREVIOUS=""                       # absolute path of the previous verdict JSON, if any
 SCREENS=""                        # absolute path of the item's screenshot folder, if any
+REPO_LANGUAGE=""                  # pm.preferences.repo_language, if set
 MODEL="<model>"
 EFFORT=""                         # claude-code only: the saved effort, or the one in the tier table, if any
 ADD_FLOW="$HOME/.add-flow"
@@ -46,6 +47,7 @@ git -C "$TARGET" fetch origin "$BASE" "pull/$PR/head" &&
   { [ -z "$SCREENS" ] || cp -R "$SCREENS" "$REVIEW/input/screens"; } &&
   {
     sed -n '/^## Reviewer instructions$/,$p' "$ADD_FLOW/roles/specialists/code-review.md" &&
+      { [ -z "$REPO_LANGUAGE" ] || [ "$REPO_LANGUAGE" = not-set ] || printf '\n---\n# Repository language\n\n%s\n' "$REPO_LANGUAGE"; } &&
       printf '\n---\n# Intent\n\n' && cat "$INTENT" &&
       { [ -z "$PREVIOUS" ] || { printf '\n---\n# Previous verdict\n\n' && cat "$PREVIOUS"; }; } &&
       { [ -z "$SCREENS" ] || { printf '\n---\n# Screenshots\n\n' && find "$REVIEW/input/screens" -type f ! -name "before-*" | sort; }; } &&
@@ -156,6 +158,7 @@ Check:
 5. **Maintainability:** the project's conventions, duplication and needless complexity.
 6. **Scope and footprint:** nothing outside the Intent, and no notes, scratch files or Add Flow files added to a repository that is not Add Flow itself.
 7. **Screenshots**, when there is a Screenshots section: open every image listed there (only the `after` ones are listed) and look for clipped text, broken badges and misalignment, in each language and width. Use the image path with line 1 (`path:1`) as the `location` when you cannot find the code that causes it.
+8. **Repository language**, when there is a Repository language section: new or changed code, identifiers, comments, tests, migrations, docs and role prompts kept in the repository are in that language. Report new text outside it. Do not report text the PR did not touch, nor the product's interface texts, which follow the Intent.
 
 Findings:
 

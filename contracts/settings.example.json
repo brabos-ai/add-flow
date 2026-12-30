@@ -13,6 +13,7 @@
       "task_board": "chat-and-prs",
       "context_plugins": "knowledge-graph-and-wiki",
       "language": "pt-BR",
+      "repo_language": "en",
       "e2e": "pm-validates",
       "deletions": "stakeholder-sign-off"
     },
