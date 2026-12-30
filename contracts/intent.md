@@ -1,6 +1,6 @@
 # Intent: <short title>
 
-> Input from the PM (Layer 1) to the Tech Lead (Layer 2) and the Worker (Layer 3).
+> Input from the PM to the Tech Lead (orchestration), and from the Tech Lead to the execution specialist that does the card (the Worker session).
 > Keep it short and in product terms: say what must be true, not how to build it. On a small card, each section may be one line. Delete these notes when filling it in.
 > When the project uses a board (board plugin such as Notion or GitHub Issues), the Intent lives in the **card body** itself, not in a subpage or a separate file.
 
@@ -41,7 +41,7 @@ Each open question with a recommendation, or `None` when everything is closed. *
 
 ## Skills (optional)
 
-`Skills: <skill>, <skill>` — skills the Worker must apply for this card. Omit this section when no skill applies; then nothing changes.
+`Skills: <skill>, <skill>` — skills the Worker must apply for this card, whichever execution specialist the Tech Lead chooses. Omit this section when no skill applies; then nothing changes.
 
 A skill shipped by a plugin is named `<skill>` or `<skill>/<option>`. For the optional landing plugin: `Skills: landing-pages/<preset>`, with `<preset>` one of `saas-modern`, `minimal`, `vsl`, `infoproduct-launch`, `immersive-showcase`. For a landing page, also state the audience, the goal and the visual direction, and ask for visual evidence on desktop and phone.
 

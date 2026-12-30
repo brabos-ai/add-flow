@@ -1,6 +1,6 @@
 # Plugin: video
 
-Optional skill for producing videos, **off by default**. It applies to a card only when the Intent lists `video` in `Skills:`. It can be combined with another skill on the same card, for example `Skills: landing-pages/vsl, video`.
+Optional skill for producing videos, **off by default**. It applies to a card only when the Intent lists `video` in `Skills:`. It can be combined with another skill on the same card, for example `Skills: landing-pages/vsl, video`. It is applied by the execution specialist the Tech Lead chose for the card (`development`, `front-end` or one of the user's own), called the Worker below, with the same rules for all of them.
 
 ## Activation
 

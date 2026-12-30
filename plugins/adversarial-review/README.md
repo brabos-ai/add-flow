@@ -1,6 +1,6 @@
 # Plugin: adversarial planning review
 
-A second look at the Intent before the PM dispatches it to the Tech Lead. It reviews planning only, never PRs. It does not replace the Worker's [reviewer subagent](../../subagents/reviewer.md).
+A second look at the Intent before the PM dispatches it to the Tech Lead. It reviews planning only, never PRs. PRs are reviewed by the Tech Lead's [technical review](../../roles/tech-lead/SKILL.md#technical-review). It does not replace the Worker's [reviewer subagent](../../subagents/reviewer.md).
 
 ## Enable
 

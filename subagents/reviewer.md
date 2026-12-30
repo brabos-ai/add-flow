@@ -1,6 +1,6 @@
 ---
 name: add-flow-reviewer
-description: "Read-only independent review for the Add Flow Worker: checks a diff against the Intent, its WHEN/THEN acceptance criteria, edge cases, security, and leaks of secrets or non-noreply emails. Use for a non-trivial review before the Worker opens or updates a PR."
+description: "Read-only independent review for the Add Flow Worker: checks a diff against the Intent, its WHEN/THEN acceptance criteria, edge cases, security, and leaks of secrets or non-noreply emails. Use for a non-trivial review before the Worker opens or updates a PR, unless the prompt says the technical review is on."
 tools: Read, Grep, Glob
 ---
 

@@ -1,17 +1,17 @@
 # Core subagents
 
-Three optional subagents that the Worker ([roles/worker](../roles/worker/SKILL.md)) dispatches **on demand**. They are not a fourth layer: the Worker stays responsible for the Intent, the commits, the PR and the result JSON.
+Three optional subagents that the Worker ([roles/worker](../roles/worker/SKILL.md)) dispatches **on demand**. They are helpers inside an execution session, not execution specialists ([roles/specialists](../roles/specialists/README.md)): the Worker stays responsible for the Intent, the commits, the PR and the result JSON.
 
 | Subagent | Access | Use it for |
 |---|---|---|
 | [`explorer`](explorer.md) (`add-flow-explorer`) | Read-only | Broad exploration: files, symbols, flows and conventions, using the [knowledge graph](../plugins/knowledge-graph/README.md) and [wiki](../plugins/wiki/README.md) when enabled. Returns a lean summary with real paths |
-| [`reviewer`](reviewer.md) (`add-flow-reviewer`) | Read-only | Independent review of the diff against the Intent, the `WHEN`/`THEN` criteria, edge cases, security, and secret or non-`noreply` email leaks |
+| [`reviewer`](reviewer.md) (`add-flow-reviewer`) | Read-only | Independent review of the diff against the Intent, the `WHEN`/`THEN` criteria, edge cases, security, and secret or non-`noreply` email leaks. Not used when the project's [technical review](../roles/tech-lead/SKILL.md#technical-review) is on |
 | [`implementer`](implementer.md) (`add-flow-implementer`) | Read-write | One independent parallel track (non-overlapping files or modules). Does not commit unless the Worker asks |
 
 ## On-demand policy
 
 - **Trivial item** (1–2 obvious files): the Worker does everything itself and dispatches no subagent.
-- **Non-trivial item:** the Worker dispatches `explorer` for broad exploration, one `implementer` per independent parallel track, and `reviewer` for a non-trivial review, only when each one helps.
+- **Non-trivial item:** the Worker dispatches `explorer` for broad exploration, one `implementer` per independent parallel track, and `reviewer` for a non-trivial review (only when the technical review is not on), only when each one helps.
 - Subagents never commit, push or merge on their own, and never write into the target repository beyond the files of their track.
 
 ## Canonical format

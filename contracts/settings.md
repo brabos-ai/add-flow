@@ -10,6 +10,8 @@ The file is on the project's environment machine, under the user that runs the T
 
 `<project>` is `<owner>-<repo>` in lowercase, for example `acme-shop` for `acme/shop`. [`settings.schema.json`](settings.schema.json) defines the format. `pm.schema_version` is `1`. Unknown fields are rejected. Never store tokens or secrets in it.
 
+The user's own execution specialists live next to it, in `~/.add-flow/projects/<project>/specialists/<name>.md` ([`roles/specialists/README.md`](../roles/specialists/README.md)). They are not part of `settings.json`.
+
 This is the only description of how settings are read and written, so the storage can later move to a central service without changing the roles.
 
 ## Validation
@@ -58,5 +60,41 @@ For new projects, initial setup and onboarding write `pm.preferences.merge` expl
 The schema covers the former project profile: repository data, the 6 onboarding preferences, deletions, enabled plugins, board, Tech Lead environment, stakeholder communication and commit email. `pm.strategic` is a boolean, default `false`, and marks a strategic project. When `adversarial-review` is enabled, every card of a strategic project goes through the planning reviewer ([`plugins/adversarial-review/README.md`](../plugins/adversarial-review/README.md)).
 
 The board plugin is enabled by `pm.preferences.task_board` (`board`) and the context plugins by `pm.preferences.context_plugins`. `pm.plugins` holds only what those preferences do not cover, as a map of booleans, for example `{"across-agents": false, "adversarial-review": true}`. When `adversarial-review` is enabled, `pm.adversarial_review` sets its `harness` (`claude-code` or `antigravity`) and `model`. If it is missing, the PM treats this as a failed review and tells the stakeholder.
+
+### Extra roles
+
+`pm.extra_roles` lists the extra orchestration roles of the project ([`extra-roles.md`](extra-roles.md)). The PM writes it, after the user confirms each role. If the [role builder](../roles/role-builder/SKILL.md) was followed by another agent, that agent sends the registration to the PM. The Tech Lead only reads it. The list is optional; missing or empty means no extra roles. Every item has these four fields:
+
+| Field | Meaning |
+|---|---|
+| `name` | Name of the role in the user's bot provider. Use each name once |
+| `contact` | How the PM or the Tech Lead reaches it there: a bot name, handle, channel or agent ID |
+| `entry_point` | `after-intent`, `before-pm-review` or `after-merge` |
+| `mode` | `required` (the item waits for its acceptance) or `advisory`. `after-merge` accepts only `advisory` |
+
+```json
+[
+  {
+    "name": "[ACME] Architect",
+    "contact": "@acme-architect in the team chat",
+    "entry_point": "after-intent",
+    "mode": "required"
+  }
+]
+```
+
+`name` and `contact` are single lines. The role's instructions stay in the bot provider, never here. Never use a webhook URL, a token or an invite link as the contact. No migration is needed: a file without `extra_roles` stays valid, and the file is kept when Add Flow is updated.
+
+### Technical review
+
+`tech-lead.technical_review` configures the independent review of each non-trivial PR ([Technical review](../roles/tech-lead/SKILL.md#technical-review)). The Tech Lead writes it. The whole object and each field are optional:
+
+| Field | Meaning | When missing |
+|---|---|---|
+| `enabled` | `false` turns the review off for the project | on, also in existing projects |
+| `harness` | `claude-code` or `antigravity` | the project's Worker harness |
+| `model` | Model alias or ID accepted by that harness | `fable` for `claude-code`, `gemini-4-neon-high` for `antigravity` |
+
+Set `harness` and `model` together. If neither is set and the Worker harness is another one, the Tech Lead asks the PM once and saves the answer here. No migration is needed: a file without these fields stays valid.
 
 See [`settings.example.json`](settings.example.json) for a valid example.

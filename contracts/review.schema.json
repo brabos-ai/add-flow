@@ -1,0 +1,53 @@
+{
+  "$id": "https://github.com/brabos-ai/add-flow/contracts/review.schema.json",
+  "title": "add-flow technical review verdict v1",
+  "description": "Structured output of one technical review session. verdict is changes-requested exactly when findings has at least one blocking finding.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "verdict", "summary", "findings", "previous"],
+  "properties": {
+    "v": {
+      "description": "Schema version. A breaking change bumps it.",
+      "type": "integer",
+      "const": 1
+    },
+    "verdict": {
+      "description": "changes-requested when at least one finding is blocking, otherwise approve.",
+      "type": "string",
+      "enum": ["approve", "changes-requested"]
+    },
+    "summary": {
+      "description": "What was reviewed and the conclusion, in one or two lines.",
+      "type": "string"
+    },
+    "findings": {
+      "description": "Every problem open in the reviewed head, blocking first. Includes previous findings that are still open. Empty when none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["severity", "location", "problem", "fix"],
+        "properties": {
+          "severity": { "type": "string", "enum": ["blocking", "non-blocking"] },
+          "location": { "description": "path:line in the reviewed head, for example src/export.js:31. One line number, no range. For something missing, the nearest related line.", "type": "string", "pattern": "^.+:[0-9]+$" },
+          "problem": { "description": "What is wrong and when it shows.", "type": "string" },
+          "fix": { "description": "A concrete fix.", "type": "string" }
+        }
+      }
+    },
+    "previous": {
+      "description": "One entry per finding received from the previous review. Empty in the first review.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["location", "problem", "status"],
+        "properties": {
+          "location": { "description": "The location given in the previous review.", "type": "string" },
+          "problem": { "type": "string" },
+          "status": { "type": "string", "enum": ["fixed", "open"] }
+        }
+      }
+    }
+  }
+}

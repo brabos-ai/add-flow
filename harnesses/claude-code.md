@@ -1,7 +1,7 @@
 # Harness: Claude Code (`claude -p`)
 
 It covers how the Tech Lead starts and resumes a disposable Worker session.
-The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md).
+The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md), used by every execution specialist that implements a card. The read-only technical review session has its own command in [`roles/specialists/code-review.md`](../roles/specialists/code-review.md#run).
 
 ## Rules
 
@@ -71,10 +71,39 @@ CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "$PROMPT" \
 ```
 
 - `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`: in a `-p` run the end of the turn ends the run, so background work could be cut off half done.
+- **Technical review:** right before the Intent, add the line `Technical review: on. Do not dispatch the add-flow-reviewer subagent.` or `Technical review: off.`, as set for the project ([Technical review](../roles/tech-lead/SKILL.md#technical-review)). For the tmux prompt file, add it with `printf` right before `cat intent.md;`.
 - When the Intent lists a plugin skill in `Skills:`, add `--add-dir "$HOME/.add-flow/plugins"` so the Worker can read it, including on resume.
 - When the Intent lists `video`, also add `--add-dir` for the video folder and for the aav install root reported by `aav doctor --global` (the absolute path), plus `"$HOME/.claude/skills"` if aav installed its skills there, and allow `Bash(aav:*)` and `Bash(ffmpeg:*)`, including on resume.
 - Grant only the permissions the Intent needs. Adjust `--allowedTools` to the project's toolchain. Do not default to `bypassPermissions`.
 - The Intent file lives outside the target repository (for example next to the worktree), so nothing is added to the target.
+
+### Specialist focus
+
+With the `development` specialist, use the prompts in this section as they are. With any other specialist ([`roles/specialists/README.md`](../roles/specialists/README.md)), add its file between the Worker contract (or the line that names the skill) and the Intent:
+
+```bash
+SPECIALIST="front-end"
+SPECIALIST_FILE="<add-flow>/roles/specialists/front-end.md"
+# a user specialist: SPECIALIST_FILE="$HOME/.add-flow/projects/<project>/specialists/$SPECIALIST.md"
+
+FOCUS="Specialist focus: $SPECIALIST. It complements the Worker contract; on any conflict, the Worker contract wins.
+
+$(cat "$SPECIALIST_FILE")"
+
+PROMPT="Use the add-flow-worker skill: follow it as your Worker contract for this task.
+
+---
+$FOCUS
+
+---
+$(cat intent.md)
+
+---
+Return your final result as structured output matching this JSON Schema:
+$(cat <add-flow>/contracts/result.schema.json)"
+```
+
+The command, flags and permissions do not change. For the tmux prompt file, add `printf '\n---\n%s\n' "$FOCUS";` right before the `printf '\n---\n'; cat intent.md;` part. A resumed session already has the focus; a new session for the same card needs it again.
 
 ### Long sessions: named tmux
 
@@ -100,7 +129,7 @@ tmux capture-pane -p -t "add-<id>-<slug>"   # inspect without attaching
 
 ## Subagents
 
-The Worker dispatches the core subagents on demand, following [roles/worker/SKILL.md](../roles/worker/SKILL.md#subagents-on-demand): none for a trivial item (1–2 obvious files); `add-flow-explorer`, `add-flow-implementer` and/or `add-flow-reviewer` when the item needs broad exploration, independent parallel tracks or a non-trivial review.
+The Worker dispatches the core subagents on demand, following [roles/worker/SKILL.md](../roles/worker/SKILL.md#subagents-on-demand): none for a trivial item (1–2 obvious files); `add-flow-explorer`, `add-flow-implementer` and/or `add-flow-reviewer` when the item needs broad exploration, independent parallel tracks or a non-trivial review (`add-flow-reviewer` only when the technical review is not on).
 
 ### After install (default)
 
