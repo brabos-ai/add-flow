@@ -71,7 +71,7 @@ Never commit or push with a personal email. Never put secrets, tokens or persona
 Three core subagents are available ([subagents/README.md](../../subagents/README.md)): `add-flow-explorer` and `add-flow-reviewer` (read-only), and `add-flow-implementer` (read-write). Dispatch them only when they help:
 
 - **WHEN** the item is trivial (1–2 obvious files), **THEN** do the exploration, implementation and review yourself, without dispatching subagents.
-- **WHEN** the item needs broad exploration, **THEN** dispatch `add-flow-explorer` and use its summary (real paths) before editing.
+- **WHEN** the item needs broad exploration, **THEN** dispatch `add-flow-explorer`, passing the wiki path from the `Context plugins:` line and any graph impact notes, and use its summary (real paths) before editing.
 - **WHEN** the item splits into independent parallel tracks (files or modules that do not overlap), **THEN** dispatch one `add-flow-implementer` per track, tell each one exactly which files it owns, and integrate their changes yourself.
 - **WHEN** the prompt says the technical review is on, **THEN** do not dispatch `add-flow-reviewer`: an independent session reviews the PR later. Check your own diff yourself.
 - **WHEN** the technical review is not on and the review is non-trivial, **THEN** dispatch `add-flow-reviewer` with the Intent and the diff, and fix blocking findings before opening or updating the PR.

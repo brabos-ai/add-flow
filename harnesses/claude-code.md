@@ -85,7 +85,7 @@ When the project has active context plugins, add this line right before the Inte
 Context plugins: wiki at /home/<user>/.add-flow/wikis/<repo>/; knowledge-graph indexed at <absolute target-repo path> (query with gitnexus -r).
 ```
 
-Grant only those locations, by adding to the same `--allowedTools` list, on every run and resume:
+Grant only those locations, by adding these rules to `--allowedTools` on every run. The tmux and resume commands in this file show no `--allowedTools`: add it there too, with one list that has these rules and the other tools the Worker needs (such as `"Bash(git:*)"`):
 
 ```bash
 "Read(~/.add-flow/wikis/<repo>/**)" \
@@ -191,7 +191,7 @@ claude -p "<answer or follow-up>" --resume <session_id> \
 ```
 
 - `<session_id>` is `.session_id` from the envelope of the previous run of **this** task.
-- Pass `--json-schema` again on every call. It applies to one call, not to the session.
+- Pass `--json-schema` again on every call. It applies to one call, not to the session. Do the same with `--allowedTools`, including the [context plugin](#context-plugins) rules.
 - Run the resumed call from the same worktree (and the same named tmux session if it is long).
 
 ## 5. Clean up

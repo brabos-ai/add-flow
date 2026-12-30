@@ -84,7 +84,7 @@ When the project has active context plugins, add this line right before the Inte
 Context plugins: wiki at /home/<user>/.add-flow/wikis/<repo>/; knowledge-graph indexed at <absolute target-repo path> (query with gitnexus -r).
 ```
 
-Grant only those locations, on every run and resume. For the wiki, add the folder and deny writes to it for this session:
+Grant only those locations, by adding these flags to every run, including the tmux and resume commands. For the wiki, add the folder and deny writes to it for this session (in the tmux command, write the absolute path instead of `$WIKI`, which is not set there):
 
 ```bash
 WIKI="$HOME/.add-flow/wikis/<repo>"
@@ -194,7 +194,7 @@ agy -p "<answer or follow-up>" --conversation <conversation_id> \
 ```
 
 - `<conversation_id>` is `.conversation_id` from the envelope of the previous run of **this** task.
-- Pass `--json-schema` and `--model` again on every call.
+- Pass `--json-schema` and `--model` again on every call, and the same [context plugin](#context-plugins) flags (`--add-dir` always with its `deny` rule).
 - Run the resumed call from the same worktree.
 
 ## 5. Clean up

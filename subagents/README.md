@@ -4,7 +4,7 @@ Three optional subagents that the Worker ([roles/worker](../roles/worker/SKILL.m
 
 | Subagent | Access | Use it for |
 |---|---|---|
-| [`explorer`](explorer.md) (`add-flow-explorer`) | Read-only | Broad exploration: files, symbols, flows and conventions, using the [knowledge graph](../plugins/knowledge-graph/README.md) and [wiki](../plugins/wiki/README.md) when enabled. Returns a lean summary with real paths |
+| [`explorer`](explorer.md) (`add-flow-explorer`) | Read-only | Broad exploration: files, symbols, flows and conventions, using the [wiki](../plugins/wiki/README.md) and the [knowledge graph](../plugins/knowledge-graph/README.md) impact notes the Worker passes, when enabled. Returns a lean summary with real paths |
 | [`reviewer`](reviewer.md) (`add-flow-reviewer`) | Read-only | Independent review of the diff against the Intent, the `WHEN`/`THEN` criteria, edge cases, security, and secret or non-`noreply` email leaks. Not used when the project's [technical review](../roles/tech-lead/SKILL.md#technical-review) is on |
 | [`implementer`](implementer.md) (`add-flow-implementer`) | Read-write | One independent parallel track (non-overlapping files or modules). Does not commit unless the Worker asks |
 
