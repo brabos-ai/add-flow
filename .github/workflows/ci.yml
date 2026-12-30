@@ -1300,6 +1300,21 @@ jobs:
           diff "$B/want" "$B/got"
           echo "ok   valid names available; invalid and reserved names ignored"
 
+      - name: Questions to the user carry options and a free answer
+        run: |
+          set -euo pipefail
+          # The rule is stated once, in the PM role; the others point to it.
+          rule=$(sed -n '/^## Questions to the user$/,/^## Project onboarding/p' roles/pm/SKILL.md)
+          for want in '2 to 5 real options' 'recommended one marked' 'free-text field' 'Other: ____' 'in one message' 'that answer is the decision' 'gates still apply'; do
+            grep -qF -- "$want" <<<"$rule" || { echo "question rule lacks: $want"; exit 1; }
+          done
+          for f in roles/tech-lead/SKILL.md roles/role-builder/SKILL.md; do
+            grep -qF '../pm/SKILL.md#questions-to-the-user' "$f" || { echo "$f does not point to the question rule"; exit 1; }
+          done
+          # PM, Tech Lead and Role builder templates
+          n=$(grep -c '^Every question to the user follows "Questions to the user"' bot-factory/README.md || true)
+          [ "$n" -eq 3 ] || { echo "expected 3 templates with the question rule, found $n"; exit 1; }
+
       - name: Role builder, fixed guardrails and extra role entry points
         run: |
           python3 - <<'PY'
