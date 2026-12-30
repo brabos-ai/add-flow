@@ -14,6 +14,10 @@ Three optional subagents that the Worker ([roles/worker](../roles/worker/SKILL.m
 - **Non-trivial item:** the Worker dispatches `explorer` for broad exploration, one `implementer` per independent parallel track, and `reviewer` for a non-trivial review (only when the technical review is not on), only when each one helps.
 - Subagents never commit, push or merge on their own, and never write into the target repository beyond the files of their track.
 
+## Model
+
+Subagents follow the model of the Worker that calls them ([`contracts/models.md`](../contracts/models.md)). The definitions name no model, on purpose.
+
 ## Canonical format
 
 Each subagent is one Markdown file with minimal YAML frontmatter, in the format Claude Code reads natively:

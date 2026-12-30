@@ -90,9 +90,11 @@ contracts/result.schema.json Output schema: status, summary, evidence per criter
 contracts/review.schema.json Output schema of the technical review: verdict and findings
 contracts/extra-roles.md     Extra orchestration roles: entry points, answers, required and advisory
 contracts/settings.md        Project settings file: where it lives, and how it is read and written
+contracts/models.md          Default model tier of each role, per harness, and how to pin a version
 contracts/settings.schema.json Schema of ~/.add-flow/projects/<project>/settings.json
 harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
 harnesses/antigravity.md     Harness for Antigravity (agy -p)
+harnesses/codex.md           Harness for Codex (codex exec), from the official docs, not yet tested on a real machine
 plugins/README.md            Extension points: transport, board, code context, skills
 plugins/knowledge-graph/     Code context plugin: GitNexus index outside the target repo
 plugins/wiki/                Code context plugin: architectural wiki outside the target repo

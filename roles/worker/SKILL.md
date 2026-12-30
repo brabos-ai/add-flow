@@ -77,7 +77,7 @@ Three core subagents are available ([subagents/README.md](../../subagents/README
 - **WHEN** the prompt says the technical review is on, **THEN** do not dispatch `add-flow-reviewer`: an independent session reviews the PR later. Check your own diff yourself.
 - **WHEN** the technical review is not on and the review is non-trivial, **THEN** dispatch `add-flow-reviewer` with the Intent and the diff, and fix blocking findings before opening or updating the PR.
 
-You stay responsible for the result: check the subagents' output against the code, and you alone commit, push and open the PR. If the subagents are not available, do that work yourself.
+Subagents use your own model: do not choose another one for them. You stay responsible for the result: check the subagents' output against the code, and you alone commit, push and open the PR. If the subagents are not available, do that work yourself.
 
 ## Anti-loop cap
 

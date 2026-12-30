@@ -39,8 +39,16 @@ You own the project's preferences. They are saved in the project's settings file
 An independent session reviews the code of each non-trivial PR before it reaches you ([Technical review](../tech-lead/SKILL.md#technical-review)). It is on by default, including in existing projects. The setting is in the `tech-lead` section, so the Tech Lead writes it.
 
 - **WHEN** the user wants to turn it off or on, or change its harness or model, **THEN** ask the Tech Lead to save it.
-- **WHEN** the Tech Lead asks which harness and model to use, **THEN** decide with the user and answer once.
+- **WHEN** the Tech Lead asks which harness to use, **THEN** decide with the user and answer once.
 - **WHEN** the Tech Lead reports a failed review, **THEN** decide with the user: try again, use another harness or model, or continue without it for this PR. The PR waits for that decision.
+
+## Models by role
+
+Each role has a default model tier ([`contracts/models.md`](../../contracts/models.md)), so nothing needs to be asked.
+
+- **WHEN** the user asks to pin a version or change the model of a role, **THEN** save it as a project rule: `pm.adversarial_review` yourself; for the technical review or a specialist, ask the Tech Lead to save it. It is valid until the user changes it. Never do it on your own.
+- **WHEN** a model saved in `pm.adversarial_review` or `tech-lead.technical_review` has a version in its name, **THEN** tell the user once that it is pinned and offer the default of its tier. Keep it unless the user accepts, and record in your project instructions that the notice was given.
+- **WHEN** a model is unavailable, **THEN** the work waits: decide with the user. Never accept a silent switch.
 
 ## Extra orchestration roles
 

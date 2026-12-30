@@ -21,8 +21,7 @@
       "adversarial-review": true
     },
     "adversarial_review": {
-      "harness": "claude-code",
-      "model": "fable"
+      "harness": "claude-code"
     },
     "stakeholder": {
       "channel": "chat",
@@ -43,8 +42,7 @@
     "worker_harness": "claude-code",
     "technical_review": {
       "enabled": true,
-      "harness": "claude-code",
-      "model": "fable"
+      "harness": "claude-code"
     }
   }
 }

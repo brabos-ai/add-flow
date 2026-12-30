@@ -42,7 +42,7 @@ Return your final result as structured output matching this JSON Schema:
 $(cat <add-flow>/contracts/result.schema.json)"
 
 agy -p "$PROMPT" \
-  --model gemini-4-hydrogen-high \
+  --model gemini-helium-xhigh \
   --output-format json \
   --json-schema <add-flow>/contracts/result.schema.json \
   --mode accept-edits > result.json 2> result.err
@@ -63,7 +63,7 @@ Return your final result as structured output matching this JSON Schema:
 $(cat <add-flow>/contracts/result.schema.json)"
 
 agy -p "$PROMPT" \
-  --model gemini-4-hydrogen-high \
+  --model gemini-helium-xhigh \
   --output-format json \
   --json-schema <add-flow>/contracts/result.schema.json \
   --mode accept-edits > result.json 2> result.err
@@ -74,7 +74,7 @@ agy -p "$PROMPT" \
 - When the Intent lists `video`, also add `--add-dir` for the video folder and for the aav install root reported by `aav doctor --global` (the absolute path), including on resume. aav installs skills only for Claude Code and Codex, so Antigravity reads `<install-root>/skills/aav-explain/SKILL.md`.
 - Grant only the permissions the Intent needs. Pre-authorize them in `~/.gemini/antigravity-cli/settings.json` when needed. Do not default to `--dangerously-skip-permissions`.
 - The Intent file lives outside the target repository (for example next to the worktree), so nothing is added to the target.
-- Model choice: `gemini-4-hydrogen-high` suits implementation. Use a stronger Gemini model (for example `gemini-4-neon-high`) for hard tasks.
+- **Model:** `gemini-helium-xhigh` is the default of the cost-effective tier, for every specialist ([`contracts/models.md`](../contracts/models.md)). Antigravity has no alias without a version, so that table is updated in each Add Flow release. When `tech-lead.models` has an entry for the specialist, use its `model`. The effort is part of the model name: do not pass `--effort`.
 
 ### Context plugins
 
@@ -149,7 +149,7 @@ PROMPT_FILE="/tmp/add-<id>-prompt.md"
 
 cd ../<target-repo>-wt/<id>-<slug>
 tmux new-session -d -s "add-<id>-<slug>" \
-  'agy -p "$(cat /tmp/add-<id>-prompt.md)" --model gemini-4-hydrogen-high --output-format json --json-schema <add-flow>/contracts/result.schema.json --mode accept-edits > /tmp/add-<id>-result.json 2> /tmp/add-<id>-result.err'
+  'agy -p "$(cat /tmp/add-<id>-prompt.md)" --model gemini-helium-xhigh --output-format json --json-schema <add-flow>/contracts/result.schema.json --mode accept-edits > /tmp/add-<id>-result.json 2> /tmp/add-<id>-result.err'
 tmux capture-pane -p -t "add-<id>-<slug>"   # inspect without attaching
 ```
 
@@ -190,7 +190,7 @@ cat result.err
 
 Judge by `structured_output.status` (`done`, `stopped`, `needs-approval`, `blocked`, `failed`), not by the exit code.
 
-**Silent-deny guard:** in headless print mode, a denied action does not stop the run, and `agy -p` can still exit `0`. Before accepting `done`, check `result.err` for permission denials or tool errors, and check that the expected artifacts (commits, test output, changed files) exist. If either check fails, treat the run as failed.
+**Silent-deny guard:** in headless print mode, a denied action does not stop the run, and `agy -p` can still exit `0`. Before accepting `done`, check `result.err` for permission denials or tool errors, and check that the expected artifacts (commits, test output, changed files) exist. If either check fails, treat the run as failed. If the cause is an unavailable model, hold the item and tell the PM. Never switch models silently.
 
 Record the `conversation_id` with the task (`<id>-<slug>`) so later follow-ups resume the right conversation.
 
@@ -198,7 +198,7 @@ Record the `conversation_id` with the task (`<id>-<slug>`) so later follow-ups r
 
 ```bash
 agy -p "<answer or follow-up>" --conversation <conversation_id> \
-  --model gemini-4-hydrogen-high \
+  --model gemini-helium-xhigh \
   --output-format json \
   --json-schema <add-flow>/contracts/result.schema.json \
   --mode accept-edits > result-2.json 2> result-2.err
