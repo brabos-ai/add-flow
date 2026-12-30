@@ -1,12 +1,39 @@
 # Intent: <short title>
 
 > Input from the PM to the Tech Lead (orchestration), and from the Tech Lead to the execution specialist that does the card (the Worker session).
-> Keep it short and in product terms: say what must be true, not how to build it. On a small card, each section may be one line. Delete these notes when filling it in.
+> Keep it short and in product terms: say what must be true, not how to build it. On a small card, each section may be one line, but a required [Evidence](#evidence) section is never left out. Delete these notes when filling it in.
 > When the project uses a board (board plugin such as Notion or GitHub Issues), the Intent lives in the **card body** itself, not in a subpage or a separate file.
 
 ## Problem
 
 <The user pain or the current behavior, in product terms.>
+
+## Evidence
+
+1. <item: what is wrong, or what exists today> — <screenshot, `file:line` with a short excerpt, link, or command and output>
+
+Fictitious example of a UI item:
+
+```text
+1. At 390 px the "Export" button is cut off. Screenshot attached to this card (also in ~/.add-flow/projects/acme-shop/evidence/orders-export/pt-BR-390.png). src/orders.css:84: .export-button { width: 480px; }
+```
+
+Rules for whoever opens a card or hands over a finding that may become one (delete them when filling in):
+
+- **When:** from the creation of every adjustment, bug (including a hotfix), maintenance, refactor or planning card, whoever creates it, and of a new feature that changes something existing (show what exists today). **WHEN** a feature or planning card touches nothing that exists, **THEN** omit this section and record the user's request in Problem. A project without a board follows the same rules for the Intent sent in chat.
+- **Title:** on the card, in the language of `pm.preferences.language`.
+- **What counts**, at least one per item:
+  - a screenshot, attached to the card or as a file path;
+  - a short excerpt of code or documentation with `file:line`;
+  - a link to a PR, commit, log or CI run that shows the point, saying where to look;
+  - a command and the relevant part of its output.
+- **UI items** always need a screenshot **and** `file:line`. Whoever found the problem but not the code hands over the screenshot and says so; whoever creates the card adds the `file:line`.
+- **It shows the point itself.** A general reference to a PR or a review file, a path that does not exist or "see the conversation" does not count.
+- **One item, one evidence**, numbered, including items added later to an existing card. Items may share a screenshot when each says which part of it applies.
+- **Missing or invalid:** the card stays in Backlog and is not refined, moved to Ready, dispatched or started. Whoever receives it returns it to its creator (the Tech Lead, to the PM) in a single message saying what each item lacks. **WHEN** the user makes a request without evidence, **THEN** the PM finds it and does not demand it from the user.
+- **Where screenshots live:** outside the repository, where cleanup does not delete them: the [design folder](../roles/designer/SKILL.md#design-folder) for the designer's, `<worktree-root>/<id>-<slug>-screens/` for those reused from a delivery, and `~/.add-flow/projects/<project>/evidence/<slug>/`, or the place the project defines, for the others. Never a temporary folder or `<worktree-root>/<id>-<slug>-review/`. The card gives the path, and names the project's machine when its readers work on another one. When the board accepts images, the screenshot also goes in the card body.
+- **No secrets, tokens or personal data** in screenshots, excerpts or logs. Whoever notices any removes or hides it before the card advances.
+- **Existing cards:** no mass migration. Cards in Backlog or Ready get their evidence before being refined or started; cards in progress or later stay as they are.
 
 ## Goal
 

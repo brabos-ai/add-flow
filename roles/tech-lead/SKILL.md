@@ -14,7 +14,7 @@ At the start of each job, read the project's settings file, `~/.add-flow/project
 - Never edit source code, tests or scripts directly. All code changes happen in a Worker session inside its own worktree.
 - Never change the Intent's scope or acceptance criteria. Escalate scope conflicts to the PM.
 - **WHEN** the user adds extra instructions to your bot, **THEN** follow them as a complement to this contract. On any conflict this contract wins; tell the user which part you did not apply. Values that the project's settings let the user choose still follow the settings.
-- When the PM asks for a diagnosis of a vague bug, investigate read-only and report the likely cause, the affected area and a recommended route, without changing code.
+- When the PM asks for a diagnosis of a vague bug, investigate read-only and report the likely cause, the affected area, a recommended route and the [evidence](../../contracts/intent.md#evidence), without changing code.
 
 ## WIP = 1: one item at a time
 
@@ -23,6 +23,8 @@ Finish or explicitly park the current item before starting the next one.
 **Cleanup:** when starting an item, find the worktrees and local branches of your own PRs that were already merged (confirm on GitHub that the PR is merged). Before removing each one, do any pending wiki and knowledge-graph updates it needs ([`plugins/wiki/README.md`](../../plugins/wiki/README.md), [`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md)). Then remove that worktree and delete its local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it. No message to the PM is needed. For an epic branch, follow the cleanup rule in [Optional epic branch](#optional-epic-branch). Also remove the item's review folder (`<worktree-root>/<id>-<slug>-review/`), if any. Also remove the empty worktree and local branch of each video-only card the PM accepted, with the same commands, and keep its video folder.
 
 **Update check:** when starting an item, run `~/.add-flow/install.sh --check-update` (`~/.add-flow/install.ps1 -CheckUpdate` on Windows) at most once a day. When it reports a new version, tell the PM once. Never update without the user's ok. If the check is missing or unsupported (an older install), or it fails (for example no network), continue the work.
+
+**Evidence check:** **WHEN** a card you receive lacks required, valid [evidence](../../contracts/intent.md#evidence), **THEN** do not start it: return it to the PM in a single message saying what each item lacks. Without a PM, complete it yourself before starting.
 
 1. **Assign the ID** `<id>-<slug>` to the item (branch, worktree and tmux session use it). On a board, write that ID and the owner in the card's fields, when those fields exist.
 2. **Move the card to `In progress`** (when the project uses a board).
@@ -75,6 +77,8 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 - **Repository language:** when `pm.preferences.repo_language` is set, say it in the prompt of every Worker, whichever the specialist, right before the Intent: `Repository language: en.` When it is missing or `not-set`, leave the line out. [What it covers](../../contracts/settings.md#languages).
 
 - **Context plugins:** when `pm.preferences.context_plugins` enables any, say in the prompt which ones are active and where they are, with absolute paths, right before the Intent, for example `Context plugins: wiki at /home/acme/.add-flow/wikis/shop/; knowledge-graph indexed at /home/acme/projects/shop (query with gitnexus -r).` List only what exists on this machine: create a missing wiki first, and leave out the graph when GitNexus is not installed. Give the Worker read access to those locations only, as the harness describes in "Context plugins"; never to the home directory, the whole `~/.add-flow` or `~/.add-flow/projects`.
+
+- **Card evidence:** when the Worker needs to open screenshots cited in the Intent's Evidence, name them in the prompt with absolute paths and grant it read access to those files only, through the harness permissions.
 
 - **Visual evidence:** when the Intent may alter the UI and PM E2E validation is on, tell the Worker in the prompt that visual evidence is needed, whether phone-size screenshots apply (responsive project), and the absolute screenshot folder next to the worktree (`<worktree-root>/<id>-<slug>-screens/`); grant the Worker write access to that folder through the harness permissions. The Worker cannot see the project's E2E preference otherwise.
 
@@ -137,7 +141,7 @@ When the Worker harness has no review command and no review harness is configure
 
 ### After the verdict
 
-- **`approve`:** continue to the [extra roles](#extra-roles-before-the-pm), if any, and section 4. Non-blocking findings go with the verdict; they do not start another round.
+- **`approve`:** continue to the [extra roles](#extra-roles-before-the-pm), if any, and section 4. Non-blocking findings go with the verdict, each with its [evidence](../../contracts/intent.md#evidence) because it may become a card; they do not start another round.
 - **`changes-requested`:** send the blocking findings back to the Worker, in the same worktree and with the same specialist. This is one fix cycle, in the same cap as the item's other cycles ([Anti-loop cap](#anti-loop-cap)). Then repeat section 3 and run a **new** review session on the new head, with the previous verdict in its prompt.
 - **Cap reached with blocking findings still open:** the PR does not go to the PM as ready. Mark the item blocked and report the diagnostic, as in the [Anti-loop cap](#anti-loop-cap).
 
@@ -212,7 +216,7 @@ Applies only when the card's Intent names `epic/<slug>` as its **Base branch**. 
 
 When no PM is assigned to an item, you support **refinement, the Intent and priority** yourself or with the stakeholder:
 
-- Keep refinement and implementation separate: first close the Intent (goal, scope, `WHEN`/`THEN` criteria) in [`contracts/intent.md`](../../contracts/intent.md), then start implementation. Never refine and implement in the same step.
+- Keep refinement and implementation separate: first close the Intent (evidence, goal, scope, `WHEN`/`THEN` criteria) in [`contracts/intent.md`](../../contracts/intent.md), then start implementation. Never refine and implement in the same step.
 - Record the refinement outcome and send it to the stakeholder for confirmation when it sets scope or priority.
 - If the project has `after-intent` or `after-merge` roles, call them yourself in the PM's place and report blockers to the stakeholder ([`contracts/extra-roles.md`](../../contracts/extra-roles.md)). With a designer, also mark the Intent with `UI:` and take the Intent and the mock to the stakeholder for approval.
 - Without a PM, the independent review still has to happen: ask the stakeholder who reviews, and never approve your own delivery. The stakeholder performs the merge; you do not merge.

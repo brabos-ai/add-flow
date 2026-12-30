@@ -40,6 +40,7 @@ The role answers with one verdict, naming the entry point and what it checked (a
 
 - A **required** role answers `accept` or `changes-requested`, with numbered changes and the reason for each.
 - An **advisory** role answers `opinion`, with numbered notes or none.
+- In both, each finding that may become a card comes with its [evidence](intent.md#evidence).
 
 An answer that is unclear, or about another head or result, is not an acceptance: ask the role again.
 

@@ -154,6 +154,7 @@ Use [`contracts/intent.md`](../../contracts/intent.md). Keep it short and in pro
 When the project uses a board (optional [board plugin](../../plugins/board/README.md)), the Intent lives in the **card body** itself, never in a field, subpage or separate file, so the card and its Intent cannot drift apart.
 
 - **Problem** — the user pain or current behavior, in product terms.
+- **Evidence** — what shows each item, numbered, from the creation of the card ([rule](../../contracts/intent.md#evidence)).
 - **Goal** — what will be true when this is done that is not true today.
 - **What we expect** — moment of use, an output example marked as fictitious, done when, out of scope, and optional constraints.
 - **Acceptance criteria** — one `WHEN <action or condition> THEN <observable result>` line each. Each line must be checkable by a command, a test, a diff or a screenshot.
@@ -164,12 +165,14 @@ When the project uses a board (optional [board plugin](../../plugins/board/READM
 
 On a small card, each section may be one line.
 
+- **WHEN** a card or any of its items lacks required, valid [evidence](../../contracts/intent.md#evidence), **THEN** keep it in Backlog: do not refine it, move it to Ready or dispatch it. Return it to its creator in a single message saying what each item lacks; when the request came from the user, find the evidence yourself.
+- **WHEN** you turn a finding into a card, **THEN** carry its evidence into the card body and complete what is missing.
 - **WHEN** Open questions is not `None`, **THEN** do not dispatch the card. Ask the stakeholder first, with a recommendation.
 
 ## Bugs and triage
 
-- **WHEN** a bug arrives, **THEN** it becomes a Bug card whose Intent states the current behavior, the expected behavior in one line, and how to reproduce it.
-- **WHEN** the symptom is vague, **THEN** triage it before opening the fix card: clarify what happens, where, and since when. If that needs code investigation, ask the Tech Lead for a **read-only diagnosis** (likely cause, affected area, recommended route) and open the fix card from it.
+- **WHEN** a bug arrives, **THEN** it becomes a Bug card whose Intent states the current behavior with its [evidence](../../contracts/intent.md#evidence), the expected behavior in one line, and how to reproduce it.
+- **WHEN** the symptom is vague, **THEN** triage it before opening the fix card: clarify what happens, where, and since when. If that needs code investigation, ask the Tech Lead for a **read-only diagnosis** (likely cause, affected area, recommended route, evidence) and open the fix card from it.
 - **WHEN** a bug is an urgent hotfix, **THEN** it may jump ahead of the queue. It still goes through the PM review and the merge gate (sections 3–5).
 
 ## 2. Card status ownership
