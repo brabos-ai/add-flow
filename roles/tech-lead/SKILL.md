@@ -78,7 +78,7 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 
 - **Context plugins:** when `pm.preferences.context_plugins` enables any, say in the prompt which ones are active and where they are, with absolute paths, right before the Intent, for example `Context plugins: wiki at /home/acme/.add-flow/wikis/shop/; knowledge-graph indexed at /home/acme/projects/shop (query with gitnexus -r).` List only what exists on this machine: create a missing wiki first, and leave out the graph when GitNexus is not installed. Give the Worker read access to those locations only, as the harness describes in "Context plugins"; never to the home directory, the whole `~/.add-flow` or `~/.add-flow/projects`.
 
-- **Card evidence:** when the Worker needs to open screenshots cited in the Intent's Evidence, name them in the prompt with absolute paths and grant it read access to those files only, through the harness permissions.
+- **Card evidence:** when the Worker needs to open screenshots cited as evidence in the Intent, name them in the prompt with absolute paths and grant it read access to those files only, through the harness permissions.
 
 - **Visual evidence:** when the Intent may alter the UI and PM E2E validation is on, tell the Worker in the prompt that visual evidence is needed, whether phone-size screenshots apply (responsive project), and the absolute screenshot folder next to the worktree (`<worktree-root>/<id>-<slug>-screens/`); grant the Worker write access to that folder through the harness permissions. The Worker cannot see the project's E2E preference otherwise.
 
@@ -216,7 +216,7 @@ Applies only when the card's Intent names `epic/<slug>` as its **Base branch**. 
 
 When no PM is assigned to an item, you support **refinement, the Intent and priority** yourself or with the stakeholder:
 
-- Keep refinement and implementation separate: first close the Intent (evidence, goal, scope, `WHEN`/`THEN` criteria) in [`contracts/intent.md`](../../contracts/intent.md), then start implementation. Never refine and implement in the same step.
+- Keep refinement and implementation separate: first close the Intent (goal, scope, `WHEN`/`THEN` criteria, evidence next to each point) in [`contracts/intent.md`](../../contracts/intent.md), then start implementation. Never refine and implement in the same step.
 - Record the refinement outcome and send it to the stakeholder for confirmation when it sets scope or priority.
 - If the project has `after-intent` or `after-merge` roles, call them yourself in the PM's place and report blockers to the stakeholder ([`contracts/extra-roles.md`](../../contracts/extra-roles.md)). With a designer, also mark the Intent with `UI:` and take the Intent and the mock to the stakeholder for approval.
 - Without a PM, the independent review still has to happen: ask the stakeholder who reviews, and never approve your own delivery. The stakeholder performs the merge; you do not merge.

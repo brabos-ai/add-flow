@@ -1335,15 +1335,17 @@ jobs:
       - name: Card evidence rule is stated once and the roles point to it
         run: |
           set -euo pipefail
-          rule=$(sed -n '/^## Evidence$/,/^## Goal$/p' contracts/intent.md)
-          for want in 'at least one per item' 'a screenshot **and** `file:line`' 'One item, one evidence' 'stays in Backlog' 'without a board' 'evidence/<slug>/' 'No secrets'; do
+          # Evidence goes next to each point: the rule is a note under Problem, never a card section.
+          if grep -Eiq '^#+ *evidence' contracts/intent.md; then echo "evidence must not be a card section"; exit 1; fi
+          rule=$(sed -n '/<a id="evidence">/,/^## Goal$/p' contracts/intent.md)
+          for want in 'right next to it' 'at least one per point' 'a screenshot **and** `file:line`' 'One item, one evidence' 'stays in Backlog' 'without a board' 'evidence/<slug>/' 'No secrets'; do
             grep -qF -- "$want" <<<"$rule" || { echo "evidence rule lacks: $want"; exit 1; }
           done
           for f in plugins/board/README.md contracts/extra-roles.md roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/designer/SKILL.md roles/worker/SKILL.md; do
             grep -qF 'intent.md#evidence' "$f" || { echo "$f does not point to the evidence rule"; exit 1; }
           done
           # The template of a new role is plain text, without Markdown links.
-          grep -qF 'contracts/intent.md, section Evidence' roles/role-builder/SKILL.md || { echo "role template does not point to the evidence rule"; exit 1; }
+          grep -qF 'contracts/intent.md, evidence rule' roles/role-builder/SKILL.md || { echo "role template does not point to the evidence rule"; exit 1; }
 
       - name: Role builder, fixed guardrails and extra role entry points
         run: |

@@ -153,8 +153,7 @@ Use [`contracts/intent.md`](../../contracts/intent.md). Keep it short and in pro
 
 When the project uses a board (optional [board plugin](../../plugins/board/README.md)), the Intent lives in the **card body** itself, never in a field, subpage or separate file, so the card and its Intent cannot drift apart.
 
-- **Problem** — the user pain or current behavior, in product terms.
-- **Evidence** — what shows each item, numbered, from the creation of the card ([rule](../../contracts/intent.md#evidence)).
+- **Problem** — the user pain or current behavior, in product terms. Here and in any other section, each point cited carries its [evidence](../../contracts/intent.md#evidence) right next to it, from the creation of the card; there is no separate evidence section.
 - **Goal** — what will be true when this is done that is not true today.
 - **What we expect** — moment of use, an output example marked as fictitious, done when, out of scope, and optional constraints.
 - **Acceptance criteria** — one `WHEN <action or condition> THEN <observable result>` line each. Each line must be checkable by a command, a test, a diff or a screenshot.
@@ -166,7 +165,7 @@ When the project uses a board (optional [board plugin](../../plugins/board/READM
 On a small card, each section may be one line.
 
 - **WHEN** a card or any of its items lacks required, valid [evidence](../../contracts/intent.md#evidence), **THEN** keep it in Backlog: do not refine it, move it to Ready or dispatch it. Return it to its creator in a single message saying what each item lacks; when the request came from the user, find the evidence yourself.
-- **WHEN** you turn a finding into a card, **THEN** carry its evidence into the card body and complete what is missing.
+- **WHEN** you turn a finding into a card, **THEN** carry its evidence into the card body, next to the point it shows, and complete what is missing.
 - **WHEN** Open questions is not `None`, **THEN** do not dispatch the card. Ask the stakeholder first, with a recommendation.
 
 ## Bugs and triage
