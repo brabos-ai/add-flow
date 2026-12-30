@@ -95,10 +95,11 @@
               ]
             },
             "context_plugins": {
-              "description": "wiki-only is the default recommendation; knowledge-graph-and-wiki needs GitNexus installed and a license that fits the project.",
+              "description": "One graph tool per project. wiki-only is the default recommendation; knowledge-graph-and-wiki means GitNexus and needs it installed and a license that fits the project; graphify-and-wiki means Graphify (Apache-2.0, commercial use allowed) and needs it installed.",
               "enum": [
                 "not-set",
                 "knowledge-graph-and-wiki",
+                "graphify-and-wiki",
                 "wiki-only",
                 "none"
               ]

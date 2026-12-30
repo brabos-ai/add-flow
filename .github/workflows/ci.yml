@@ -944,6 +944,13 @@ jobs:
           rejects(bad, "non-noreply commit email")
           bad = copy.deepcopy(example); bad["pm"]["preferences"]["merge"] = "sometimes"
           rejects(bad, "merge value outside the enum")
+          for value in ("not-set", "knowledge-graph-and-wiki", "graphify-and-wiki", "wiki-only", "none"):
+              ok = copy.deepcopy(example); ok["pm"]["preferences"]["context_plugins"] = value
+              assert not list(v.iter_errors(ok)), f"context_plugins {value} rejected"
+          print("ok   context_plugins accepts Graphify and every earlier value")
+          for value in ("graphify", ["knowledge-graph-and-wiki", "graphify-and-wiki"]):
+              bad = copy.deepcopy(example); bad["pm"]["preferences"]["context_plugins"] = value
+              rejects(bad, f"context_plugins {value!r}")
           bad = copy.deepcopy(example); bad["pm"]["schema_version"] = 2
           rejects(bad, "unknown schema version")
           bad = copy.deepcopy(example); bad["tech-lead"]["unknown"] = "x"

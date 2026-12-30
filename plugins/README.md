@@ -16,7 +16,7 @@ Add Flow works with **no plugins**. This file defines the extension points and l
 |---|---|---|---|---|
 | 1 | **Transport / communication** | How PM, Tech Lead and Worker exchange Intents, results and review verdicts, including across providers | `across-agents` — multi-provider agent-to-agent communication | hook only, not implemented yet |
 | 2 | **Board** | Optional tracking of Intents, status and PR links | Any board: Notion, Trello, GitHub Issues or another ([`board`](board/README.md)) | instructions |
-| 3 | **Code context** | Optional knowledge about the target codebase, kept outside it | [`knowledge-graph`](knowledge-graph/README.md) (GitNexus), [`wiki`](wiki/README.md) (OpenWiki-style) | implemented |
+| 3 | **Code context** | Optional knowledge about the target codebase, kept outside it | [`knowledge-graph`](knowledge-graph/README.md) (GitNexus or Graphify), [`wiki`](wiki/README.md) (OpenWiki-style) | implemented |
 | 4 | **Skills** | Optional skills the Worker loads from the Add Flow installation when the Intent lists them in `Skills:` | [`landing`](landing/README.md) (landing pages), [`video`](video/README.md) (videos); [`design`](design/README.md) (UX/UI, enabled per project instead) | implemented |
 | 5 | **Planning review** | Optional second look at the Intent before dispatch to the Tech Lead | [`adversarial-review`](adversarial-review/README.md) | instructions |
 
@@ -32,7 +32,7 @@ Default: none; the Intent is passed as a message. When a board is used, the **ca
 
 Default: none; roles read the real code directly. Two plugins, both implemented and both kept **outside the target repository**:
 
-- **[`knowledge-graph`](knowledge-graph/README.md)** (engine: GitNexus): indexes the target codebase (symbols, dependencies, call graph) into `~/.add-flow/cache/<repo>/` and answers dependency and impact questions for the Tech Lead and the Worker. Falls back cleanly when GitNexus is not installed.
+- **[`knowledge-graph`](knowledge-graph/README.md)** (engine: GitNexus or Graphify, one per project): indexes the target codebase (symbols, dependencies, call graph) into `~/.add-flow/cache/<repo>/` and answers dependency and impact questions for the Tech Lead and the Worker. GitNexus is PolyForm Noncommercial (commercial use needs a license from its authors); Graphify is Apache-2.0 (commercial use allowed). Falls back cleanly when the chosen tool is not installed.
 - **[`wiki`](wiki/README.md)** (OpenWiki-style): architectural memory in `~/.add-flow/wikis/<repo>/` with four fixed files (`architecture.md`, `modules.md`, `conventions.md`, `decisions.md`). Generated at onboarding and updated after merge only when a PR changed architecture, modules or conventions. The optional result field `wiki_update_needed` signals that update.
 
 Context from these plugins is a hint. Acceptance is still judged against the real code and diff.

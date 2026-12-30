@@ -44,7 +44,8 @@ Preferences are no longer copied between bot profiles.
 | Automatic release, only deploy asks for confirmation | `pm.preferences.release_and_deploy` | `automatic-release` |
 | A board, any tool | `pm.preferences.task_board` | `board` |
 | Chat and PRs only | `pm.preferences.task_board` | `chat-and-prs` |
-| `knowledge-graph` + `wiki` | `pm.preferences.context_plugins` | `knowledge-graph-and-wiki` |
+| `knowledge-graph` with GitNexus + `wiki` | `pm.preferences.context_plugins` | `knowledge-graph-and-wiki` |
+| `knowledge-graph` with Graphify + `wiki` | `pm.preferences.context_plugins` | `graphify-and-wiki` |
 | `wiki` only | `pm.preferences.context_plugins` | `wiki-only` |
 | None (context plugins) | `pm.preferences.context_plugins` | `none` |
 | PM validates the feature E2E | `pm.preferences.e2e` | `pm-validates` |
@@ -54,7 +55,7 @@ Preferences are no longer copied between bot profiles.
 
 A preference left for later is `not-set`.
 
-For context plugins, `wiki-only` is the recommendation when GitNexus is not installed or its license does not fit the project's use. Values already saved stay valid and do not change.
+A project uses one graph tool at a time: `knowledge-graph-and-wiki` always means GitNexus, `graphify-and-wiki` means Graphify. The recommendation follows the [plugin proposal](../roles/pm/SKILL.md#project-onboarding-first-setup). Values already saved stay valid and do not change.
 
 For new projects, initial setup and onboarding write `pm.preferences.merge` explicitly; the default is `direct`. Choose `ask-stakeholder` to validate the final delivery before merge. Already saved preferences do not change. An existing project that omits this field keeps the previous behavior, `ask-stakeholder`: the PM asks the stakeholder.
 

@@ -97,6 +97,13 @@ Grant only those locations, by adding these rules to `--allowedTools` on every r
 ```
 
 - The first line is for the wiki, the second for the knowledge graph. The graph is read through the `gitnexus` command, so its index folder needs no file access.
+- **Graphify:** when the project uses `graphify-and-wiki`, the graph part of the line is `knowledge-graph (Graphify) at /home/<user>/.add-flow/cache/<repo>/graphify/graph.json (query with graphify --graph).` Replace the `gitnexus` rules with these, which only query; never allow `Bash(graphify:*)`, `extract`, `update`, `install` or `hook`:
+
+  ```bash
+  "Bash(graphify query:*)" "Bash(graphify callers:*)" "Bash(graphify callees:*)" "Bash(graphify affected:*)" "Bash(graphify explain:*)" "Bash(graphify path:*)"
+  ```
+
+  Put `GRAPHIFY_BACKEND=none GRAPHIFY_OUT="$HOME/.add-flow/cache/<repo>/graphify"` before `claude` on every run, inside the quoted command for tmux, so the Worker runs plain `graphify` commands that match the rules.
 - Use the `Read(...)` rule, not `--add-dir`, for the wiki. In Claude Code 2.1.358 `--add-dir` also lets the session **write** there under `acceptEdits`, while the rule allowed reading, denied writing and left the sibling folders closed.
 - The rule covers the file tools. It does not limit what an allowed shell command, such as `npm`, can read or write.
 - Never grant the home directory, the whole `~/.add-flow` or `~/.add-flow/projects`, which holds the project settings.

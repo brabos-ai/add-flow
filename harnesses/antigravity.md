@@ -96,6 +96,8 @@ WIKI="$HOME/.add-flow/wikis/<repo>"
 
 For the knowledge graph, add an `allow` list to the same `permissions` object: `"allow":["command(gitnexus status)","command(gitnexus query)","command(gitnexus context)","command(gitnexus impact)","command(gitnexus detect-changes)"]`. The graph is read through the `gitnexus` command, so its index folder needs no file access.
 
+When the project uses `graphify-and-wiki`, the graph part of the line is `knowledge-graph (Graphify) at /home/<user>/.add-flow/cache/<repo>/graphify/graph.json (query with graphify --graph).` Use this `allow` list instead, which only queries; never allow `command(graphify)`, `extract`, `update`, `install` or `hook`: `"allow":["command(graphify query)","command(graphify callers)","command(graphify callees)","command(graphify affected)","command(graphify explain)","command(graphify path)"]`. Put `GRAPHIFY_BACKEND=none GRAPHIFY_OUT="$HOME/.add-flow/cache/<repo>/graphify"` before `agy` on every run, inside the quoted command for tmux, so the Worker runs plain `graphify` commands that match the rules.
+
 - `--add-dir` alone is **not** read-only: in Antigravity 1.6.4 it also let the session write there. The `deny` rule blocked the write and the run continued. `--settings` applies to this session only and is never saved. If the machine's `settings.json` already has permission rules, repeat the needed ones in this JSON: whether the two lists are merged was not verified.
 - Without a grant, reading a folder under the home directory ends the run with no result. Folders under `/tmp` were readable and writable without any grant, so never keep private files there.
 - The rules cover the file tools. They do not limit what an allowed shell command can read or write.
