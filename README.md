@@ -12,7 +12,7 @@ Give this sentence to an agent on the platform you already use:
 
 > Read https://raw.githubusercontent.com/brabos-ai/add-flow/main/bot-factory/setup.md and set up an Add Flow team for my project.
 
-It looks at what already exists, asks which roles you want, creates the agents after one confirmation, checks that they work together and, when the code needs a machine to run, helps you prepare it. The script is [`bot-factory/setup.md`](bot-factory/setup.md), the same for every platform.
+It looks at what already exists, asks which roles you want, creates the agents after one confirmation, checks that they work together and helps you prepare the machine that runs the code. The script is [`bot-factory/setup.md`](bot-factory/setup.md), the same for every platform.
 
 ## Two layers
 
@@ -32,7 +32,7 @@ You can add your own persistent roles to this layer, such as an architect or a Q
 | **Code Reviewer**: [`roles/code-reviewer/SKILL.md`](roles/code-reviewer/SKILL.md) | Read-only | The technical review of every PR, as a permanent agent instead of a new session per PR |
 | **Your extra roles** | Read-only on code | Checking the item at one or more entry points, as required or advisory |
 
-**Execution** does the work. It is made of disposable coding sessions, one specialist per card:
+**Execution** does the work. It is made of disposable headless coding sessions (`claude -p`), one specialist per card:
 
 | Specialist | Use it for | Instructions |
 |---|---|---|
@@ -42,16 +42,6 @@ You can add your own persistent roles to this layer, such as an architect or a Q
 | `code-review` | Technical review of the PR another specialist delivered, when the team has no Code Reviewer | [`roles/specialists/code-review.md`](roles/specialists/code-review.md), read-only |
 
 Every specialist that implements a card runs with the Worker contract, so "the Worker" in these docs means the execution session of any of them. It is read-write only inside its own worktree, implements the Intent, commits, pushes, opens the PR and returns [`contracts/result.schema.json`](contracts/result.schema.json). The Tech Lead picks the specialist and names it in the review notice. To add yours, see [`roles/specialists/README.md`](roles/specialists/README.md); they stay in place when you update or uninstall Add Flow.
-
-### Claude Code in both layers
-
-**Use it when** your team already runs in Claude Code: Claude Duet channels, a project of Claude Code on the web, or a terminal. The Tech Lead opens a new session of the platform for each card, and its first instruction is to load the Worker contract, the specialist and the card's skills from a fixed version of Add Flow.
-
-- **What it removes**, in Claude Duet and on the web: the VPS or other machine, the installation of the kit, the provider's sign-in on that machine and `claude -p`. In a terminal, the machine stays and only `claude -p` goes.
-- **What stays the same:** the cycle, the roles and the gates, one isolated copy of the code per card, a review by a session that did not write the code, evidence per criterion and nothing added to your repository.
-- **What waits for a machine:** [a few options](contracts/settings.md#without-a-machine), such as the context plugins and your own specialists.
-
-With any other bot provider, nothing changes: the Tech Lead starts the sessions with a command on a machine, such as `claude -p`. [Both modes, and what was tested](harnesses/claude-code.md#choose-the-mode).
 
 ### The cycle
 
@@ -138,7 +128,7 @@ contracts/extra-roles.md     Extra orchestration roles: entry points, answers, r
 contracts/settings.md        Project settings: the one place where they live, and how they are read and written
 contracts/models.md          Default model tier of each role, per harness, and how to pin a version
 contracts/settings.schema.json Schema of the project settings (settings.json)
-harnesses/claude-code.md     Harness for Claude Code (a new session, or claude -p), the default
+harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
 harnesses/antigravity.md     Harness for Antigravity (agy -p)
 harnesses/codex.md           Harness for Codex (codex exec), from the official docs, not yet tested on a real machine
 plugins/README.md            Extension points: transport, board, code context, skills
@@ -241,7 +231,7 @@ curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh 
 ## Quickstart
 
 1. **PM** writes an Intent from [`contracts/intent.md`](contracts/intent.md) and sends it to the Tech Lead.
-2. **Tech Lead** chooses the execution specialist (`development` by default), creates a worktree outside the target checkout and starts the Worker with the Worker contract, the focus of the specialist when it is not `development`, the Intent and the result schema (exact commands in the harness of the project's provider, `harnesses/<provider>.md`: [`claude-code`](harnesses/claude-code.md) by default, [`antigravity`](harnesses/antigravity.md) or [`codex`](harnesses/codex.md)). With [Claude Code in both layers](#claude-code-in-both-layers), it opens a new session with [the brief](harnesses/claude-code.md#the-brief) instead. With the skill installed, the prompt only names it; otherwise the contract file is injected into the prompt:
+2. **Tech Lead** chooses the execution specialist (`development` by default), creates a worktree outside the target checkout and starts the Worker with the Worker contract, the focus of the specialist when it is not `development`, the Intent and the result schema (exact commands in the harness of the project's provider, `harnesses/<provider>.md`: [`claude-code`](harnesses/claude-code.md) by default, [`antigravity`](harnesses/antigravity.md) or [`codex`](harnesses/codex.md)). With the skill installed, the prompt only names it; otherwise the contract file is injected into the prompt:
 
    ```bash
    git -C <target-repo> fetch origin

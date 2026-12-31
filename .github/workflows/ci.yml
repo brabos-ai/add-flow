@@ -1112,7 +1112,7 @@ jobs:
           # Every documented Worker command uses the cost-effective tier.
           flag = {"claude-code": r"--model (\S+)(?: --effort (\S+))?", "antigravity": r"--model (\S+)(?: --effort (\S+))?",
                   "codex": r"-m (\S+)(?:.*?-c model_reasoning_effort=(\S+))?"}
-          commands = {"claude-code": 6, "antigravity": 5, "codex": 4}
+          commands = {"claude-code": 5, "antigravity": 5, "codex": 4}
           for harness in harnesses:
               blocks = "\n".join(re.findall(r"^```bash\n(.*?)^```", read(f"harnesses/{harness}.md"), re.S | re.M))
               used = [m.groups() for m in re.finditer(flag[harness], blocks)]
@@ -1183,8 +1183,8 @@ jobs:
           # Extract the documented commands.
           doc = open("roles/specialists/code-review.md").read()
           blocks = re.findall(r"^```bash\n(.*?)^```$", doc, flags=re.S | re.M)
-          assert len(blocks) == 8, len(blocks)
-          for name, text in zip(("setup", "claude", "agy", "check", "read", "clean", "clone", "wrap"), blocks):
+          assert len(blocks) == 6, len(blocks)
+          for name, text in zip(("setup", "claude", "agy", "check", "read", "clean"), blocks):
               open(f"{t}/{name}.sh", "w").write(text)
           PY
 
@@ -1290,100 +1290,6 @@ jobs:
               echo "ok   $cli side effect ($effect) is a failed review, worktree removed"
             done
           done
-
-          # In a new session: a clean copy at the head, and the same check on a verdict without an envelope.
-          git clone -q --single-branch --branch main "$T/origin.git" "$T/clone"
-          sed -i -e 's|<base>|main|g' -e 's|<n>|7|' "$T/clone.sh"
-          sed "s|<full head sha>|$HEAD_FULL|g" "$T/clone.sh" > "$T/clone-ok.sh"
-          sed "s|<full head sha>|$(git -C "$T/repo" rev-parse main)|g" "$T/clone.sh" > "$T/clone-empty.sh"
-          R="$(cd "$T/clone" && TMPDIR="$T/tmp" bash "$T/clone-ok.sh" | sed -n 's/^prepared //p')"
-          [ "$(git -C "$R/wt" rev-parse HEAD)" = "$HEAD_FULL" ] && [ -z "$(git -C "$R/wt" status --porcelain --ignored)" ] && grep -q '^+two' "$R/pr.diff" || { echo "no clean copy of the PR"; exit 1; }
-          if (cd "$T/clone" && TMPDIR="$T/tmp" bash "$T/clone-empty.sh"); then echo "an empty diff was accepted"; exit 1; fi
-          for f in "$T"/{approve,changes,bad-*}.json; do
-            jq '.structured_output' "$f" > "$T/answer.json"
-            case "$f" in */bad-error.json|*/bad-status.json) continue ;; esac  # valid without the envelope
-            out="$(REVIEW="$T" bash -c "$(cat "$T/wrap.sh" "$T/read.sh")" 2>&1 || true)"
-            case "$f" in
-              */bad-*) grep -q "review failed: no valid verdict" <<<"$out" || { echo "$f: $out"; exit 1; } ;;
-              *) ! grep -q "review failed" <<<"$out" && grep -q '"verdict"' <<<"$out" || { echo "$f: $out"; exit 1; } ;;
-            esac
-          done
-          echo "ok   new session: clean copy of the PR, and only a valid verdict is accepted"
-
-      - name: Claude Code opens new sessions with the skills loaded from a pinned version
-        run: |
-          set -euo pipefail
-          T="$(mktemp -d)"
-          trap 'rm -rf "$T"' EXIT
-          python3 - "$T" <<'PY'
-          import re, sys
-          read = lambda p: open(p, encoding="utf-8").read()
-          def section(text, start, end=r"^##+ "):
-              m = re.search(rf"^{re.escape(start)}\n(.*?)(?={end}|\Z)", text, re.S | re.M)
-              assert m, f"missing section: {start}"
-              return m.group(1)
-          def has(text, *wants, where):
-              for want in wants:
-                  assert want in text, f"{where} lacks: {want}"
-          def fenced(text, lang):
-              return re.findall(rf"^```{lang}\n(.*?)^```", text, re.S | re.M)
-          t, harness = sys.argv[1], read("harnesses/claude-code.md")
-
-          # Two modes in one file: the new one first, and the claude -p one as it was.
-          modes = section(harness, "## Choose the mode")
-          has(modes, "**[New session](#new-session)**", "**`claude -p`**", "nothing is saved in the settings", where="modes")
-          assert harness.index("\n## New session\n") < harness.index("\n## Rules\n") < harness.index("\n## Check the machine\n") < harness.index("\n## 1. Create the worktree\n")
-          old = harness[harness.index("\n## Rules\n"):]
-          assert len(re.findall(r"claude -p (?=[\"$])", "\n".join(fenced(old, "bash")))) == 5, "claude -p commands"
-          has(section(harness, "### Open the session"), "**Claude Duet.**", "**Claude Code on the web.**", "**Terminal.**", "not tested yet", where="open the session")
-          has(section(harness, "### Continue the session"), "**only** by that identifier, never to the most recent one", "**Two cards at the same time:**", where="continue")
-          has(section(harness, "### Fallback: a subagent"), "with the same brief", "**THEN** start nothing and tell the PM", where="fallback")
-          has(section(harness, "### Result"), "does not enforce the schema", "checks the `Loaded:` line", where="result")
-          has(section(harness, "### Check without a machine"), "Write no code", "push --dry-run", "add-flow-ready", "add-flow-resumed", where="check without a machine")
-          has(section(read("bot-factory/setup.md"), "## 7. Choose who writes the code"), "more than one mode", "check without a machine", "opens a real session", where="setup step 7")
-          has(section(read("README.md"), "### Claude Code in both layers"), "**Use it when**", "**What it removes**", "harnesses/claude-code.md#choose-the-mode", where="README")
-          print("ok   one file, two modes, and a section for each place")
-
-          # The first thing the session does is to load a pinned version, confirm it, or stop.
-          brief, = fenced(section(harness, "### The brief"), "text")
-          order = [brief.index(x) for x in ("Do these four steps first", "1. Get the Add Flow kit", "2. Read these files of the kit whole", "roles/worker/SKILL.md", "roles/specialists/<specialist>.md",
-                   "/skills/<skill>/SKILL.md", "contracts/result.schema.json", "Loaded: Add Flow <ref>", "write no code", "Repository:", "Commit identity", "Intent:", "Result:", "push nothing")]
-          assert order == sorted(order), "order of the brief"
-          has(section(harness, "### The brief"), "a release tag or a full commit SHA, never a branch", where="pinned version")
-          has(read("roles/worker/SKILL.md"), "send the `Loaded:` line it asks for before writing any code", "the same path in the kit folder named in the prompt", where="Worker")
-          kit = [l.strip() for l in brief.splitlines() if l.strip().startswith(("ADD_FLOW=", "git init "))]
-          assert len(kit) == 2, kit
-          open(f"{t}/kit.sh", "w").write("\n".join(kit) + "\n")
-          print("ok   the brief loads the contract, the focus and the skills first")
-
-          # The review gets a brief of its own, without what the Worker said.
-          review = section(read("roles/specialists/code-review.md"), "### In a new session")
-          has(review, "Never send it the Worker's conversation, result, summary or session identifier", "use a new read-only subagent", where="review in a new session")
-          has(fenced(review, "text")[0], "Change nothing", "Do not open other sessions", "Loaded: Add Flow <ref>", "status --porcelain --ignored", "rev-parse HEAD", where="review brief")
-          print("ok   the review runs in another new session, read-only")
-          PY
-
-          # The documented command gets the kit from a tag or a full SHA, and fails on anything else.
-          git init -q -b main "$T/kit"
-          git -C "$T/kit" config user.name CI
-          git -C "$T/kit" config user.email ci@users.noreply.github.com
-          cp -R roles contracts harnesses plugins "$T/kit/"
-          git -C "$T/kit" add . && git -C "$T/kit" commit -q -m kit && git -C "$T/kit" tag v0.1.0
-          PINNED="$(git -C "$T/kit" rev-parse HEAD)"
-          git -C "$T/kit" commit -q --allow-empty -m later
-          git clone -q --bare "$T/kit" "$T/kit.git"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.file://$T/kit.git.insteadOf" GIT_CONFIG_VALUE_0="https://github.com/brabos-ai/add-flow"
-          for ref in v0.1.0 "$PINNED" no-such-ref; do
-            sed -e "s|/tmp/add-flow-<ref>|$T/get-$ref|" -e "s|<ref>|$ref|" "$T/kit.sh" > "$T/get.sh"
-            if got="$(bash "$T/get.sh" 2>/dev/null)"; then
-              [ "$ref" != no-such-ref ] || { echo "a wrong ref was accepted"; exit 1; }
-              [ "$got" = "$PINNED" ] || { echo "$ref gave $got"; exit 1; }
-              cmp roles/worker/SKILL.md "$T/get-$ref/roles/worker/SKILL.md"
-            else
-              [ "$ref" = no-such-ref ] || { echo "could not get $ref"; exit 1; }
-            fi
-          done
-          echo "ok   the kit comes from a tag or a full SHA, and a wrong ref fails"
 
       - name: Execution specialists catalog and user specialist naming rule
         run: |
@@ -1588,14 +1494,13 @@ jobs:
 
           # Execution: only providers with a harness file, which says whether it needs a machine.
           has(section(setup, "## 7. Choose who writes the code"), "Offer only providers that have a file in [`harnesses/`]", "do not use a list from memory", "ask for no server, user, path or installation", where="step 7")
-          line = re.compile(r"^\*\*Needs a machine:\*\* (yes|no|no, [^.]+; yes, [^.]+)\. \*\*State:\*\* [^*]+\. \*\*Installer provider:\*\* `([a-z]+)`\.$", re.M)
+          line = re.compile(r"^\*\*Needs a machine:\*\* (yes|no)(?: [^*]+)?\. \*\*State:\*\* [^*]+\. \*\*Installer provider:\*\* `([a-z]+)`\.$", re.M)
           installer = read("install.sh")
           for h in harnesses:
               assert h in providers, f"{h} is not in the settings schema"
               found = line.findall(read(f"harnesses/{h}.md"))
               assert len(found) == 1, f"harnesses/{h}.md: setup line {found}"
               assert re.search(rf"^  {found[0][1]}\)$", installer, re.M), f"installer does not know {found[0][1]}"
-              assert ";" not in found[0][0] or "\n## Choose the mode\n" in read(f"harnesses/{h}.md"), f"{h}: the answer depends on a mode that is not described"
           field = re.search(r"^Worker harness: <(.+?)>", guide, re.M).group(1)
           assert sorted(x.split()[0] for x in field.split(" | ")) == harnesses, field
           print("ok   providers offered: " + ", ".join(harnesses))
@@ -1603,7 +1508,7 @@ jobs:
           # Machine: only when the harness needs one, one confirmation, no secrets, and a real run before the end.
           machine = read("bot-factory/machine.md")
           has(section(setup, "## 7. Choose who writes the code"), "**WHEN** it needs one, **THEN** follow [`machine.md`](machine.md)", "the execution is pending", where="step 7")
-          has(machine.split("## 1.", 1)[0], "**only** when", "`Needs a machine: yes`", "for the chosen mode", "were not tested on Windows yet", where="machine.md")
+          has(machine.split("## 1.", 1)[0], "**only** when", "`Needs a machine: yes`", "were not tested on Windows yet", where="machine.md")
           has(section(machine, "## 1. Find the machine"), "already has one", "without naming a vendor", "give no purchase link", where="find the machine")
           runs = section(machine, "## 2. Who runs the steps")
           has(runs, "reading and checking need no confirmation", "ask one confirmation before installing or changing anything", "**one** step at a time", where="who runs the steps")

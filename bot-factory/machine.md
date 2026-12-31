@@ -1,6 +1,6 @@
 # Execution machine
 
-How the [setup](setup.md) coordinator, or the Tech Lead when the PM [resumes the setup](../roles/pm/SKILL.md#change-the-team), prepares the machine that runs the coding sessions, until a real test passes. Use it **only** when the chosen provider's file in [`harnesses/`](../harnesses/) says `Needs a machine: yes`, or says yes for the chosen mode. `<harness>` below is that file, and its "Check the machine" section has what is specific to the provider. The commands are for a Bash shell. On Windows, that is Git Bash, which comes with [Git for Windows](https://git-scm.com/downloads/win); these steps and the proof were not tested on Windows yet, so tell the user.
+How the [setup](setup.md) coordinator, or the Tech Lead when the PM [resumes the setup](../roles/pm/SKILL.md#change-the-team), prepares the machine that runs the coding sessions, until a real test passes. Use it **only** when the chosen provider's file in [`harnesses/`](../harnesses/) says `Needs a machine: yes`. `<harness>` below is that file, and its "Check the machine" section has what is specific to the provider. The commands are for a Bash shell. On Windows, that is Git Bash, which comes with [Git for Windows](https://git-scm.com/downloads/win); these steps and the proof were not tested on Windows yet, so tell the user.
 
 ## 1. Find the machine
 
