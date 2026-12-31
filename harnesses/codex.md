@@ -1,5 +1,7 @@
 # Harness: Codex (`codex exec`)
 
+**Needs a machine:** yes. **State:** written from the official docs, not yet tested on a real machine. **Installer provider:** `codex`.
+
 How the Tech Lead starts and resumes a disposable Worker session with Codex. The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md), used by every execution specialist that implements a card. Nothing is installed into the target repository.
 
 > **Not yet tested on a real machine.** Written on 2026-12-30 from the official docs only: [non-interactive mode](https://developers.openai.com/codex/noninteractive), [CLI reference](https://developers.openai.com/codex/cli/reference) and [models](https://developers.openai.com/codex/models). Check the points in [To confirm on the first real run](#to-confirm-on-the-first-real-run). If a command fails, tell the PM instead of inventing another one.

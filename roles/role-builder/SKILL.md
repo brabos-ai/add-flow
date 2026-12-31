@@ -22,7 +22,8 @@ You help the user add a role to the orchestration layer and connect it to the te
 - **WHEN** the user wants to change or replace the PM or the Tech Lead, **THEN** help write extra instructions for that bot. Its base contract stays in force ([Customize the PM or the Tech Lead](../../bot-factory/README.md#customize-the-pm-or-the-tech-lead)).
 - **WHEN** the user wants a role that approves merges, deletions or deploys, or that enters at another point, **THEN** explain that this is not possible and propose the closest option, usually a required role at `before-pm-review`.
 - **WHEN** the user wants a designer who proposes screens and checks the UX/UI, **THEN** do not draft one: offer the ready [designer](../designer/SKILL.md), with its [template](../../bot-factory/README.md#instruction-template-designer-optional), and continue from step 4.
-- Do not give any other extra role the exact name `[<PROJECT>] Designer`: it identifies the ready designer.
+- **WHEN** the user wants a permanent agent for the technical review of the code, **THEN** do not draft one: offer the ready [Code Reviewer](../code-reviewer/SKILL.md), with its [template](../../bot-factory/README.md#instruction-template-code-reviewer-optional), and continue from step 4.
+- Do not give any other extra role the exact name `[<PROJECT>] Designer` or `[<PROJECT>] Code Reviewer`: they identify the ready roles.
 
 ## Steps
 

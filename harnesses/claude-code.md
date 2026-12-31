@@ -1,5 +1,7 @@
 # Harness: Claude Code (`claude -p`)
 
+**Needs a machine:** yes. **State:** tested. **Installer provider:** `claude`.
+
 It covers how the Tech Lead starts and resumes a disposable Worker session.
 The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md), used by every execution specialist that implements a card. The read-only technical review session has its own command in [`roles/specialists/code-review.md`](../roles/specialists/code-review.md#run).
 

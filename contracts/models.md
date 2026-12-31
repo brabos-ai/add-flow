@@ -10,7 +10,7 @@ Each role runs on the model tier that fits its work. This is the only table of d
 | Technical review ([`code-review`](../roles/specialists/code-review.md)) | strong | Has to find defects, but runs on every non-trivial PR |
 | `development`, `front-end` and [your own specialists](../roles/specialists/README.md#your-own-specialists) | cost-effective | Most of the tokens are spent here, including fix cycles |
 
-The [core subagents](../subagents/README.md) use the model of the Worker that calls them. The designer and other extra roles run in the user's bot provider, so they have no tier.
+The [core subagents](../subagents/README.md) use the model of the Worker that calls them. The designer, the Code Reviewer and other extra roles run in the user's bot provider, so they have no tier.
 
 ## Default model per tier
 

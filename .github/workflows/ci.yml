@@ -19,10 +19,10 @@ jobs:
       - name: Required files exist
         run: |
           missing=0
-          for f in README.md LICENSE roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/role-builder/SKILL.md roles/designer/SKILL.md roles/worker/SKILL.md \
+          for f in README.md LICENSE roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/role-builder/SKILL.md roles/designer/SKILL.md roles/code-reviewer/SKILL.md roles/worker/SKILL.md \
                    roles/specialists/README.md roles/specialists/front-end.md roles/specialists/code-review.md \
                    contracts/intent.md contracts/result.schema.json contracts/review.schema.json contracts/extra-roles.md contracts/settings.md contracts/models.md contracts/settings.schema.json contracts/settings.example.json harnesses/claude-code.md harnesses/antigravity.md harnesses/codex.md \
-                   plugins/README.md bot-factory/README.md .github/workflows/ci.yml .gitignore \
+                   plugins/README.md bot-factory/README.md bot-factory/setup.md bot-factory/platforms.md .github/workflows/ci.yml .gitignore \
                    plugins/board/README.md \
                    plugins/knowledge-graph/README.md plugins/wiki/README.md \
                    plugins/wiki/templates/architecture.md plugins/wiki/templates/modules.md \
@@ -201,6 +201,7 @@ jobs:
             cmp contracts/review.schema.json "$H/.add-flow/contracts/review.schema.json"
             cmp roles/role-builder/SKILL.md "$H/.add-flow/roles/role-builder/SKILL.md"
             cmp contracts/extra-roles.md "$H/.add-flow/contracts/extra-roles.md"
+            for f in bot-factory/setup.md bot-factory/platforms.md roles/code-reviewer/SKILL.md; do cmp "$f" "$H/.add-flow/$f"; done
             for n in explorer reviewer implementer; do
               [ -L "$AGENTS/add-flow-$n.$EXT" ] && [ -f "$AGENTS/add-flow-$n.$EXT" ]
             done
@@ -456,7 +457,7 @@ jobs:
               if (-not (Test-Path (Join-Path $skill "SKILL.md"))) { throw "$($p.Name): SKILL.md missing" }
               $ver = (Get-Content -Raw (Join-Path $h ".add-flow/VERSION")).Trim()
               if ($ver -notmatch '^local \([0-9a-f]+\)$') { throw "$($p.Name): unexpected VERSION '$ver'" }
-              foreach ($n in @("roles/specialists/README.md", "roles/specialists/front-end.md", "roles/specialists/code-review.md", "contracts/review.schema.json", "roles/role-builder/SKILL.md", "contracts/extra-roles.md")) {
+              foreach ($n in @("roles/specialists/README.md", "roles/specialists/front-end.md", "roles/specialists/code-review.md", "contracts/review.schema.json", "roles/role-builder/SKILL.md", "contracts/extra-roles.md", "bot-factory/setup.md", "bot-factory/platforms.md", "roles/code-reviewer/SKILL.md")) {
                 $sf = Join-Path $h ".add-flow/$n"
                 if (-not (Test-Path $sf)) { throw "$($p.Name): missing $sf" }
               }
@@ -1335,9 +1336,9 @@ jobs:
           for f in roles/tech-lead/SKILL.md roles/role-builder/SKILL.md roles/designer/SKILL.md; do
             grep -qF '../pm/SKILL.md#questions-to-the-user' "$f" || { echo "$f does not point to the question rule"; exit 1; }
           done
-          # PM, Tech Lead, Designer and Role builder templates
+          # PM, Tech Lead, Designer, Code Reviewer and Role builder templates
           n=$(grep -c '^Every question to the user follows "Questions to the user"' bot-factory/README.md || true)
-          [ "$n" -eq 4 ] || { echo "expected 4 templates with the question rule, found $n"; exit 1; }
+          [ "$n" -eq 5 ] || { echo "expected 5 templates with the question rule, found $n"; exit 1; }
 
       - name: Automatic release mode is stated once and the roles point to it
         run: |
@@ -1439,6 +1440,94 @@ jobs:
             echo "text describes the old review order, the mock through the PM or the old next-card rule"; exit 1
           fi
           echo "ok   the mock, the parallel reviews, the joined round and the next card are in the contracts"
+
+      - name: Setup has one script, one confirmation for the team and one settings place
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from jsonschema import Draft202012Validator
+          read = lambda p: open(p, encoding="utf-8").read()
+          def section(text, start, end=r"^## "):
+              m = re.search(rf"^{re.escape(start)}\n(.*?)(?={end}|\Z)", text, re.S | re.M)
+              assert m, f"missing section: {start}"
+              return m.group(1)
+          def has(text, *wants, where):
+              for want in wants:
+                  assert want in text, f"{where} lacks: {want}"
+
+          # One path: README and the manual guide send the reader to setup.md.
+          setup, readme, guide = read("bot-factory/setup.md"), read("README.md"), read("bot-factory/README.md")
+          entry = section(readme, "## Set up your team")
+          has(entry, "bot-factory/setup.md", where="README entry")
+          assert "bot-factory/README.md" not in entry and "platforms.md" not in entry, "README entry has a second path"
+          has(guide.split("## What to create", 1)[0], "start with [`setup.md`](setup.md)", "plan B", where="manual guide")
+          has(guide, "## Manual steps (plan B)", where="manual guide")
+          steps = [int(n) for n in re.findall(r"^## (\d+)\. ", setup, re.M)]
+          assert steps == list(range(11)), steps
+          print("ok   one setup path, the manual guide is plan B")
+
+          # The script is general: what belongs to a platform or a provider lives elsewhere.
+          platforms = read("bot-factory/platforms.md")
+          harnesses = sorted(f[:-3] for f in os.listdir("harnesses"))
+          schema = json.load(open("contracts/settings.schema.json"))
+          providers = schema["properties"]["tech-lead"]["properties"]["worker_harness"]["enum"]
+          described = [h for h in re.findall(r"^## (.+)$", platforms, re.M) if h != "Any other platform"]
+          assert described and "## Any other platform" in platforms
+          names = described + harnesses + providers + ["claude", "grok", "gemini", "openai", "gpt", "opus", "notion", "trello"]
+          for name in names:
+              assert not re.search(rf"\b{re.escape(name)}\b", setup, re.I), f"setup.md names {name}"
+          for name in described:
+              has(section(platforms, f"## {name}"), "**Create:**", "**Talk:**", "**Change:**", "**Remove:**", "**Plan B:**", "Checked on ", where=name)
+          has(section(platforms, "## Any other platform"), "never invent a command", where="general path")
+          print("ok   setup.md names no platform, provider or model")
+
+          # Team: minimum, one confirmation, checks and no duplicates.
+          has(section(setup, "## 1. Look first"), "create only what is missing", "real state wins", where="step 1")
+          has(section(setup, "## 3. Choose the team"), "The PM and the Tech Lead are the minimum", "create no incomplete team", where="step 3")
+          has(section(setup, "## 4. Show the cycle and confirm the team"), "pm/SKILL.md#team-cycle", "Ask one confirmation for all of it", "Create nothing before a clear yes", where="step 4")
+          assert "confirm" not in section(setup, "## 5. Create the agents").lower(), "a second confirmation when creating the agents"
+          has(section(setup, "## 6. Check the agents"), "It read its role", "They can talk", where="step 6")
+          has(section(setup, "## 8. Preferences"), "pm/SKILL.md#project-onboarding-first-setup", "There is no other list of questions", where="step 8")
+          has(section(read("roles/pm/SKILL.md"), "### Change the team"), "bot-factory/setup.md", "**one** confirmation", "Never remove the PM or the Tech Lead", "Remove the registration before the agent", where="PM team change")
+          print("ok   minimum team, one confirmation and the PM changes the team by the same steps")
+
+          # Execution: only providers with a harness file, which says whether it needs a machine.
+          has(section(setup, "## 7. Choose who writes the code"), "Offer only providers that have a file in [`harnesses/`]", "do not use a list from memory", "ask for no server, user, path or installation", where="step 7")
+          line = re.compile(r"^\*\*Needs a machine:\*\* (yes|no)\. \*\*State:\*\* [^*]+\. \*\*Installer provider:\*\* `([a-z]+)`\.$", re.M)
+          installer = read("install.sh")
+          for h in harnesses:
+              assert h in providers, f"{h} is not in the settings schema"
+              found = line.findall(read(f"harnesses/{h}.md"))
+              assert len(found) == 1, f"harnesses/{h}.md: setup line {found}"
+              assert re.search(rf"^  {found[0][1]}\)$", installer, re.M), f"installer does not know {found[0][1]}"
+          field = re.search(r"^Worker harness: <(.+?)>", guide, re.M).group(1)
+          assert sorted(x.split()[0] for x in field.split(" | ")) == harnesses, field
+          print("ok   providers offered: " + ", ".join(harnesses))
+
+          # One settings place, defined once.
+          rule = section(read("contracts/settings.md"), "## Where the settings live", r"^##+ ")
+          has(rule, "It is the only place that counts", "one JSON code block", "The place the user chooses", "the file wins", "never merge the two in silence", "no secrets", where="settings place")
+          for f in ("bot-factory/setup.md", "bot-factory/README.md", "roles/pm/SKILL.md", "roles/tech-lead/SKILL.md", "plugins/board/README.md"):
+              has(read(f), "contracts/settings.md#where-the-settings-live", where=f)
+          assert guide.count("| pending: the setup coordinator will tell you>") == 5, "templates without the three places of the settings"
+          print("ok   one place for the settings")
+
+          # The Code Reviewer rule is stated once, in the Tech Lead role.
+          who = section(read("roles/tech-lead/SKILL.md"), "### Who reviews", r"^### ")
+          has(who, "`[<PROJECT>] Code Reviewer`", "trivial ones included", "The separate session does not start", "**You always call it**", "also during a release", "is a [failed review](#failed-review)", where="Who reviews")
+          order = [who.index(x) for x in ("**Video-only card", "**Code Reviewer:**", "**Off:**", "**Trivial PR:**", "**Otherwise**")]
+          assert order == sorted(order), "order of who reviews"
+          for f in ("roles/pm/SKILL.md", "roles/code-reviewer/SKILL.md", "roles/specialists/code-review.md", "contracts/extra-roles.md", "contracts/settings.md", "bot-factory/README.md"):
+              has(read(f), "tech-lead/SKILL.md#who-reviews", where=f)
+          has(read("roles/role-builder/SKILL.md"), "`[<PROJECT>] Designer` or `[<PROJECT>] Code Reviewer`", where="reserved names")
+          reviewer = read("roles/code-reviewer/SKILL.md")
+          assert re.match(r"---\nname: add-flow-code-reviewer\ndescription: \".+\"\n---\n", reviewer), "code reviewer frontmatter"
+          registration = json.loads(re.search(r"```json\n(.*?)```", reviewer, re.S).group(1))
+          assert (registration["name"], registration["entry_point"], registration["mode"]) == ("[ACME] Code Reviewer", "before-pm-review", "required"), registration
+          Draft202012Validator(schema["properties"]["pm"]["properties"]["extra_roles"]).validate([registration])
+          has(section(guide, "## Instruction template (Code Reviewer, optional)"), "roles/code-reviewer/SKILL.md", where="Code Reviewer template")
+          print("ok   the Code Reviewer is the technical review, and the rule is in one place")
+          PY
 
       - name: Card evidence rule is stated once and the roles point to it
         run: |

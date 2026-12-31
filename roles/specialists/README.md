@@ -8,11 +8,11 @@ The execution layer is made of disposable coding sessions. Each card is done by 
 |---|---|---|
 | `development` *(default)* | Any code change: features, fixes, refactors, scripts, docs and infrastructure. Use it when there is no reason to pick another | The Worker contract alone: [`roles/worker/SKILL.md`](../worker/SKILL.md) |
 | `front-end` | Cards whose main work is the interface: screens, components, layout, styling and responsiveness | The Worker contract + [`front-end.md`](front-end.md) |
-| `code-review` | Independent [technical review](../tech-lead/SKILL.md#technical-review) of the PR another specialist delivered. Never chosen for a card | [`code-review.md`](code-review.md) alone, without the Worker contract |
+| `code-review` | Independent [technical review](../tech-lead/SKILL.md#technical-review) of the PR another specialist delivered. Never chosen for a card, and not used when the team has a [Code Reviewer](../code-reviewer/SKILL.md) | [`code-review.md`](code-review.md) alone, without the Worker contract |
 
 ## Your own specialists
 
-Add one Markdown file per specialist on the machine and user that run the Tech Lead's work, next to the project's `settings.json` ([`contracts/settings.md`](../../contracts/settings.md)):
+Add one Markdown file per specialist on the machine and user that run the Tech Lead's work, in the project's folder ([`contracts/settings.md`](../../contracts/settings.md#where-the-settings-live)):
 
 ```text
 ~/.add-flow/projects/<project>/specialists/<name>.md

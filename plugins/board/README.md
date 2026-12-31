@@ -60,7 +60,7 @@ Keep the next step in the project's "Next step" format and timezone.
 
 ## 6. Saved rules
 
-At setup, the PM saves in the project's `settings.json` ([`contracts/settings.md`](../../contracts/settings.md)):
+At setup, the PM saves in the project's `settings.json` ([`contracts/settings.md`](../../contracts/settings.md#where-the-settings-live), which also says when that document lives on a page of the board):
 
 - the connector and the board tool;
 - the board ID (and URL);
@@ -69,4 +69,4 @@ At setup, the PM saves in the project's `settings.json` ([`contracts/settings.md
 - the metadata fields;
 - the "Next step" format and timezone.
 
-The Tech Lead reads the same file. Never tokens. If any of these changes, the PM updates that file.
+The Tech Lead reads the same document. Never tokens. If any of these changes, the PM updates it.

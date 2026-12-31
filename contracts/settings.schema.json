@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/brabos-ai/add-flow/contracts/settings.schema.json",
   "title": "add-flow project settings v1",
-  "description": "Settings of one project, stored at ~/.add-flow/projects/<project>/settings.json. Never store tokens or secrets. Unknown fields are rejected.",
+  "description": "Settings of one project, kept in the one place that contracts/settings.md names: ~/.add-flow/projects/<project>/settings.json when the project has a fixed machine. Never store tokens or secrets. Unknown fields are rejected.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -240,7 +240,7 @@
                 "pattern": "^[^\\r\\n]+$"
               },
               "entry_point": {
-                "description": "One point, or a list of distinct points when the role enters at more than one. after-intent: called by the PM before the dispatch. before-pm-review: called during the review of the PR, in parallel with the technical review and the PM's review, by the Tech Lead, or by the PM during a release the user defined. after-merge: called by the PM, advisory only, also when it is in a list.",
+                "description": "One point, or a list of distinct points when the role enters at more than one. after-intent: called by the PM before the dispatch. before-pm-review: called during the review of the PR, in parallel with the technical review and the PM's review, by the Tech Lead, or by the PM during a release the user defined (the Code Reviewer always by the Tech Lead). after-merge: called by the PM, advisory only, also when it is in a list.",
                 "oneOf": [
                   {
                     "enum": [
@@ -475,7 +475,7 @@
               }
             }
           },
-          "description": "The machine and user that run the Tech Lead's work. This machine holds the project's settings file."
+          "description": "The machine and user that run the Tech Lead's work. This machine holds the project's settings file. Left out while the project has no machine."
         },
         "worker_harness": {
           "description": "harnesses/<provider>.md. Default claude-code.",
@@ -489,7 +489,7 @@
           ]
         },
         "technical_review": {
-          "description": "Separate session that reviews each non-trivial PR; when it does not run, the Tech Lead does the review. Optional: when missing, the session is on, with the Worker harness and its default model.",
+          "description": "Separate session that reviews each non-trivial PR; when it does not run, the Tech Lead does the review. Not used while pm.extra_roles has the Code Reviewer. Optional: when missing, the session is on, with the Worker harness and its default model.",
           "type": "object",
           "additionalProperties": false,
           "dependentRequired": {

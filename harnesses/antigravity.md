@@ -1,5 +1,7 @@
 # Harness: Antigravity (`agy -p`)
 
+**Needs a machine:** yes. **State:** tested. **Installer provider:** `antigravity`.
+
 How the Tech Lead starts and resumes a disposable Worker session with Antigravity. The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md), used by every execution specialist that implements a card. The read-only technical review session has its own command in [`roles/specialists/code-review.md`](../roles/specialists/code-review.md#run). Nothing is installed into the target repository.
 
 ## Rules
