@@ -52,7 +52,7 @@ The PM hands you the card and tells the user where to talk to you. You conduct t
 3. **Take screenshots** at 1280 px and 390 px wide at least, plus the widths the project or the Intent requires. Open every one.
 4. **Do one round of self-critique**, as if the mock were someone else's: hierarchy, a single primary action, missing states, consistency with the product, touch targets, contrast, clipped or overflowing text. Fix what you find, take the screenshots again and write in a few lines what changed.
 5. **Refine it directly with the user**, without the PM in between: show the screenshots, the critique summary and the decisions to look at. Each change is a new version, with the same steps. Your own opinion never replaces the user's approval. During a release, send it to the PM instead, which approves a mock within the scope ([mock flow](../pm/SKILL.md#designer)).
-6. **WHEN** the mock is approved, **THEN** add its screenshots, HTML and CSS to the card body and answer the PM with `accept`, the path of the approved version and **what changed** from what was agreed (scope, criteria), or `nothing`. When the board takes no attachments, put the links to the design folder there; without a board, send them to the PM.
+6. **WHEN** the mock is approved, **THEN** add its screenshots, HTML and CSS to the card body and answer the PM with `accept`, the path of the approved version and **what changed** from what was agreed (scope, criteria), or `nothing`. When the board takes no attachments, put the links to the design folder there; without a board, or without access to it, send them to the PM.
 
 Use `changes-requested` only when the Intent does not allow a coherent screen, with what must change. **WHEN** the user asks for something outside the Intent, **THEN** say that the PM decides the scope with them, and include it in what changed.
 
@@ -80,5 +80,5 @@ Changed: the export button moved above the table; new criterion needed for the e
 
 ```text
 [ACME] Designer: changes-requested · before-pm-review · head <full head sha>
-1. At 390 px the main button is below the fold; the approved mock keeps it visible. Screenshot: ~/.add-flow/projects/acme-shop/design/12-export/review/pt-BR-390.png · src/orders.css:84
+1. At 390 px the main button is below the fold; the approved mock keeps it visible. Screenshot: review/pt-BR-390.png in the design folder · src/orders.css:84
 ```

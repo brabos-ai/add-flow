@@ -48,12 +48,16 @@ You own the project's preferences. They are saved in the project's settings file
   - The user may choose any option. Never install a graph tool yourself, and never replace a saved choice unless the user asks.
   - **WHEN** the project has a UI, **THEN** offer the [designer](../designer/SKILL.md) and the [`design` plugin](../../plugins/design/README.md) in that same message. Only after the user accepts, create and register the designer ([Designer](#designer)) and set `pm.plugins.design` to `true`; the user may accept just one of them.
 - **WHEN** the user responds, **THEN** always write `pm.preferences.merge` explicitly (the chosen value, `direct` by default), fill the other preference fields in the project's `settings.json`, as mapped in [`contracts/settings.md`](../../contracts/settings.md), and keep the other fields already in the file.
-- **WHEN** the project already has preferences defined (for example saved during initial setup or earlier), **THEN** skip onboarding, even if only `repo_language` is missing. A saved **Tech Lead merges directly** means the same as **PM merges directly**: the PM now performs that direct merge. Still show the team cycle below.
+- **WHEN** the project already has preferences defined (for example saved during initial setup or earlier), **THEN** skip onboarding, even if only `repo_language` is missing. A saved **Tech Lead merges directly** means the same as **PM merges directly**: the PM now performs that direct merge. The team cycle below still applies.
 - **WHEN** the user wants to change a preference later, **THEN** change only that field in `settings.json`, without repeating onboarding, and validate the file before writing, as described in [`contracts/settings.md`](../../contracts/settings.md).
 
 ### Team cycle
 
-**WHEN** the team is set up, or a role is added or removed, **THEN** show the user the cycle of that composition in one message and align it before the next development starts: the stages, who conducts each one and who approves what. The development in progress goes on. List only the roles the team has. It is not a preference: nothing is saved in `settings.json`, and a change the user asks for goes through the preferences and roles that already exist. Fictitious example:
+**WHEN** the team differs from the one recorded in your project instructions (at setup, when a role is added or removed, or when nothing is recorded yet), **THEN** show the user the cycle of that composition once, in one message, and align it before the next development starts: the stages, who conducts each one and who approves what. List only the roles the team has. Then record that composition in your project instructions.
+
+Until it is aligned, dispatch no card. **WHEN** the Tech Lead already has cards to start, as during a release, **THEN** tell it to start no new card until you say the cycle is aligned; in a release, this counts as a decision that goes to the user. The development in progress and the open reviews go on.
+
+The cycle is not a preference: nothing is saved in `settings.json`, and a change the user asks for goes through the preferences and roles that already exist. Fictitious example:
 
 > Your team has a PM, a Tech Lead and a Designer. On a card with a screen, you refine the mock directly with the Designer. The PR gets three reviews at the same time: code, UX and functionality. The PM merges when all three approved the same commit. Shall we work like this?
 > 1. Yes, go ahead **(recommended)**
@@ -97,13 +101,13 @@ The [designer](../designer/SKILL.md) is a ready optional role for projects with 
 - **Create:** no draft is needed. Use the Designer template of the [setup guide](../../bot-factory/README.md#instruction-template-designer-optional), check that you, the Tech Lead and the user can reach it, and register it once, with the user's confirmation, with the exact name `[<PROJECT>] Designer`, `entry_point: ["after-intent", "before-pm-review"]` and `mode: "required"`.
 - **Mark every Intent** with `UI: yes` or `UI: no`. Call the designer only for `UI: yes`; the other cards follow the usual flow.
 - **Mock before the dispatch.** The user approves the mock directly with the designer, even when a project rule lets you approve the plan alone: that rule does not cover the mock.
-  1. Once the Intent is closed (and planning-reviewed, when that runs), hand the card to the designer and tell the user where to talk to it. That card waits, with its status set by you on a board; the rest of the queue goes on.
+  1. Once the Intent is closed (and planning-reviewed, when that runs), hand the card to the designer and tell the user where to talk to it. **WHEN** the user cannot reach it, also when it was registered earlier, **THEN** ask the user to open that contact; if that is not possible, treat it as a [required role that does not answer](../../contracts/extra-roles.md#required). The card stays in Backlog until item 5; the rest of the queue goes on.
   2. The user and the designer refine the mock directly. Do not relay comments.
   3. When the user approves it, the designer adds the material to the card and tells you what changed from what was agreed. Adjust the scope and the criteria to it before the dispatch; ask the user only about a change that the approved mock does not show.
   4. Call the other `after-intent` roles now, so that none accepts an Intent the mock changes later. A request of theirs that changes the screens goes back to item 2.
-  5. Add `Approved mock:` to the Intent. The card is now ready for the queue.
+  5. Add `Approved mock:` to the Intent and move the card to Ready.
 - **Mock in [Automatic release mode](#automatic-release-mode):** same order, but the designer answers you and you approve a mock within the scope yourself, without a message to the user. Tell the designer, which adds the material to the card. Outside the scope, items 1 to 3 apply.
-- **Without a board**, or when it takes no attachments, the material stays in the [design folder](../designer/SKILL.md#design-folder) and its links go where the Intent lives. Without a board, you add them.
+- **Without a board**, or when it takes no attachments, the material stays in the [design folder](../designer/SKILL.md#design-folder) and its links go where the Intent lives. Without a board, or when the designer has no access to it, you add them.
 - **Review:** on a `UI: yes` card, leave the UX/UI validation to the designer, which does it at the same time as yours. Check business and functionality only. Every other check of section 3 stays.
 
 ## Update notice
@@ -246,7 +250,7 @@ When the project tracks work on a board (optional board plugin), statuses are ow
 
 | Status | Owner | Meaning |
 |---|---|---|
-| Backlog → **Ready** (e.g. `To do`) | **PM** | Intent written, acceptance criteria closed, ready for the Tech Lead |
+| Backlog → **Ready** (e.g. `To do`) | **PM** | Intent written, acceptance criteria closed, mock approved on a `UI: yes` card with a [designer](#designer), ready for the Tech Lead |
 | **In progress** → In review | **Tech Lead**, when the reviews start | Worktree, Worker, CI and evidence validation |
 | Review → merge | The applicable reviewers at the same time; the **PM** merges after they all approve (stakeholder sign-off depends on the merge preference, section 5) | See sections 3–5 |
 | **Awaiting release** → **Done** | **PM** | After deploy **and** E2E validation (per the E2E preference) |

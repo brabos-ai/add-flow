@@ -1401,7 +1401,8 @@ jobs:
           done
           # One notice, parallel reviews, one round, and a new SHA for everyone.
           notice=$(section roles/tech-lead/SKILL.md '## 4\. Review notice and verdicts$' '## 5\. ')
-          for want in '**one** review notice for that head, with the PR link and the full head SHA' 'Every applicable review starts together on that SHA' \
+          for want in 'When section 3 passes, send the reviewers **one** review notice for that head, with the PR link and the full head SHA' 'Every applicable review starts together on that SHA' \
+                      '**code:** the [technical review]' '**UX:** the designer, on a `UI: yes` card' '**functionality:** the PM' \
                       'wait for the reviews still in progress, join every requested change in **one round**' 'The round is one fix cycle' \
                       'every earlier verdict stops counting' 'every applicable required role and the PM check the new SHA'; do
             has "$notice" "$want" "review notice rule"
@@ -1411,7 +1412,7 @@ jobs:
           has "$(grep '^| `before-pm-review`' contracts/extra-roles.md)" 'in parallel with the technical review and the PM' "before-pm-review entry point"
           # The next card starts while a PR is in review, inside or outside a release.
           wip=$(section roles/tech-lead/SKILL.md '## WIP = 1: one development at a time$' '### During a release$')
-          for want in 'does not hold the next card, inside or outside a release' 'does not depend on an unmerged one' '**One development at a time**' '**Fixes first:**'; do
+          for want in 'does not hold the next card, inside or outside a release' 'does not depend on an unmerged one' '**One development at a time**' '**Fixes first:**' 'take priority over a new card'; do
             has "$wip" "$want" "next card rule"
           done
           queue=$(section roles/pm/SKILL.md '### Automatic queue after plan approval' '### Automatic release mode$')
@@ -1426,7 +1427,7 @@ jobs:
           for f in README.md contracts/extra-roles.md plugins/board/README.md roles/pm/SKILL.md; do
             grep -qF 'review notice' "$f" || { echo "$f does not name the review notice"; exit 1; }
           done
-          for f in README.md bot-factory/README.md roles/role-builder/SKILL.md; do
+          for f in README.md bot-factory/README.md roles/role-builder/SKILL.md roles/tech-lead/SKILL.md; do
             grep -qF 'pm/SKILL.md#team-cycle' "$f" || { echo "$f does not point to the team cycle"; exit 1; }
           done
           # Markdown only: the description in settings.schema.json is kept as it is.

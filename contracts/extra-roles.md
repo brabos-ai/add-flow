@@ -26,7 +26,7 @@ Reach the role through its `contact` and send links instead of copies:
 
 - the card or Intent, the entry point and the `mode`;
 - at `after-intent`: the record of the planning review, if there was one;
-- at `before-pm-review`: the PR URL, the full head SHA and the delivery details; on a video-only card, the result JSON, the technical review record and the video paths;
+- at `before-pm-review`: the PR URL, the full head SHA, the delivery details and the paths sent with the review notice; on a video-only card, the result JSON, the technical review record and the video paths;
 - at `after-merge`: the PR URL and the merge commit.
 
 Never send secrets.
