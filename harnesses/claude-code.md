@@ -1,6 +1,6 @@
 # Harness: Claude Code
 
-**Needs a machine:** yes with `claude -p` or in a terminal; no in a [new session](#new-session) in Claude Duet or on the web. **State:** `claude -p` tested; new session not tested yet. **Installer provider:** `claude`.
+**Needs a machine:** yes with `claude -p` or in a terminal; no in a [new session](#new-session) in Claude Duet or on the web. **State:** tested; new session in a terminal or on the web not tested yet. **Installer provider:** `claude`.
 
 It covers how the Tech Lead starts and resumes a disposable Worker session.
 The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md), used by every execution specialist that implements a card. The read-only technical review session has its own command in [`roles/specialists/code-review.md`](../roles/specialists/code-review.md#run).
