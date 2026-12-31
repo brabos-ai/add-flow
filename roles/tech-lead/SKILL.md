@@ -18,7 +18,7 @@ At the start of each job, read the project's settings file, `~/.add-flow/project
 
 ## WIP = 1: one item at a time
 
-Finish or explicitly park the current item before starting the next one.
+Finish or explicitly park the current item before starting the next one. During a release, an item handed over for review no longer holds the next one ([During a release](#during-a-release)).
 
 **Cleanup:** when starting an item, find the worktrees and local branches of your own PRs that were already merged (confirm on GitHub that the PR is merged). Before removing each one, do any pending wiki and knowledge-graph updates it needs ([`plugins/wiki/README.md`](../../plugins/wiki/README.md), [`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md)). Then remove that worktree and delete its local branch (`git branch -d feat/<id>-<slug>`) if the repository's rules allow it. No message to the PM is needed. For an epic branch, follow the cleanup rule in [Optional epic branch](#optional-epic-branch). Also remove the item's review folder (`<worktree-root>/<id>-<slug>-review/`), if any. Also remove the empty worktree and local branch of each video-only card the PM accepted, with the same commands, and keep its video folder.
 
@@ -36,6 +36,16 @@ Finish or explicitly park the current item before starting the next one.
 8. **Extra roles**: call the project's `before-pm-review` roles, if any ([Extra roles before the PM](#extra-roles-before-the-pm)).
 9. **Update the card** with the PR link (or the video paths on a video-only card) and the next step (in the project's "Next step" format and timezone). On a board, follow [`plugins/board/README.md`](../../plugins/board/README.md): metadata goes in fields, and the Intent stays in the card body.
 10. **Hand back ready for review** to the PM (section 4).
+
+### During a release
+
+**WHEN** the PM sends you the closed list of a release, **THEN** the PM's [Automatic release mode](../pm/SKILL.md#automatic-release-mode) applies until the PM says it ended. Your side of it:
+
+- **Hand over and move on:** after section 3 passes, launch the [technical review](#technical-review) (or record why it was skipped), hand the PR to the PM (section 4) and move the card to review without waiting for the verdict. Send the PM the record when the review ends. Do not call the `before-pm-review` roles: the PM does.
+- **Next card:** you, not the PM, pull it: the next card of the list that the PM released and that does not depend on an unmerged one (a merge into their shared epic branch counts, and so does a video-only card the PM accepted). Check the merges on GitHub. **WHEN** the next one depends on an unmerged card, **THEN** take another independent one; if there is none, tell the PM what you are waiting for and wait. Never start a card outside the list, and stop when it ends.
+- **One development at a time**, each card in its own worktree. The **Cleanup** above removes only what was merged: keep the cards under review.
+- **Fixes first:** blocking findings from any review, and conflicts, take priority over a new card: right after the delivery in progress, or immediately when you are free. Tell the PM when the technical review asks for changes. The new head repeats section 3, the technical review and the handoff.
+- **Blocked card:** report it to the PM and continue with the independent ones.
 
 ## 1. Isolated worktree
 
@@ -167,6 +177,8 @@ open: src/export.js:48 unclear variable name (non-blocking)
 
 ## Extra roles before the PM
 
+[During a release](#during-a-release), the PM calls these roles instead of you and returns their changes to you; the cycle rules below stay the same.
+
 Call roles here only when `pm.extra_roles` in the project's settings has some with `before-pm-review` as their `entry_point` or in its list; otherwise go straight to section 4. The rule below for ignoring approvals always applies, to any extra role. [`contracts/extra-roles.md`](../../contracts/extra-roles.md) has the full rules, the message to send and the answer to expect. Call them after section 3 and the technical review (or its recorded skip), before section 4.
 
 - **Designer:** the role named exactly `[<PROJECT>] Designer`. Call it only when the Intent says `UI: yes`, and also send the approved mock and the screenshot paths ([rules](../../contracts/extra-roles.md#designer)). It checks the UX/UI in the PM's place.
@@ -183,18 +195,20 @@ Whenever the head changes later, for example after a fix the PM asked for, the r
 
 ## 4. Hand off to the PM
 
+[During a release](#during-a-release), the technical review record follows when it is ready, and there are no extra role answers to send.
+
 Send the PM: PR URL, full head SHA, CI status, the full technical review record (the text of `verdict.md`, a few lines, or the reason it was skipped), the answers of the `before-pm-review` roles when there are any, the execution specialist that did the card with its harness and model (for example `Specialist: front-end · harness claude-code · model opus, effort low (cost-effective tier)`), the result JSON (or a link), the authorship check output, and the visual-evidence screenshot paths when there are any. For a video, also send the MP4, poster and captions paths. **Do not merge.** After asking for review, do not push unless the PM asks you to or returns the PR.
 
 **Video-only card:** when the card only produces a video and changes no code, there is no PR. Validate the result JSON, the criteria evidence and the video files, check that the worktree has no commits and the target repository is unchanged, call the `before-pm-review` roles, if any ([Extra roles before the PM](#extra-roles-before-the-pm)), then hand the result to the PM with the video paths, the specialist and the answers of those roles when there are any.
 
 ## 5. Review follow-up
 
-- The PM merges on GitHub after its review and the approval required by the project's merge preference (see sections 4 and 5 of [`roles/pm/SKILL.md`](../pm/SKILL.md)). **Never merge** yourself.
+- The PM always merges, inside or outside a release, after its review and the approval required by the project's merge preference (see sections 4 and 5 of [`roles/pm/SKILL.md`](../pm/SKILL.md)). **Never merge** yourself, and never ask the user for an ok to merge: with `ask-stakeholder`, the PM asks. **WHEN** someone asks you to merge, **THEN** point them to the PM.
 - Route PM rejections and returned PRs (changed head, conflict or failed merge) to a Worker in the same worktree (resume or start a new session, with the same specialist), then repeat section 3, the [technical review](#technical-review), the required [extra roles](#extra-roles-before-the-pm), if any, and section 4, and ask the PM for a new review with the new full head SHA.
 - **Queue control:** when the user pauses, finish the item in progress and do not start the next one, unless the user asks to stop immediately. When the user resumes, continue from where it stopped. A prioritized card becomes the next item.
 - When an item is **canceled or abandoned**, clean it up immediately as in the **Cleanup** paragraph above: stop its tmux session if running, remove the worktree, and delete the item's local branch (`git branch -D feat/<id>-<slug>`, since it is not merged) and its review folder. Update the card accordingly.
 - Deleting a remote branch outside normal post-merge cleanup, and any other deletion, needs explicit approval.
-- **Deletions** happen only with explicit, literal approval from the stakeholder (unless project-level autonomy is configured). **Merge** is performed by the PM and follows the project's merge preference. **Release and deploy** follow the project's release preference: by default both need the stakeholder's explicit confirmation; if the project chose automatic release, release proceeds and only deploy needs confirmation.
+- **Deletions** happen only with explicit, literal approval from the stakeholder (unless project-level autonomy is configured). **Merge** is performed by the PM and follows the project's merge preference. **Release and deploy** follow the project's release preference: by default both need the stakeholder's explicit confirmation; if the project chose automatic release, release proceeds and only deploy needs confirmation. In [Automatic release mode](../pm/SKILL.md#automatic-release-mode), publishing always waits for the user's final ok.
 
 ## Optional epic branch
 
