@@ -1332,12 +1332,12 @@ jobs:
           for want in '2 to 5 real options' 'recommended one marked' 'free-text field' 'Other: ____' 'in one message' 'that answer is the decision' 'gates still apply'; do
             grep -qF -- "$want" <<<"$rule" || { echo "question rule lacks: $want"; exit 1; }
           done
-          for f in roles/tech-lead/SKILL.md roles/role-builder/SKILL.md; do
+          for f in roles/tech-lead/SKILL.md roles/role-builder/SKILL.md roles/designer/SKILL.md; do
             grep -qF '../pm/SKILL.md#questions-to-the-user' "$f" || { echo "$f does not point to the question rule"; exit 1; }
           done
-          # PM, Tech Lead and Role builder templates
+          # PM, Tech Lead, Designer and Role builder templates
           n=$(grep -c '^Every question to the user follows "Questions to the user"' bot-factory/README.md || true)
-          [ "$n" -eq 3 ] || { echo "expected 3 templates with the question rule, found $n"; exit 1; }
+          [ "$n" -eq 4 ] || { echo "expected 4 templates with the question rule, found $n"; exit 1; }
 
       - name: Automatic release mode is stated once and the roles point to it
         run: |
@@ -1353,32 +1353,91 @@ jobs:
           grep -qF 'follow "Automatic release mode" in the PM role' bot-factory/README.md
           grep -qF 'follow "During a release" in the Tech Lead role' bot-factory/README.md
 
-      - name: No PR leaves the Tech Lead without an approved critical review
+      - name: No PR is merged without an approved critical review of its exact head
         run: |
           set -euo pipefail
           has() { grep -qF -- "$2" <<<"$1" || { echo "critical review rule lacks: $2"; exit 1; }; }
           tl=$(cat roles/tech-lead/SKILL.md)
-          rule=$(sed -n '/^## Technical review$/,/^## Extra roles before the PM$/p' roles/tech-lead/SKILL.md)
-          for want in 'needs an approved critical review before it reaches a `before-pm-review` role or the PM' 'No setting, PR size, failure or release removes this rule' \
+          rule=$(sed -n '/^## Technical review$/,/^## Extra roles on the PR$/p' roles/tech-lead/SKILL.md)
+          for want in 'needs an approved critical review.' 'No PR is merged without `approve` on its exact head' \
+                      'no video-only result reaches a `before-pm-review` role or the PM without `approve` on that exact result' 'No setting, PR size, failure or release removes this rule' \
                       'no PR:** you review the result' 'is `false`, you review the PR' 'Trivial PR:** you review the PR' '### Your own review' 'Read the whole diff' \
-                      'and the review on the new head' 'Going on without a review is not an option' 'Technical review: tech-lead · approve · head'; do
+                      'The review then repeats on the new head' 'the review on the new result' 'the merge is blocked' 'Going on without a review is not an option' 'Technical review: tech-lead · approve · head'; do
             has "$rule" "$want"
           done
           for point in Criteria Loopholes Coherence Gaps Bugs; do has "$rule" "**$point:**"; done
-          has "$tl" 'Only after `approve` on the exact head, hand the PR to the PM'
-          has "$tl" 'Hand off only with an approved [technical review]'
+          has "$tl" 'the technical review, every applicable required role and the PM approved the same SHA'
           pm=$(cat roles/pm/SKILL.md)
           has "$tl" 'do [your own review](#your-own-review), call the `before-pm-review` roles'
           has "$rule" 'pass that file as its previous verdict'
-          has "$pm" 'hands the PR over only after the technical review approved its head'
+          gate=$(sed -n '/^## 4. Merge gate$/,/^## 5\. /p' roles/pm/SKILL.md)
+          has "$gate" 'once every applicable review accepted the same head and CI is green on it'
+          has "$gate" 'your own approval is not enough'
           has "$pm" 'Never offer to go on without a review'
-          has "$pm" 'there is no record with `approve` on the PR head'
+          has "$gate" 'there is no record with `approve` on the PR head'
+          has "$gate" 'a required `before-pm-review` role did not accept this exact head, **THEN** do not merge'
           has "$pm" 'no technical review record with `approve` for this exact result'
-          has "$(cat bot-factory/README.md)" 'Never hand over a PR or a video-only result without an approved review'
+          has "$(cat bot-factory/README.md)" 'No PR is merged without an approved review of its exact head, and never hand over a video-only result without an approved review'
           if grep -rniE 'without waiting for the (verdict|reviews)|continue without (it|the review)|recorded skip|review: skipped|there is no technical review\.' README.md roles contracts plugins bot-factory harnesses subagents; then
             echo "text allows a PR without an approved critical review"; exit 1
           fi
           echo "ok   every PR and video-only result needs an approved critical review"
+
+      - name: Team development cycle is stated once and no file describes the old order
+        run: |
+          set -euo pipefail
+          has() { grep -qF -- "$2" <<<"$1" || { echo "$3 lacks: $2"; exit 1; }; }
+          section() { sed -n "/^$2/,/^$3/p" "$1"; }
+          # The user and the designer close the mock, and the designer adds it to the card.
+          designer=$(cat roles/designer/SKILL.md)
+          for want in 'Refine it directly with the user' 'add its screenshots, HTML and CSS to the card body' '**what changed** from what was agreed' \
+                      'you may only add the material of the approved mock to the card body' 'never touch their status, fields, scope or criteria'; do
+            has "$designer" "$want" "designer mock rule"
+          done
+          mock=$(section roles/pm/SKILL.md '### Designer$' '## Update notice$')
+          for want in 'The user approves the mock directly with the designer' 'Do not relay comments' 'Adjust the scope and the criteria to it before the dispatch' \
+                      'Call the other `after-intent` roles now' 'you approve a mock within the scope yourself'; do
+            has "$mock" "$want" "PM mock flow"
+          done
+          # One notice, parallel reviews, one round, and a new SHA for everyone.
+          notice=$(section roles/tech-lead/SKILL.md '## 4\. Review notice and verdicts$' '## 5\. ')
+          for want in '**one** review notice for that head, with the PR link and the full head SHA' 'Every applicable review starts together on that SHA' \
+                      'wait for the reviews still in progress, join every requested change in **one round**' 'The round is one fix cycle' \
+                      'every earlier verdict stops counting' 'every applicable required role and the PM check the new SHA'; do
+            has "$notice" "$want" "review notice rule"
+          done
+          has "$(section roles/pm/SKILL.md '## 3\. ' '## 4\. ')" 'without waiting for the other reviews' "PM review"
+          has "$(section roles/pm/SKILL.md '### Automatic release mode$' '### Status on demand$')" 'without waiting for them or for the technical review' "release mode"
+          has "$(grep '^| `before-pm-review`' contracts/extra-roles.md)" 'in parallel with the technical review and the PM' "before-pm-review entry point"
+          # The next card starts while a PR is in review, inside or outside a release.
+          wip=$(section roles/tech-lead/SKILL.md '## WIP = 1: one development at a time$' '### During a release$')
+          for want in 'does not hold the next card, inside or outside a release' 'does not depend on an unmerged one' '**One development at a time**' '**Fixes first:**'; do
+            has "$wip" "$want" "next card rule"
+          done
+          queue=$(section roles/pm/SKILL.md '### Automatic queue after plan approval' '### Automatic release mode$')
+          for want in 'This happens when a PR enters review' 'without waiting for the merge' 'Never dispatch the same card twice'; do
+            has "$queue" "$want" "PM queue"
+          done
+          guide=$(cat bot-factory/README.md)
+          for want in 'send one review notice with the PR link and the full head SHA' 'start the next released and independent card, inside or outside a release' \
+                      'add the screenshots, HTML and CSS to the card body'; do
+            has "$guide" "$want" "bot-factory templates"
+          done
+          for f in README.md contracts/extra-roles.md plugins/board/README.md roles/pm/SKILL.md; do
+            grep -qF 'review notice' "$f" || { echo "$f does not name the review notice"; exit 1; }
+          done
+          for f in README.md bot-factory/README.md roles/role-builder/SKILL.md; do
+            grep -qF 'pm/SKILL.md#team-cycle' "$f" || { echo "$f does not point to the team cycle"; exit 1; }
+          done
+          # Markdown only: the description in settings.schema.json is kept as it is.
+          old="after the \[?technical review\]?(\([^)]*\))? (approve|and before)|before the PM's review|before it reaches a .before-pm-review. role or the PM\*\*"
+          old="$old|steps 8 to 10 wait|hands? (the PR over|the PR to the PM|over (a|each) PR) (only after|without|with the)|(PR|it) reaches (you|the PM)( or the designer)? without"
+          old="$old|take the Intent and the mock|(mock|it) to you for approval|same (approval )?rule the project (already )?uses for the plan|(mock|it) is approved by the user, or by the PM when|approve the mock yourself"
+          old="$old|(never create, move or edit cards|to the code, no board access|change the board, and)|during a release, an item handed over|start the next independent card of the list while"
+          if grep -rniE --include='*.md' -- "$old" README.md roles contracts plugins bot-factory harnesses subagents; then
+            echo "text describes the old review order, the mock through the PM or the old next-card rule"; exit 1
+          fi
+          echo "ok   the mock, the parallel reviews, the joined round and the next card are in the contracts"
 
       - name: Card evidence rule is stated once and the roles point to it
         run: |

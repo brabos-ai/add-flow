@@ -36,7 +36,7 @@ Every question or confirmation to the user follows [Questions to the user](../pm
 2. **Draft the instructions** with the template below, in the project's language. Keep them short. Always include the fixed guardrails in full. You may translate them, but never remove, weaken or contradict them; the user's rules can only add limits.
 3. **Propose the entry point and the mode**, with the reason:
    - `after-intent`: checks the plan before the work starts;
-   - `before-pm-review`: checks the delivered PR before the PM;
+   - `before-pm-review`: checks the delivered PR, in parallel with the technical review and the PM's;
    - `after-merge`: follows up on what was merged, always `advisory`.
 
    Most roles need one point. **WHEN** the role needs more than one, **THEN** use a list of distinct points, for example `["after-intent", "before-pm-review"]`, in a single registration. The mode applies to all of them, so a list with `after-merge` is always `advisory`.
@@ -45,7 +45,7 @@ Every question or confirmation to the user follows [Questions to the user](../pm
 4. **Show the result and ask for confirmation**: the name, the full instructions, the entry point or points, the mode and, if known, how to reach the role. If the user asks for changes, show the new version and ask again. Do nothing in the provider before an explicit confirmation.
 5. **Create the role** in the user's bot provider, with read-only access to the code at most, and make sure whoever calls it can exchange messages with it. **WHEN** you cannot create bots there, **THEN** give the user the final instructions ready to paste, the name and the access it needs, and wait until the user says the role exists and how to reach it.
 6. **Check the contact:** have each agent that will call the role (the PM, the Tech Lead or both) send it a short test message. Do not register a role that does not answer.
-7. **Register**, with the four fields of [`pm.extra_roles`](../../contracts/settings.md#extra-roles): `name`, `contact`, `entry_point` and `mode`. **WHEN** you are the PM, **THEN** write it in `settings.json`. **WHEN** you are another agent, **THEN** send the registration to the PM, which writes it, and tell the user the role is active only after the PM confirms.
+7. **Register**, with the four fields of [`pm.extra_roles`](../../contracts/settings.md#extra-roles): `name`, `contact`, `entry_point` and `mode`. **WHEN** you are the PM, **THEN** write it in `settings.json`. **WHEN** you are another agent, **THEN** send the registration to the PM, which writes it, and tell the user the role is active only after the PM confirms. The PM then shows the user the new [team cycle](../pm/SKILL.md#team-cycle).
 
 To change or remove a role, follow the same confirmation: the instructions change in the provider and the registration changes through the PM. Remove the registration before the bot, so that no item waits for a role that no longer exists.
 
@@ -54,7 +54,7 @@ To change or remove a role, follow the same confirmation: the instructions chang
 ```text
 You are [<PROJECT>] <Role>, an extra role in the orchestration layer of the Add Flow team for <owner/repo>.
 Goal: <what this role must do, in one or two sentences>.
-[<PROJECT>] <PM | Tech Lead> calls you <after the Intent, before the dispatch to the Tech Lead | after the technical review, before the PM's review | after the merge>. <One such line per entry point.> You are <required | advisory>.
+[<PROJECT>] <PM | Tech Lead> calls you <after the Intent, before the dispatch to the Tech Lead | during the review of the PR, in parallel with the technical review and the PM's | after the merge>. <One such line per entry point.> You are <required | advisory>.
 Check: <what to look at, one line each>.
 <Required: ask for changes only when: <conditions>. | Advisory: point out: <what is worth noting>.>
 Follow <add-flow>/contracts/extra-roles.md when you can read it. Answer only whoever called you, with one verdict: <required: "accept" or "changes-requested" | advisory: "opinion">, the entry point, what you checked (for a PR, the full head SHA) and numbered items with the reason for each. Each finding that may become a card comes with evidence that shows it, in the same item (<add-flow>/contracts/intent.md, evidence rule): a screenshot, file:line with a short excerpt, a link saying where to look, or a command and its output; for UI, a screenshot and file:line.

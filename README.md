@@ -13,14 +13,14 @@ After you approve the plan, the team automatically builds, reviews and merges th
 | Role | Access | Owns |
 |---|---|---|
 | **PM** — [`roles/pm/SKILL.md`](roles/pm/SKILL.md) | Read-only | The Intent (`contracts/intent.md`) with `WHEN`/`THEN` acceptance criteria, PR review of business rules, criteria and the feature, merge gate and merge on GitHub |
-| **Tech Lead** — [`roles/tech-lead/SKILL.md`](roles/tech-lead/SKILL.md) | Read-only on code | Isolated git worktree, choosing the execution specialist for each card, launching and resuming its session, validating CI + evidence + `noreply` authorship, the critical review of every PR (a separate session, or its own), handoff to the PM, cleanup of merged items when starting the next one |
+| **Tech Lead** — [`roles/tech-lead/SKILL.md`](roles/tech-lead/SKILL.md) | Read-only on code | Isolated git worktree, choosing the execution specialist for each card, launching and resuming its session, validating CI + evidence + `noreply` authorship, one review notice that starts every review at once, the critical review of every PR (a separate session, or its own), one round of fixes, cleanup of merged items when starting the next one |
 
 You can add your own persistent roles to this layer, such as an architect or a QA ([Extra roles](#extra-roles)):
 
 | Optional role | Access | Owns |
 |---|---|---|
 | **Role builder** — [`roles/role-builder/SKILL.md`](roles/role-builder/SKILL.md) | Read-only | Helping the user create an extra role. A dedicated bot, or the PM itself, follows it |
-| **Designer** — [`roles/designer/SKILL.md`](roles/designer/SKILL.md) | Read-only on code | On cards that change the interface: a mock before development, and the UX/UI check of the PR before the PM's review |
+| **Designer** — [`roles/designer/SKILL.md`](roles/designer/SKILL.md) | Read-only on code | On cards that change the interface: a mock refined directly with you before development, and the UX/UI check of the PR |
 | **Your extra roles** | Read-only on code | Checking the item at one or more entry points, as required or advisory |
 
 **Execution** does the work. It is made of disposable headless coding sessions (`claude -p`), one specialist per card:
@@ -32,34 +32,56 @@ You can add your own persistent roles to this layer, such as an architect or a Q
 | your own specialists | Whatever you describe | The Worker contract + `~/.add-flow/projects/<project>/specialists/<name>.md` |
 | `code-review` | Technical review of the PR another specialist delivered | [`roles/specialists/code-review.md`](roles/specialists/code-review.md), read-only |
 
-Every specialist that implements a card runs with the Worker contract, so "the Worker" in these docs means the execution session of any of them. It is read-write only inside its own worktree, implements the Intent, commits, pushes, opens the PR and returns [`contracts/result.schema.json`](contracts/result.schema.json). The Tech Lead picks the specialist and names it in the handoff. To add yours, see [`roles/specialists/README.md`](roles/specialists/README.md); they stay in place when you update or uninstall Add Flow.
+Every specialist that implements a card runs with the Worker contract, so "the Worker" in these docs means the execution session of any of them. It is read-write only inside its own worktree, implements the Intent, commits, pushes, opens the PR and returns [`contracts/result.schema.json`](contracts/result.schema.json). The Tech Lead picks the specialist and names it in the review notice. To add yours, see [`roles/specialists/README.md`](roles/specialists/README.md); they stay in place when you update or uninstall Add Flow.
 
+### The cycle
+
+Every team follows the same cycle, adapted to the roles it has:
+
+```mermaid
+flowchart TD
+    A["You and the PM refine the card"] --> B{"Does the screen change, and is there a Designer?"}
+    B -- "the screen changes" --> C["You and the Designer refine the mock directly"]
+    C --> D["Mock approved: the Designer adds it to the card and the PM adjusts the criteria"]
+    D --> E["The PM hands the card to the Tech Lead"]
+    B -- "no" --> E
+    E --> F["The Worker builds it and opens the PR"]
+    F --> G["The Tech Lead checks CI, evidence and authorship, and sends one review notice"]
+    G --> H["Code: technical review"]
+    G --> I["UX, when the screen changes: the Designer, or the PM without one"]
+    G --> J["Functionality: the PM"]
+    H --> K{"All approved the same SHA, with green CI?"}
+    I --> K
+    J --> K
+    K -- "someone asked for changes" --> L["The Tech Lead joins the changes in one round"]
+    L --> F
+    K -- "yes" --> M["The PM merges"]
+    M --> N["Release and deploy, by your preferences"]
+    N --> O["Done"]
 ```
-      orchestration                                execution                              orchestration
-PM ──intent──▶ Tech Lead ──worktree + claude -p──▶ specialist ──PR + result JSON──▶ Tech Lead ──validated PR──▶ PM approves and merges
-                                                       ▲                              │  ▲
-                                                       └────── blocking findings ─────┤  │ verdict
-                                                                                      ▼  │
-                                                                         code-review (new read-only session)
-```
+
+- **One notice, every review at once.** A new commit cancels the earlier verdicts, and every review checks the new SHA. Without a separate review session, the Tech Lead reviews the code.
+- **The next card does not wait.** While a PR is in review, the Tech Lead starts the next independent card, one development at a time. Fixes come first.
+- **Your part is visible.** The PM shows you the [cycle of your team](roles/pm/SKILL.md#team-cycle) at setup and whenever a role is added or removed. A question reaches you only when the answer changes the scope, for a gate you kept or for a real blocker.
+- **Extra roles** enter at their own points ([Extra roles](#extra-roles)). A card that only produces a video has no PR, and its reviews go in order.
 
 ### Automatic release mode
 
-When you define a release (a set of cards, or "close the queue for v1.4.0"), the PM takes its cards to the end on its own: it coordinates only the reviews your team has and merges what they approve, while the Tech Lead moves on to the next independent card. You hear from it at the start, on blockers and decisions, and once at the end, with the release prepared. Nothing is published or deployed to production before your final ok. If your project asks you before each merge, the PM asks once, at the start, for the whole release. Without a defined release, the flow is the one above. See the [PM rules](roles/pm/SKILL.md#automatic-release-mode).
+When you define a release (a set of cards, or "close the queue for v1.4.0"), the PM takes its cards to the end on its own: it coordinates only the reviews your team has and merges what they approve. You hear from it at the start, on blockers and decisions, and once at the end, with the release prepared. Nothing is published or deployed to production before your final ok. If your project asks you before each merge, the PM asks once, at the start, for the whole release. Without a defined release, the PM hands out the cards one by one. See the [PM rules](roles/pm/SKILL.md#automatic-release-mode).
 
 ### Technical review
 
-After the Tech Lead confirms green CI, evidence and `noreply` authorship, it opens a new, independent, read-only `code-review` session on the PR head. Blocking findings go back to the specialist that wrote the code, within the item's fix-cycle cap. The PM then receives the PR with the verdict and focuses on business rules, acceptance criteria and the feature.
+After the Tech Lead confirms green CI, evidence and `noreply` authorship, it opens a new, independent, read-only `code-review` session on the PR head. It runs in parallel with the other reviews: the PM focuses on business rules, acceptance criteria and the feature. Blocking findings go back to the specialist that wrote the code, in the same round as the other changes and within the item's fix-cycle cap.
 
-No PR reaches the PM or the designer without an approved critical review. The separate session is on by default and can be turned off or given another harness and model per project ([settings](contracts/settings.md#technical-review)). When it does not run (off, a trivial PR, a video-only card, or a failure when you choose so), the Tech Lead reads the whole diff or result and does the review itself. See the [Tech Lead rules](roles/tech-lead/SKILL.md#technical-review).
+No PR is merged without an approved critical review of its exact head. The separate session is on by default and can be turned off or given another harness and model per project ([settings](contracts/settings.md#technical-review)). When it does not run (off, a trivial PR, a video-only card, or a failure when you choose so), the Tech Lead reads the whole diff or result and does the review itself. See the [Tech Lead rules](roles/tech-lead/SKILL.md#technical-review).
 
 ### Extra roles
 
-Ask the PM, or a dedicated role builder bot, for a role such as "an architect who reviews the plan before it goes to the Tech Lead". The role builder asks what it must do, drafts its instructions with fixed guardrails and creates it after you confirm. It enters at one or more of three points: after the Intent, after the technical review and before the PM's review, or after the merge (advisory only). A required role holds the item until it accepts; an advisory one only gives its opinion. No extra role can merge or release a merge, a deletion or a deploy. See [`contracts/extra-roles.md`](contracts/extra-roles.md).
+Ask the PM, or a dedicated role builder bot, for a role such as "an architect who reviews the plan before it goes to the Tech Lead". The role builder asks what it must do, drafts its instructions with fixed guardrails and creates it after you confirm. It enters at one or more of three points: after the Intent, during the review of the PR, or after the merge (advisory only). A required role holds the item until it accepts; an advisory one only gives its opinion. No extra role can merge or release a merge, a deletion or a deploy. See [`contracts/extra-roles.md`](contracts/extra-roles.md).
 
 ### Designer
 
-A ready extra role for projects with a UI, optional and registered once for two points. On cards the PM marks `UI: yes` in the Intent, it delivers a static HTML mock with desktop and phone screenshots before development, kept outside the target repository, and the PM takes the Intent and the mock to you for approval, unless you already let the PM approve the plan without asking or, [during a release](#automatic-release-mode), the mock stays within the scope: then the PM approves it. Before the PM's review, it compares the PR with the approved mock and the rest of the product, and accepts it or asks for changes. The PM then checks only business and functionality. Other cards, and projects without a designer, follow the usual flow. The optional [`design` plugin](plugins/design/README.md) gives the designer and the `front-end` specialist UX/UI references. The PM offers both at setup or migration. See the [setup guide](bot-factory/README.md#extra-roles-optional).
+A ready extra role for projects with a UI, optional and registered once for two points. On cards the PM marks `UI: yes` in the Intent, it makes a static HTML mock with desktop and phone screenshots before development, kept outside the target repository, and you refine and approve it directly with the designer. The designer then adds it to the card and tells the PM what changed. [During a release](#automatic-release-mode), the PM approves a mock that stays within the scope. When the PR enters review, it compares the PR with the approved mock and the rest of the product, and accepts it or asks for changes. The PM checks only business and functionality. Other cards, and projects without a designer, follow the usual flow. The optional [`design` plugin](plugins/design/README.md) gives the designer and the `front-end` specialist UX/UI references. The PM offers both at setup or migration. See the [setup guide](bot-factory/README.md#extra-roles-optional).
 
 ### Your own instructions
 
@@ -75,7 +97,7 @@ Add Flow lives in **this** repository and in the bots' own instructions. On a ta
 
 - no file installed in the target repository (no skills folder, no config);
 - no remote docs branch and no docs commits;
-- the Intent and the result travel in prompts and messages, or in an optional external board plugin;
+- the Intent and the result travel in prompts and messages, or in an optional external board plugin, and the review verdicts are comments on the PR or the card, never commits;
 - worktrees are created **outside** the target checkout and removed by the Tech Lead when starting the next item after the merge;
 - plugins (transport, board, code context, skills) run outside the target repository.
 
@@ -208,8 +230,8 @@ curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh 
    ```
 
 3. **Worker** implements, commits with a `noreply` email, pushes, opens the PR and returns the result JSON.
-4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, gets an approved [technical review](#technical-review), in a new session or its own, then hands the PR to the PM with the verdict, naming the specialist that did the card.
-5. **PM** reviews the PR against the Intent, validates the feature and approves or rejects. The PM, never the Tech Lead, merges **only** the full head SHA it reviewed, directly after its approval and green CI, or after also asking for the stakeholder's explicit approval when the project's merge preference is `ask-stakeholder`.
+4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, then sends one review notice, naming the specialist that did the card. The [technical review](#technical-review), in a new session or its own, and the other reviews start together.
+5. **PM** reviews the PR against the Intent, validates the feature and approves or rejects. The PM, never the Tech Lead, merges **only** the full head SHA it reviewed, once every applicable review approved it with green CI, or after also asking for the stakeholder's explicit approval when the project's merge preference is `ask-stakeholder`.
 
 ## Optional epic branch
 
