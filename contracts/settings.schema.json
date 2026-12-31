@@ -489,7 +489,7 @@
           ]
         },
         "technical_review": {
-          "description": "Independent technical review of each non-trivial PR. Optional: when missing, the review is on, with the Worker harness and its default model.",
+          "description": "Separate session that reviews each non-trivial PR; when it does not run, the Tech Lead does the review. Optional: when missing, the session is on, with the Worker harness and its default model.",
           "type": "object",
           "additionalProperties": false,
           "dependentRequired": {
@@ -502,7 +502,7 @@
           },
           "properties": {
             "enabled": {
-              "description": "Missing means true. false turns the technical review off for the project.",
+              "description": "Missing means true. false turns the separate session off for the project: the Tech Lead does the critical review itself.",
               "type": "boolean",
               "default": true
             },

@@ -31,7 +31,7 @@ PR="<n>"
 BASE="<pr-base-branch>"
 HEAD_SHA="<full head sha>"
 INTENT="<intent-file>"            # absolute path, outside the target repository
-PREVIOUS=""                       # absolute path of the previous verdict JSON, if any
+PREVIOUS=""                       # absolute path of the previous verdict JSON, or of the Tech Lead's own review record, if any
 SCREENS=""                        # absolute path of the item's screenshot folder, if any
 REPO_LANGUAGE=""                  # pm.preferences.repo_language, if set
 MODEL="<model>"
@@ -100,7 +100,7 @@ cd "$TARGET"
 
 Do not use permission-bypass flags or fall back to a command that is not read-only.
 
-<a id="in-the-background"></a>**In the background:** [during a release](../tech-lead/SKILL.md#during-a-release), you do not wait for the verdict. Run the same step 2 command, unchanged, in a named `tmux` session. A new session does not inherit the unexported variables of your shell, so pass them:
+<a id="in-the-background"></a>**In the background:** [during a release](../tech-lead/SKILL.md#during-a-release), you may start the next independent card while this review runs; the PR waits for the verdict. Run the same step 2 command, unchanged, in a named `tmux` session. A new session does not inherit the unexported variables of your shell, so pass them:
 
 ```sh
 tmux new-session -d -s "review-<id>-<slug>" \
@@ -150,7 +150,7 @@ git -C "$TARGET" worktree remove --force "$REVIEW/wt"
 rm -rf "$REVIEW"
 ```
 
-A failure in any step is a [failed review](../tech-lead/SKILL.md#failed-review): never use its verdict and never skip it silently.
+A failure in any step is a [failed review](../tech-lead/SKILL.md#failed-review): never use its verdict and never hand the PR over without a review.
 
 ## Reviewer instructions
 

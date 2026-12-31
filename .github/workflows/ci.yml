@@ -1353,6 +1353,33 @@ jobs:
           grep -qF 'follow "Automatic release mode" in the PM role' bot-factory/README.md
           grep -qF 'follow "During a release" in the Tech Lead role' bot-factory/README.md
 
+      - name: No PR leaves the Tech Lead without an approved critical review
+        run: |
+          set -euo pipefail
+          has() { grep -qF -- "$2" <<<"$1" || { echo "critical review rule lacks: $2"; exit 1; }; }
+          tl=$(cat roles/tech-lead/SKILL.md)
+          rule=$(sed -n '/^## Technical review$/,/^## Extra roles before the PM$/p' roles/tech-lead/SKILL.md)
+          for want in 'needs an approved critical review before it reaches a `before-pm-review` role or the PM' 'No setting, PR size, failure or release removes this rule' \
+                      'no PR:** you review the result' 'is `false`, you review the PR' 'Trivial PR:** you review the PR' '### Your own review' 'Read the whole diff' \
+                      'and the review on the new head' 'Going on without a review is not an option' 'Technical review: tech-lead · approve · head'; do
+            has "$rule" "$want"
+          done
+          for point in Criteria Loopholes Coherence Gaps Bugs; do has "$rule" "**$point:**"; done
+          has "$tl" 'Only after `approve` on the exact head, hand the PR to the PM'
+          has "$tl" 'Hand off only with an approved [technical review]'
+          pm=$(cat roles/pm/SKILL.md)
+          has "$tl" 'do [your own review](#your-own-review), call the `before-pm-review` roles'
+          has "$rule" 'pass that file as its previous verdict'
+          has "$pm" 'hands the PR over only after the technical review approved its head'
+          has "$pm" 'Never offer to go on without a review'
+          has "$pm" 'there is no record with `approve` on the PR head'
+          has "$pm" 'no technical review record with `approve` for this exact result'
+          has "$(cat bot-factory/README.md)" 'Never hand over a PR or a video-only result without an approved review'
+          if grep -rniE 'without waiting for the (verdict|reviews)|continue without (it|the review)|recorded skip|review: skipped|there is no technical review\.' README.md roles contracts plugins bot-factory harnesses subagents; then
+            echo "text allows a PR without an approved critical review"; exit 1
+          fi
+          echo "ok   every PR and video-only result needs an approved critical review"
+
       - name: Card evidence rule is stated once and the roles point to it
         run: |
           set -euo pipefail
