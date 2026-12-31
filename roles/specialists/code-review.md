@@ -103,10 +103,10 @@ Do not use permission-bypass flags or fall back to a command that is not read-on
 <a id="in-the-background"></a>**In the background:** [during a release](../tech-lead/SKILL.md#during-a-release), you do not wait for the verdict. Run the same step 2 command, unchanged, in a named `tmux` session. A new session does not inherit the unexported variables of your shell, so pass them:
 
 ```sh
-tmux new-session -d -s "add-<id>-<slug>-review" \
+tmux new-session -d -s "review-<id>-<slug>" \
   env TARGET="$TARGET" REVIEW="$REVIEW" MODEL="$MODEL" EFFORT="$EFFORT" ADD_FLOW="$ADD_FLOW" \
   bash -c '<step 2 command>'
-tmux has-session -t "=add-<id>-<slug>-review"   # succeeds while the review is running
+tmux has-session -t "=review-<id>-<slug>"   # succeeds while the review is running
 ```
 
 Do steps 3 to 5 only after that session ends. Each review has its own `$REVIEW` from step 1. Before you reuse the shell for another review, note `TARGET`, `REVIEW` and `HEAD_SHA`, and set them again for steps 3 to 5.
