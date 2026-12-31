@@ -24,4 +24,4 @@ The installers copy this folder to `~/.add-flow/plugins/video/`. The Worker read
 
 The Worker produces the video in a folder outside the repository, granted by the Tech Lead like the screenshot folder, and returns the absolute paths of the MP4, poster and captions in `criteria[].evidence`. The video file does not go into git by default: it is hosted externally and the page references its URL. It goes into the repository only when the Intent explicitly allows it.
 
-A card that only produces a video, with no code change, returns its result without a PR. The Tech Lead validates it and hands it to the PM, who reviews and accepts the video.
+A card that only produces a video, with no code change, returns its result without a PR. The Tech Lead validates it, does the [critical review](../../roles/tech-lead/SKILL.md#your-own-review) and hands it to the PM, who reviews and accepts the video.

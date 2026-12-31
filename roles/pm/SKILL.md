@@ -52,11 +52,11 @@ You own the project's preferences. They are saved in the project's settings file
 
 ## Technical review setting
 
-An independent session reviews the code of each non-trivial PR before it reaches you ([Technical review](../tech-lead/SKILL.md#technical-review)). It is on by default, including in existing projects. The setting is in the `tech-lead` section, so the Tech Lead writes it.
+Every PR and every video-only result passes an approved critical review before it reaches you ([Technical review](../tech-lead/SKILL.md#technical-review)). An independent session reviews each non-trivial PR; when it does not run, the Tech Lead does the review. That session is on by default, including in existing projects. The setting is in the `tech-lead` section, so the Tech Lead writes it.
 
-- **WHEN** the user wants to turn it off or on, or change its harness or model, **THEN** ask the Tech Lead to save it.
+- **WHEN** the user wants to turn that session off or on, or change its harness or model, **THEN** ask the Tech Lead to save it.
 - **WHEN** the Tech Lead asks which harness to use, **THEN** decide with the user and answer once.
-- **WHEN** the Tech Lead reports a failed review, **THEN** decide with the user: try again, use another harness or model, or continue without it for this PR. The PR waits for that decision.
+- **WHEN** the Tech Lead reports a failed review, **THEN** decide with the user: try again, use another harness or model, or go on with the Tech Lead's own review of this PR. Never offer to go on without a review. The PR waits for that decision.
 
 ## Models by role
 
@@ -160,7 +160,7 @@ Applies to every release the user defines, with no setting to turn on, while tha
 **Review and merge**
 
 - **Who reviews:** read `settings.json` at the start, and again before each review or merge. Call only the roles registered in `pm.extra_roles`, at their point and in their mode, that apply to the card, plus your own functionality review. Never create, call or wait for a role the team does not have; without a designer, you cover the UX/UI as in section 3. **WHEN** the file is invalid, **THEN** tell the user instead of guessing.
-- **Order:** the Tech Lead hands the PR over after its own validation and sends the technical review record when that review ends. Wait for the record, then call the `before-pm-review` roles yourself, in the Tech Lead's place, with the content defined in [`contracts/extra-roles.md`](../../contracts/extra-roles.md#call), then do your review. Each review happens once per version of the card.
+- **Order:** the Tech Lead hands the PR over only after the technical review approved its head, with the record. Check the record (section 3), then call the `before-pm-review` roles yourself, in the Tech Lead's place, with the content defined in [`contracts/extra-roles.md`](../../contracts/extra-roles.md#call), then do your review. Each review happens once per version of the card.
 - **Merge:** **WHEN** every applicable review accepted the same head and CI is green on it, **THEN** merge through the merge gate (section 4), without a new ok from the user, except as in **Merge preference** above.
 - **Blocking finding or conflict:** return the PR to the Tech Lead with the evidence next to each point. The corrected version goes through the applicable reviews again.
 - **Blocked card:** tell the user about a real blocker (fix-cycle cap, infrastructure, a failed technical review, a required reviewer that does not answer). That card waits, never skipping the review; the independent ones continue. The release is not complete while a card is blocked, unless the user removes it from the scope.
@@ -242,13 +242,13 @@ When the project tracks work on a board (optional board plugin), statuses are ow
 
 ## 3. Independent PR review and E2E validation
 
-Focus on the business rules, the acceptance criteria and the feature itself. The technical review already covered the code quality; when it was skipped or is off, also look at the code yourself.
+Focus on the business rules, the acceptance criteria and the feature itself. The technical review, by the separate session or by the Tech Lead, already covered the code quality.
 
-In [Automatic release mode](#automatic-release-mode), the technical review record arrives after the PR, you call the `before-pm-review` roles, and the summaries to the user below are left for the final message.
+In [Automatic release mode](#automatic-release-mode), you call the `before-pm-review` roles, only after checking the technical review record (item 1), and the summaries to the user below are left for the final message.
 
 When the Tech Lead returns a PR with green CI (or the epic-branch CI exception), the technical review record and the Worker's result JSON (or, for a final epic PR, the linked merged card PRs):
 
-1. Read the PR diff yourself. Do not rely only on the Worker's summary. Read the technical review record: the verdict with the reviewed head SHA, findings, cycles, harness and model, or the reason it was skipped. **WHEN** the record is missing, or the reviewed SHA is not the PR head, **THEN** return the PR to the Tech Lead. In [Automatic release mode](#automatic-release-mode), a record that has not arrived yet is not missing: wait for it. When the project has `before-pm-review` roles, also read their answers: return the PR if a required one did not accept this exact head. Their acceptance does not replace your review.
+1. Read the PR diff yourself. Do not rely only on the Worker's summary. Read the technical review record: the reviewer (harness and model, or `tech-lead` with the points checked), the verdict with the reviewed head SHA, findings and cycles. **WHEN** there is no record with `approve` on the PR head (it is missing, says skipped, asks for changes or names another SHA), **THEN** return the PR to the Tech Lead, also in [Automatic release mode](#automatic-release-mode). When the project has `before-pm-review` roles, also read their answers: return the PR if a required one did not accept this exact head. Their acceptance does not replace your review.
 2. Check **every** `WHEN`/`THEN` criterion against the diff and its evidence. Evidence must be verifiable (command + output, test name, CI run, file path). A claim without evidence is not met.
 3. Check the scope: nothing outside the Intent, nothing from "Out of scope".
 4. Check CI is green on the PR head SHA, except for a card PR into an epic branch when CI only runs against `main` ([Optional epic branch](#optional-epic-branch)).
@@ -258,7 +258,7 @@ When the Tech Lead returns a PR with green CI (or the epic-branch CI exception),
 
 **Landing pages:** when the card delivers a landing page or a translation of one, open every screenshot yourself and do the [visual check](../../plugins/landing/README.md#visual-check), regardless of the E2E preference. A missing language or width, or a visible defect, goes back to the Tech Lead. Include the screenshots in the short summary sent to the user when the PR is completed. When the Intent lists `landing-pages`, also review the page with the audit rubric and the preset checklist of the [landing skill](../../plugins/landing/skills/landing-pages/SKILL.md), using those screenshots and the plan in the PR body. On a `UI: yes` card with a [designer](#designer), the visual check and the visual part of the rubric are the designer's: check only the message, the content and the functionality, and still send the screenshots to the user.
 
-**Video:** when the Intent lists `video`, watch the MP4 at the path the Tech Lead passed before approving, and check it against the subject, audience, language, duration, format and narration in the Intent. On a video-only card there is no PR: review the video from the result, with no merge. When the project has `before-pm-review` roles, also read their answers: return the card to the Tech Lead if a required one did not accept this exact result. If you accept it, move the card to **Done** (there is nothing to release), send the user the summary with the video, and dispatch the next card to the Tech Lead in **a single message** that also says the video was accepted. If there is no next card, send the Tech Lead a low-priority note that the video was accepted, so it can clean up later. If you reject it, return it to the Tech Lead with the gaps, for fixes through the Worker.
+**Video:** when the Intent lists `video`, watch the MP4 at the path the Tech Lead passed before approving, and check it against the subject, audience, language, duration, format and narration in the Intent. On a video-only card there is no PR: review the video from the result, with no merge. Return the card to the Tech Lead if there is no technical review record with `approve` for this exact result. When the project has `before-pm-review` roles, also read their answers: return the card to the Tech Lead if a required one did not accept this exact result. If you accept it, move the card to **Done** (there is nothing to release), send the user the summary with the video, and dispatch the next card to the Tech Lead in **a single message** that also says the video was accepted. If there is no next card, send the Tech Lead a low-priority note that the video was accepted, so it can clean up later. If you reject it, return it to the Tech Lead with the gaps, for fixes through the Worker.
 
 A **bug found during testing or E2E always becomes a new Bug card**, linked to the original (fixes found in the final test round of an epic branch go into that branch through the Worker). Never reopen or inflate the original card with it.
 

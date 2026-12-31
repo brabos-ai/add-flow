@@ -49,7 +49,7 @@ When the board has a field for the card ID and one for the owner, the Tech Lead 
 |---|---|
 | Card created | PM writes the Intent in the body, sets type, priority and release/epic, status Backlog, then Ready when no required [evidence](../../contracts/intent.md#evidence) is missing and Open questions is `None` |
 | Start | Tech Lead assigns the ID, writes it and the owner in their fields when they exist, moves the card to In progress and sets the next step |
-| PR opened | Tech Lead adds the PR link; after its validation and the technical review ([during a release](../../roles/tech-lead/SKILL.md#during-a-release), without waiting for the verdict), moves to In review (or updates the next step), and sets the next step |
+| PR opened | Tech Lead adds the PR link; after its validation and an approved [technical review](../../roles/tech-lead/SKILL.md#technical-review), also during a release, moves to In review (or updates the next step), and sets the next step |
 | Review | PM approves or requests changes; on changes requested, the card returns to In progress with the next step naming the fix |
 | Merge | PM moves the card to Awaiting release. For a card merged into `epic/<slug>`, PM keeps it In progress with a next step saying it is waiting for the final merge; all cards of the epic move to Awaiting release after the final merge |
 | Release | PM moves the card to Done after release and E2E validation (per the E2E preference) |

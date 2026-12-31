@@ -11,10 +11,10 @@ An extra role enters at one or more of these points. `entry_point` holds one of 
 | `entry_point` | When | Called by | `mode` |
 |---|---|---|---|
 | `after-intent` | After the Intent is written, and after the [adversarial planning review](../plugins/adversarial-review/README.md) when it runs, before the dispatch to the Tech Lead | PM | `required` or `advisory` |
-| `before-pm-review` | After the Tech Lead's validation and the [technical review](../roles/tech-lead/SKILL.md#technical-review) (or its recorded skip), before the PM's review | Tech Lead | `required` or `advisory` |
+| `before-pm-review` | After the Tech Lead's validation and the [technical review](../roles/tech-lead/SKILL.md#technical-review) approved the exact head, before the PM's review | Tech Lead | `required` or `advisory` |
 | `after-merge` | After the merge into the project's base branch, as follow-up. For an epic, after its final PR | PM | `advisory` only |
 
-`before-pm-review` applies to every PR handed to the PM, including card PRs into an epic branch and the epic's final PR. On a video-only card there is no PR or head: the role checks the result and the video files, after the Tech Lead validates them. The same rules apply, with each new result in place of a new head. `after-merge` does not apply.
+`before-pm-review` applies to every PR handed to the PM, including card PRs into an epic branch and the epic's final PR. On a video-only card there is no PR or head: the role checks the result and the video files, after the Tech Lead validates them and approves them in its [own review](../roles/tech-lead/SKILL.md#your-own-review). The same rules apply, with each new result in place of a new head. `after-merge` does not apply.
 
 During a release the user defined, the PM calls the `before-pm-review` roles in the Tech Lead's place, and returns their changes to the Tech Lead; it also approves the mocks within the scope itself ([Automatic release mode](../roles/pm/SKILL.md#automatic-release-mode)). Apart from these and the landing page review in [Designer](#designer), this file does not change.
 
@@ -26,7 +26,7 @@ Reach the role through its `contact` and send links instead of copies:
 
 - the card or Intent, the entry point and the `mode`;
 - at `after-intent`: the record of the planning review, if there was one;
-- at `before-pm-review`: the PR URL, the full head SHA, the result JSON and the technical review record; on a video-only card, the result JSON and the video paths;
+- at `before-pm-review`: the PR URL, the full head SHA, the result JSON and the technical review record; on a video-only card, the result JSON, the technical review record and the video paths;
 - at `after-merge`: the PR URL and the merge commit.
 
 Never send secrets.
@@ -50,7 +50,7 @@ An answer that is unclear, or about another head or result, is not an acceptance
 
 - **`changes-requested`:** the item goes back to whoever called the role, who sends it through the previous step: the PM refines the Intent at `after-intent`; the Tech Lead sends the changes to the execution specialist at `before-pm-review`. The item does not advance until the role accepts or the item's cycle cap is reached.
 - **Cycles:** each return is one cycle in the item's single cap (3, or the lower `pm.preferences.fix_cycle_cap`), shared with its other fix cycles. The PM tells the Tech Lead how many were used before the dispatch. When the cap is reached without an acceptance, the item is blocked and reported with the diagnostic.
-- **New version:** an acceptance is valid only for what was checked. When the Intent changes at `after-intent`, or the head (or the result of a video-only card) changes at `before-pm-review`, every required role of that point checks the new version. On a new head, the Tech Lead's validation and the technical review come first; a technical review that is off or was skipped follows its [own rules](../roles/tech-lead/SKILL.md#when-the-head-changes).
+- **New version:** an acceptance is valid only for what was checked. When the Intent changes at `after-intent`, or the head (or the result of a video-only card) changes at `before-pm-review`, every required role of that point checks the new version. On a new head or result, the Tech Lead's validation and an approved [technical review](../roles/tech-lead/SKILL.md#technical-review) come first.
 - **Outside the Intent:** a requested change that alters the scope or the acceptance criteria goes to the PM, who decides with the user. It never goes straight to the execution specialist.
 - **No answer:** when the role does not answer or cannot be reached, the item does not advance. The Tech Lead reports the blocker to the PM; the PM reports it to the user. Only the user can decide to replace the role, make it advisory or remove it. This is not a cycle.
 

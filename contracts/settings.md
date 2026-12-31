@@ -119,11 +119,11 @@ The second one is the ready [designer](extra-roles.md#designer), registered once
 
 ### Technical review
 
-`tech-lead.technical_review` configures the independent review of each non-trivial PR ([Technical review](../roles/tech-lead/SKILL.md#technical-review)). The Tech Lead writes it. The whole object and each field are optional:
+`tech-lead.technical_review` configures the separate session that reviews each non-trivial PR ([Technical review](../roles/tech-lead/SKILL.md#technical-review)). The Tech Lead writes it. The whole object and each field are optional:
 
 | Field | Meaning | When missing |
 |---|---|---|
-| `enabled` | `false` turns the review off for the project | on, also in existing projects |
+| `enabled` | `false` turns the separate session off for the project: the Tech Lead does the critical review itself | on, also in existing projects |
 | `harness` | `claude-code` or `antigravity` | the project's Worker harness |
 | `model` | Model alias or ID accepted by that harness | the strong tier of that harness ([`models.md`](models.md)) |
 | `effort` | Effort for the saved `model`, `claude-code` only | none is passed for a saved `model` |

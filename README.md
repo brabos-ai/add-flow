@@ -13,7 +13,7 @@ After you approve the plan, the team automatically builds, reviews and merges th
 | Role | Access | Owns |
 |---|---|---|
 | **PM** — [`roles/pm/SKILL.md`](roles/pm/SKILL.md) | Read-only | The Intent (`contracts/intent.md`) with `WHEN`/`THEN` acceptance criteria, PR review of business rules, criteria and the feature, merge gate and merge on GitHub |
-| **Tech Lead** — [`roles/tech-lead/SKILL.md`](roles/tech-lead/SKILL.md) | Read-only on code | Isolated git worktree, choosing the execution specialist for each card, launching and resuming its session, validating CI + evidence + `noreply` authorship, launching the independent technical review, handoff to the PM, cleanup of merged items when starting the next one |
+| **Tech Lead** — [`roles/tech-lead/SKILL.md`](roles/tech-lead/SKILL.md) | Read-only on code | Isolated git worktree, choosing the execution specialist for each card, launching and resuming its session, validating CI + evidence + `noreply` authorship, the critical review of every PR (a separate session, or its own), handoff to the PM, cleanup of merged items when starting the next one |
 
 You can add your own persistent roles to this layer, such as an architect or a QA ([Extra roles](#extra-roles)):
 
@@ -51,7 +51,7 @@ When you define a release (a set of cards, or "close the queue for v1.4.0"), the
 
 After the Tech Lead confirms green CI, evidence and `noreply` authorship, it opens a new, independent, read-only `code-review` session on the PR head. Blocking findings go back to the specialist that wrote the code, within the item's fix-cycle cap. The PM then receives the PR with the verdict and focuses on business rules, acceptance criteria and the feature.
 
-It is on by default, skipped with a recorded reason for trivial PRs (at most 2 files, outside sensitive areas), and can be turned off or given another harness and model per project ([settings](contracts/settings.md#technical-review)). See the [Tech Lead rules](roles/tech-lead/SKILL.md#technical-review).
+No PR reaches the PM or the designer without an approved critical review. The separate session is on by default and can be turned off or given another harness and model per project ([settings](contracts/settings.md#technical-review)). When it does not run (off, a trivial PR, a video-only card, or a failure when you choose so), the Tech Lead reads the whole diff or result and does the review itself. See the [Tech Lead rules](roles/tech-lead/SKILL.md#technical-review).
 
 ### Extra roles
 
@@ -208,7 +208,7 @@ curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/main/install.sh 
    ```
 
 3. **Worker** implements, commits with a `noreply` email, pushes, opens the PR and returns the result JSON.
-4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, runs the [technical review](#technical-review) in a new session, then hands the PR to the PM with the verdict, naming the specialist that did the card.
+4. **Tech Lead** checks green CI, one piece of verifiable evidence per criterion, and `noreply` authorship on every commit, gets an approved [technical review](#technical-review), in a new session or its own, then hands the PR to the PM with the verdict, naming the specialist that did the card.
 5. **PM** reviews the PR against the Intent, validates the feature and approves or rejects. The PM, never the Tech Lead, merges **only** the full head SHA it reviewed, directly after its approval and green CI, or after also asking for the stakeholder's explicit approval when the project's merge preference is `ask-stakeholder`.
 
 ## Optional epic branch
