@@ -32,7 +32,7 @@ You can add your own persistent roles to this layer, such as an architect or a Q
 | **Code Reviewer**: [`roles/code-reviewer/SKILL.md`](roles/code-reviewer/SKILL.md) | Read-only | The technical review of every PR, as a permanent agent instead of a new session per PR |
 | **Your extra roles** | Read-only on code | Checking the item at one or more entry points, as required or advisory |
 
-**Execution** does the work. It is made of disposable headless coding sessions (`claude -p`), one specialist per card:
+**Execution** does the work. It is made of disposable coding sessions, one specialist per card:
 
 | Specialist | Use it for | Instructions |
 |---|---|---|
@@ -42,6 +42,10 @@ You can add your own persistent roles to this layer, such as an architect or a Q
 | `code-review` | Technical review of the PR another specialist delivered, when the team has no Code Reviewer | [`roles/specialists/code-review.md`](roles/specialists/code-review.md), read-only |
 
 Every specialist that implements a card runs with the Worker contract, so "the Worker" in these docs means the execution session of any of them. It is read-write only inside its own worktree, implements the Intent, commits, pushes, opens the PR and returns [`contracts/result.schema.json`](contracts/result.schema.json). The Tech Lead picks the specialist and names it in the review notice. To add yours, see [`roles/specialists/README.md`](roles/specialists/README.md); they stay in place when you update or uninstall Add Flow.
+
+### Claude Code in both layers
+
+Use it when the PM and the Tech Lead already run in Claude Code, for example as Claude Duet channels. The Tech Lead opens a [new session](harnesses/claude-code.md#new-session) for each card, and its first message loads the Worker contract, the specialist and the card's skills. In Claude Duet and on the web there is no server, no installation and no `claude -p`; in a terminal, the cards no longer need `claude -p`. The cycle, the reviews and the gates stay the same.
 
 ### The cycle
 
@@ -128,7 +132,7 @@ contracts/extra-roles.md     Extra orchestration roles: entry points, answers, r
 contracts/settings.md        Project settings: the one place where they live, and how they are read and written
 contracts/models.md          Default model tier of each role, per harness, and how to pin a version
 contracts/settings.schema.json Schema of the project settings (settings.json)
-harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
+harnesses/claude-code.md     Harness for Claude Code (new session or claude -p), the default
 harnesses/antigravity.md     Harness for Antigravity (agy -p)
 harnesses/codex.md           Harness for Codex (codex exec), from the official docs, not yet tested on a real machine
 plugins/README.md            Extension points: transport, board, code context, skills

@@ -1494,7 +1494,7 @@ jobs:
 
           # Execution: only providers with a harness file, which says whether it needs a machine.
           has(section(setup, "## 7. Choose who writes the code"), "Offer only providers that have a file in [`harnesses/`]", "do not use a list from memory", "ask for no server, user, path or installation", where="step 7")
-          line = re.compile(r"^\*\*Needs a machine:\*\* (yes|no)\. \*\*State:\*\* [^*]+\. \*\*Installer provider:\*\* `([a-z]+)`\.$", re.M)
+          line = re.compile(r"^\*\*Needs a machine:\*\* (yes|no)(?: [^*]+)?\. \*\*State:\*\* [^*]+\. \*\*Installer provider:\*\* `([a-z]+)`\.$", re.M)
           installer = read("install.sh")
           for h in harnesses:
               assert h in providers, f"{h} is not in the settings schema"

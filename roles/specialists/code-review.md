@@ -156,6 +156,20 @@ rm -rf "$REVIEW"
 
 A failure in any step is a [failed review](../tech-lead/SKILL.md#failed-review): never use its verdict, and the PR is never merged without a review.
 
+### In a new session
+
+**WHEN** the Tech Lead runs in Claude Code in Claude Duet or on the web and the review harness is `claude-code`, **THEN** the review is another new session, opened as in the [harness](../../harnesses/claude-code.md#new-session), never the Worker's and never a resume, with the first message below. In a terminal, use the command in [Run](#run), which already starts a new read-only session.
+
+```text
+Read whole, from <add-flow>, the "Reviewer instructions" of roles/specialists/code-review.md and contracts/review.schema.json, and send one line with what you loaded.
+PR: <link>. Head SHA: <full head sha>. Base branch: <base>. Intent: <text or link>. Previous verdict: <from the second review on>
+Check out that exact SHA and read the diff against the base: those Git commands are the only commands you run.
+Change nothing, push nothing and do not comment on the PR. Do not open the session that wrote the code.
+Your final message is the review JSON of contracts/review.schema.json.
+```
+
+It never gets the Worker's conversation or result. **WHEN** no new session can be opened, **THEN** a new read-only subagent gets the same message.
+
 ## Reviewer instructions
 
 You are the technical reviewer of a pull request that another session wrote. Your working directory is the repository at the PR head. The Intent, the previous verdict (if any) and the PR diff are below. Judge the technical quality of the change; the PM separately validates the business rules and the feature.

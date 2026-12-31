@@ -1,9 +1,47 @@
-# Harness: Claude Code (`claude -p`)
+# Harness: Claude Code
 
-**Needs a machine:** yes. **State:** tested. **Installer provider:** `claude`.
+**Needs a machine:** yes with `claude -p` or in a terminal; no in a [new session](#new-session) in Claude Duet or on the web. **State:** tested; new session in a terminal or on the web not tested yet. **Installer provider:** `claude`.
 
 It covers how the Tech Lead starts and resumes a disposable Worker session.
 The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md), used by every execution specialist that implements a card. The read-only technical review session has its own command in [`roles/specialists/code-review.md`](../roles/specialists/code-review.md#run).
+
+## New session
+
+Use it when the Tech Lead itself runs in Claude Code: it opens a new session of the platform for each card, without `claude -p`. With any other bot provider, the sections from [Rules](#rules) on apply unchanged.
+
+### In Claude Duet
+
+The Tech Lead is a channel and opens a thread, with `<id>-<slug>` as the title and the first message below as its text. The thread is a session of its own, with its own clone, and its thread id is the identifier.
+
+### In a terminal or on the web
+
+From the [official docs](https://code.claude.com/docs/en/agent-view), not tested yet.
+
+- **Terminal:** from the card's worktree, `claude --bg "<first message>" --model opus --effort low`. The identifier is the `sessionId` in `claude agents --json`, and `claude --resume <sessionId> --bg "<message>"` continues it. The permission flags of [2. Start the Worker](#2-start-the-worker) also apply: without them, the session stops at the first edit.
+- **Web:** the conversation of a [project](https://code.claude.com/docs/en/claude-projects) starts a thread per card.
+
+### First message
+
+```text
+Before anything else, read these files whole, from <add-flow>:
+- roles/worker/SKILL.md: your contract
+- roles/specialists/<specialist>.md: your focus, when it is not development
+- plugins/<plugin>/skills/<skill>/SKILL.md: one line per skill in the Intent
+- contracts/result.schema.json
+Then, before writing any code, send one line with what you loaded: Loaded: add-flow-worker, <specialist>, <skills>
+
+Repository: <owner/repo>. Base branch: <base>. Your branch: feat/<id>-<slug>. Commit email: <pm.commit_email>.
+<the prompt lines of the project, as in "2. Start the Worker">
+Intent: <text or link>
+Your final message is the result JSON of contracts/result.schema.json. After it, push nothing until I write to you.
+```
+
+`<add-flow>` is the installed kit or `https://raw.githubusercontent.com/brabos-ai/add-flow/main/`.
+
+### Follow up
+
+- The Tech Lead [validates the result](../roles/tech-lead/SKILL.md#3-validate-before-the-reviews) as always, and sends changes to that card's session by its identifier, never to the most recent one.
+- **WHEN** the platform cannot open a new session, **THEN** the Tech Lead uses a subagent with the same first message, in the card's worktree. **WHEN** that is not possible either, **THEN** it tells the PM.
 
 ## Rules
 

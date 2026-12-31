@@ -26,7 +26,7 @@ What runs or keeps files on the machine waits until there is one; the PM offers 
 - the user's own specialists: only the built-in ones are available;
 - the context plugins: save `none`;
 - the adversarial planning review: keep it off;
-- the separate technical review session: the Code Reviewer does the review or, with `tech-lead.technical_review.enabled` set to `false`, the Tech Lead;
+- the separate technical review session: it runs as usual when the Worker harness opens new sessions without a machine. Otherwise, the Code Reviewer does the review or, with `tech-lead.technical_review.enabled` set to `false`, the Tech Lead;
 - mocks and screenshots: in the place the user chooses, as in the [design folder](../roles/designer/SKILL.md#design-folder);
 - the update check: the agents read the current version of the kit.
 

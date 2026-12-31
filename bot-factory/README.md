@@ -16,7 +16,7 @@ Add Flow has two layers. **Orchestration** is made of persistent bots, the PM an
 | `[<PROJECT>] Designer` (optional, for projects with a UI) | `roles/designer/SKILL.md` | Read-only on code; writes mocks and screenshots in its design folder, and adds the approved mock to the card body |
 | `[<PROJECT>] Code Reviewer` (optional) | `roles/code-reviewer/SKILL.md` | Read-only; reads and comments PRs on GitHub |
 | Your own extra roles (optional) | Written with the role builder; flow rules in `contracts/extra-roles.md` | Read-only on code |
-| Execution specialist (`development`, `front-end` or your own) | `roles/worker/SKILL.md`, plus the focus of the specialist when it is not `development` (`roles/specialists/README.md`) | Not a persistent bot: a disposable `claude -p` session launched by the Tech Lead per Intent |
+| Execution specialist (`development`, `front-end` or your own) | `roles/worker/SKILL.md`, plus the focus of the specialist when it is not `development` (`roles/specialists/README.md`) | Not a persistent bot: a disposable session launched by the Tech Lead per Intent |
 | Execution specialist `code-review` | `roles/specialists/code-review.md` | Not a persistent bot: a disposable read-only session launched by the Tech Lead to review each non-trivial PR, when the team has no Code Reviewer |
 
 ## Manual steps (plan B)

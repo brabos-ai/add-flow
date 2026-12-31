@@ -87,7 +87,8 @@ The orchestration team is ready. Now ask which **execution provider** runs the c
 
 - **Offer only providers that have a file in [`harnesses/`](../harnesses/).** List that folder (from the raw address, open `https://github.com/brabos-ai/add-flow/tree/main/harnesses`, at the same version); do not use a list from memory. Say what the top of each file says: its state, such as not tested yet, and whether it needs a machine.
 - **Model:** follow the chosen harness and [`contracts/models.md`](../contracts/models.md). **WHEN** the harness has a model onboarding, **THEN** follow it. Otherwise use the defaults and ask nothing.
-- **WHEN** the chosen provider does not need a machine, **THEN** ask for no server, user, path or installation, and follow its file.
+- **WHEN** the provider's file has more than one mode, **THEN** offer the one that fits where the Tech Lead runs.
+- **WHEN** the chosen provider does not need a machine, **THEN** ask for no server, user, path or installation, and follow its file. The proof is one real session that the Tech Lead opens as that file says, which answers with what it loaded.
 - **WHEN** it needs one, **THEN** follow [`machine.md`](machine.md): it finds or helps choose the machine, prepares it and proves it with a real run.
 - **WHEN** there is no machine yet, the user leaves it for later or the proof has not passed, **THEN** the execution is pending: say so and go on. The team stays ready and the PM can refine cards. Tell the PM and the Tech Lead that the execution is pending, so that they record it: [no card starts](../roles/pm/SKILL.md#change-the-team) until it is ready.
 
