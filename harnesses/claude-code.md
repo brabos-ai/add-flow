@@ -17,7 +17,7 @@ The Tech Lead is a channel and opens a thread, with `<id>-<slug>` as the title a
 
 From the [official docs](https://code.claude.com/docs/en/agent-view), not tested yet.
 
-- **Terminal:** from the card's worktree, `claude --bg "<first message>" --model opus --effort low`. The identifier is the `sessionId` in `claude agents --json`, and `claude --resume <sessionId> --bg "<message>"` continues it.
+- **Terminal:** from the card's worktree, `claude --bg "<first message>" --model opus --effort low`. The identifier is the `sessionId` in `claude agents --json`, and `claude --resume <sessionId> --bg "<message>"` continues it. The permission flags of [2. Start the Worker](#2-start-the-worker) also apply: without them, the session stops at the first edit.
 - **Web:** the conversation of a [project](https://code.claude.com/docs/en/claude-projects) starts a thread per card.
 
 ### First message

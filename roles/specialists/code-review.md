@@ -158,7 +158,7 @@ A failure in any step is a [failed review](../tech-lead/SKILL.md#failed-review):
 
 ### In a new session
 
-**WHEN** the Tech Lead runs in Claude Code and the review harness is `claude-code`, **THEN** the review is another new session, opened as in the [harness](../../harnesses/claude-code.md#new-session), never the Worker's and never a resume, with this first message:
+**WHEN** the Tech Lead runs in Claude Code in Claude Duet or on the web and the review harness is `claude-code`, **THEN** the review is another new session, opened as in the [harness](../../harnesses/claude-code.md#new-session), never the Worker's and never a resume, with the first message below. In a terminal, use the command in [Run](#run), which already starts a new read-only session.
 
 ```text
 Read whole, from <add-flow>, the "Reviewer instructions" of roles/specialists/code-review.md and contracts/review.schema.json, and send one line with what you loaded.

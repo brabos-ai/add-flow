@@ -45,7 +45,7 @@ Every specialist that implements a card runs with the Worker contract, so "the W
 
 ### Claude Code in both layers
 
-Use it when the PM and the Tech Lead already run in Claude Code, for example as Claude Duet channels. The Tech Lead opens a [new session](harnesses/claude-code.md#new-session) for each card, and its first message loads the Worker contract, the specialist and the card's skills. In Claude Duet and on the web there is no server, no installation and no `claude -p`; in a terminal, only `claude -p` goes. The cycle, the reviews and the gates stay the same.
+Use it when the PM and the Tech Lead already run in Claude Code, for example as Claude Duet channels. The Tech Lead opens a [new session](harnesses/claude-code.md#new-session) for each card, and its first message loads the Worker contract, the specialist and the card's skills. In Claude Duet and on the web there is no server, no installation and no `claude -p`; in a terminal, the cards no longer need `claude -p`. The cycle, the reviews and the gates stay the same.
 
 ### The cycle
 
