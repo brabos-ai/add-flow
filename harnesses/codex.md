@@ -27,19 +27,21 @@ Used by the [setup](../bot-factory/machine.md) when it prepares the machine. **N
 - **Proof:** one real session, with `$CHECK` prepared as in [Proof](../bot-factory/machine.md#5-proof):
 
 ```bash
-cd "$CHECK/wt" && rm -f "$CHECK/result.json" &&
-  printf '%s\n' "Answer with exactly this text and nothing else: add-flow-ready" | codex exec \
-  -m gpt-6.2-sol \
-  --sandbox workspace-write \
-  -c sandbox_workspace_write.network_access=true \
-  -c approval_policy=never \
-  --output-schema "$CHECK/schema.json" \
-  -o "$CHECK/result.json" \
-  --json \
-  - > "$CHECK/events.jsonl" 2> "$CHECK/result.err"
-jq -e 'select(.type == "turn.completed")' "$CHECK/events.jsonl" > /dev/null &&
-  jq -e '.answer == "add-flow-ready"' "$CHECK/result.json" > /dev/null &&
-  echo "proof passed" || cat "$CHECK/events.jsonl" "$CHECK/result.err"
+cat "${CHECK:?}/prepared" && cd "$CHECK/wt" && {
+  rm -f "$CHECK/result.json" &&
+    printf '%s\n' "Answer with exactly this text and nothing else: add-flow-ready" | codex exec \
+    -m gpt-6.2-sol \
+    --sandbox workspace-write \
+    -c sandbox_workspace_write.network_access=true \
+    -c approval_policy=never \
+    --output-schema "$CHECK/schema.json" \
+    -o "$CHECK/result.json" \
+    --json \
+    - > "$CHECK/events.jsonl" 2> "$CHECK/result.err"
+  jq -e 'select(.type == "turn.completed")' "$CHECK/events.jsonl" > /dev/null &&
+    jq -e '.answer == "add-flow-ready"' "$CHECK/result.json" > /dev/null &&
+    echo "proof passed" || cat "$CHECK/events.jsonl" "$CHECK/result.err"
+}
 ```
 
 ## 1. Create the worktree

@@ -23,13 +23,15 @@ Used by the [setup](../bot-factory/machine.md) when it prepares the machine.
 - **Proof:** one real session, with `$CHECK` prepared as in [Proof](../bot-factory/machine.md#5-proof):
 
 ```bash
-cd "$CHECK/wt" && agy -p "Answer with exactly this text and nothing else: add-flow-ready" \
-  --model gemini-helium-xhigh \
-  --output-format json \
-  --json-schema "$CHECK/schema.json" \
-  --mode accept-edits > "$CHECK/result.json" 2> "$CHECK/result.err"
-jq -e '.structured_output.answer == "add-flow-ready"' "$CHECK/result.json" > /dev/null &&
-  echo "proof passed" || cat "$CHECK/result.json" "$CHECK/result.err"
+cat "${CHECK:?}/prepared" && cd "$CHECK/wt" && {
+  agy -p "Answer with exactly this text and nothing else: add-flow-ready" \
+    --model gemini-helium-xhigh \
+    --output-format json \
+    --json-schema "$CHECK/schema.json" \
+    --mode accept-edits > "$CHECK/result.json" 2> "$CHECK/result.err"
+  jq -e '.structured_output.answer == "add-flow-ready"' "$CHECK/result.json" > /dev/null &&
+    echo "proof passed" || cat "$CHECK/result.json" "$CHECK/result.err"
+}
 ```
 
 ## 1. Create the worktree

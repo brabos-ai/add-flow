@@ -24,13 +24,15 @@ Used by the [setup](../bot-factory/machine.md) when it prepares the machine.
 - **Proof:** one real session, with `$CHECK` prepared as in [Proof](../bot-factory/machine.md#5-proof):
 
 ```bash
-cd "$CHECK/wt" && CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "Answer with exactly this text and nothing else: add-flow-ready" \
-  --model opus --effort low \
-  --output-format json \
-  --json-schema "$(cat "$CHECK/schema.json")" \
-  --permission-mode acceptEdits > "$CHECK/result.json" 2> "$CHECK/result.err"
-jq -e '.is_error != true and .structured_output.answer == "add-flow-ready"' "$CHECK/result.json" > /dev/null &&
-  echo "proof passed" || cat "$CHECK/result.json" "$CHECK/result.err"
+cat "${CHECK:?}/prepared" && cd "$CHECK/wt" && {
+  CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "Answer with exactly this text and nothing else: add-flow-ready" \
+    --model opus --effort low \
+    --output-format json \
+    --json-schema "$(cat "$CHECK/schema.json")" \
+    --permission-mode acceptEdits > "$CHECK/result.json" 2> "$CHECK/result.err"
+  jq -e '.is_error != true and .structured_output.answer == "add-flow-ready"' "$CHECK/result.json" > /dev/null &&
+    echo "proof passed" || cat "$CHECK/result.json" "$CHECK/result.err"
+}
 ```
 
 ## 1. Create the worktree

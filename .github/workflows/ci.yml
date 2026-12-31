@@ -1508,28 +1508,47 @@ jobs:
           # Machine: only when the harness needs one, one confirmation, no secrets, and a real run before the end.
           machine = read("bot-factory/machine.md")
           has(section(setup, "## 7. Choose who writes the code"), "**WHEN** it needs one, **THEN** follow [`machine.md`](machine.md)", "the execution is pending", where="step 7")
-          has(machine.split("## 1.", 1)[0], "**only** when", "`Needs a machine: yes`", where="machine.md")
+          has(machine.split("## 1.", 1)[0], "**only** when", "`Needs a machine: yes`", "were not tested on Windows yet", where="machine.md")
           has(section(machine, "## 1. Find the machine"), "already has one", "without naming a vendor", "give no purchase link", where="find the machine")
           runs = section(machine, "## 2. Who runs the steps")
           has(runs, "reading and checking need no confirmation", "ask one confirmation before installing or changing anything", "**one** step at a time", where="who runs the steps")
           assert runs.count("confirmation before") == 1, "more than one confirmation before installing"
-          steps = [r.split("|")[1].split(",")[0].strip(" `") for r in section(machine, "## 3. Steps").splitlines() if r.startswith("| ")][1:]
-          assert steps == ["Access", "System user", "Git", "GitHub CLI", "jq", "tmux", "Provider's command line", "Add Flow kit", "Checkout", "Worktree folder", "Commit identity"], steps
+          has(runs, "The sign-ins, the kit and the checkout must belong to it, never to the administrator", "it gets no administrator rights", "never ask for the password", "go on if everything of part 1 is already there", where="accounts")
+          parts = {"### Part 1: administrator account": ["Access", "Work user", "Git", "GitHub CLI", "jq", "tmux"],
+                   "### Part 2: work user": ["Switch to the work user", "Provider's command line", "GitHub and Git sign-in", "Add Flow kit", "Checkout", "Worktree folder", "Commit identity"]}
+          assert machine.index("### Part 1") < machine.index("### Part 2"), "order of the two parts"
+          for part, want in parts.items():
+              steps = [r.split("|")[1].split(",")[0].strip(" `") for r in section(machine, part, r"^##+ ").splitlines() if r.startswith("| ")][1:]
+              assert steps == want, (part, steps)
+          assert "sign in" not in section(machine, "### Part 1: administrator account", r"^##+ ").lower().replace("signs in", "sign in"), "a sign-in in the administrator part"
+          has(section(machine, "### Part 2: work user", r"^##+ "), "`git config user.name` is not empty", where="commit identity")
           has(section(machine, "## 3. Steps"), "Never reinstall, upgrade or change what already works", "never touch other projects or users", "always with the provider named", where="machine steps")
           has(section(machine, "## 4. Secrets"), "never in the conversation", "does not print it", "do not use or repeat it", "None of it goes to the settings", where="secrets")
           assert "--show-token" not in machine and "gh auth token" not in machine, "a command prints the token"
-          has(section(machine, "## 5. Proof"), "push --dry-run --no-verify", "gh repo view", "worktree remove --force", "Until it passes, the execution is pending", where="proof")
-          has(section(setup, "## 10. Final check and handover"), "The setup is complete only when the execution passed its proof", "Team ready, execution pending", "Keep the setup note", where="step 10")
+          has(section(machine, "## 5. Proof"), "push --dry-run --no-verify", "gh repo view", "worktree remove --force", "var GIT_COMMITTER_IDENT", "Until both pass, the execution is pending", where="proof")
+          own = section(machine, "### The Tech Lead's own access", r"^##+ ")
+          has(own, "never this check", "The Tech Lead itself runs", "**WHEN** the PM runs", "on the platform's own screen", where="the Tech Lead's own access")
+          prepare, clean = re.findall(r"```bash\n(.*?)```", section(machine, "## 5. Proof"), re.S)
+          lines = prepare.splitlines()
+          assert lines[2].startswith('CHECK="$(mktemp -d "${WORKTREES:?}/') and all(l.endswith("&&") for l in lines[2:-1]) and lines[-1].endswith('| tee "$CHECK/prepared"'), "the preparation is not one chain"
+          assert clean.startswith('cd "${CHECKOUT:?}" && case "${CHECK:?}" in') and '"${WORKTREES:?}"/add-flow-check.??????)' in clean, "the cleanup can remove another folder"
+          has(section(setup, "## 10. Final check and handover"), "The setup is complete only when the execution passed its proof and both agents read the settings", "machine.md#the-tech-leads-own-access", "the PM and the Tech Lead each read the settings there by themselves", "Team ready, execution pending", "Keep the setup note", where="step 10")
           for h in harnesses:
               text = read(f"harnesses/{h}.md")
               check = section(text, "## Check the machine")
               command = re.search(r"```bash\n(.*?)```", check, re.S).group(1)
               has(check, "**Requirements:**", "**Sign-in:**", "machine.md#5-proof", where=h)
-              has(command, 'cd "$CHECK/wt"', "jq -e", 'answer == "add-flow-ready"', "proof passed", where=f"{h} proof")
+              assert command.startswith('cat "${CHECK:?}/prepared" && cd "$CHECK/wt" && {\n') and command.endswith("\n}\n"), f"{h}: the proof is not one chain"
+              has(command, "jq -e", 'answer == "add-flow-ready"', "proof passed", where=f"{h} proof")
               known = set(re.findall(r"(?<!\S)--?[a-z][a-z-]*", text.replace(check, "")))
               new = set(re.findall(r"(?<!\S)--?[a-z][a-z-]*", command)) - known
               assert not new, f"{h}: flags not documented in the file: {new}"
           assert "Not yet tested" in section(read("harnesses/codex.md"), "## Check the machine")
+          pm, lead = read("roles/pm/SKILL.md"), read("roles/tech-lead/SKILL.md")
+          pending = "`pending: the setup coordinator will tell you`"
+          has(section(pm, "## Project onboarding (first setup)", r"^### "), pending, "start no onboarding and no team cycle, write no settings", where="PM during the setup")
+          has(lead.split("## Read-only", 1)[0], pending, "start no card", where="Tech Lead during the setup")
+          has(section(pm, "### Change the team"), "You do not run the machine steps or the proof", "go on through steps 8 to 10", "contracts/settings.md#without-a-machine", where="execution left for later")
           print("ok   the machine is prepared with one confirmation and no secrets, and proven by a real run")
 
           # One settings place, defined once.
@@ -1542,11 +1561,13 @@ jobs:
 
           # The Code Reviewer rule is stated once, in the Tech Lead role.
           who = section(read("roles/tech-lead/SKILL.md"), "### Who reviews", r"^### ")
-          has(who, "or another registration is an ordinary extra role", "`[<PROJECT>] Code Reviewer`", "trivial ones included", "The separate session does not start", "**You always call it**", "also during a release", "is a [failed review](#failed-review)", where="Who reviews")
+          has(who, "or another registration is an ordinary extra role", "`[<PROJECT>] Code Reviewer`", "its contract is `roles/code-reviewer/SKILL.md`", "ask the role once which contract it follows", "trivial ones included", "The separate session does not start", "**You always call it**", "also during a release", "is a [failed review](#failed-review)", where="Who reviews")
           order = [who.index(x) for x in ("**Video-only card", "**Code Reviewer:**", "**Off:**", "**Trivial PR:**", "**Otherwise**")]
           assert order == sorted(order), "order of who reviews"
           for f in ("roles/pm/SKILL.md", "roles/code-reviewer/SKILL.md", "roles/specialists/code-review.md", "contracts/extra-roles.md", "contracts/settings.md", "bot-factory/README.md"):
               has(read(f), "tech-lead/SKILL.md#who-reviews", where=f)
+          has(section(pm, "## Extra orchestration roles"), "its verdict, or its silence, counts only as the technical review", "convert it", where="PM extra roles")
+          has(section(pm, "## 4. Merge gate"), "is not one of those required roles: its verdict is the technical review record", where="merge gate")
           has(read("roles/role-builder/SKILL.md"), "`[<PROJECT>] Designer` or `[<PROJECT>] Code Reviewer`", where="reserved names")
           reviewer = read("roles/code-reviewer/SKILL.md")
           assert re.match(r"---\nname: add-flow-code-reviewer\ndescription: \".+\"\n---\n", reviewer), "code reviewer frontmatter"

@@ -114,14 +114,15 @@ Run the PM's own round **once**: [Project onboarding](../roles/pm/SKILL.md#proje
 
 Check again and report each item to the user:
 
-- every agent on the list exists, read its role, can talk to the others and knows where the settings are;
+- every agent on the list exists, read its role, and can talk to the others;
 - the settings are valid, are in one place only and have no secrets;
-- the execution passed its [proof](machine.md#5-proof) (or, without a machine, the check in the provider's file), or is recorded as pending;
+- the PM and the Tech Lead each read the settings there by themselves: ask each one for the value of one field, such as the base branch;
+- the execution passed its [proof](machine.md#5-proof), including the [Tech Lead's own access](machine.md#the-tech-leads-own-access) (or, without a machine, the check in the provider's file), or is recorded as pending;
 - the user's repository received no file.
 
-Tell the PM the result and finish with one message. The setup is complete only when the execution passed its proof.
+Tell the PM the result and finish with one message. The setup is complete only when the execution passed its proof and both agents read the settings. **WHEN** one of them cannot, **THEN** help the user connect it on the platform's own screen; until it can, end as pending.
 
-- **Passed:** delete the setup note. Fictitious example:
+- **Complete:** delete the setup note. Fictitious example:
 
   > Setup complete: a team of 4 agents, and the execution passed a real test. Send your first request to [ACME] PM, in plain words. It refines the request with you and starts the work after you approve the plan.
 
