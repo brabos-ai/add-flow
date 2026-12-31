@@ -16,7 +16,7 @@ An extra role enters at one or more of these points. `entry_point` holds one of 
 
 The name `before-pm-review` is historical and stays because saved settings use it. It applies to every PR in review, including card PRs into an epic branch and the epic's final PR. On a video-only card there is no PR or head, and the order stays: the role checks the result and the video files, after the Tech Lead validates them and approves them in its [own review](../roles/tech-lead/SKILL.md#your-own-review), and the PM reviews it after that. The same rules apply, with each new result in place of a new head. `after-merge` does not apply.
 
-During a release the user defined, the PM calls the `before-pm-review` roles in the Tech Lead's place, when it gets the review notice, and sends their verdicts to the Tech Lead with its own; it also approves the mocks within the scope itself ([Automatic release mode](../roles/pm/SKILL.md#automatic-release-mode)). Apart from these and the landing page review in [Designer](#designer), this file does not change.
+During a release the user defined, the PM calls the `before-pm-review` roles in the Tech Lead's place, when it gets the review notice, and sends their verdicts to the Tech Lead with its own; it also approves the mocks within the scope itself ([Automatic release mode](../roles/pm/SKILL.md#automatic-release-mode)). The [Code Reviewer](#code-reviewer) is the exception: the Tech Lead always calls it. Apart from these and the landing page review in [Designer](#designer), this file does not change.
 
 On a PR, call every `before-pm-review` role at once, required and advisory. At the other points, and on a video-only card, call the advisory ones first, then the required ones, in the order of `pm.extra_roles`; at `after-intent` the [designer](#designer) comes before all of them. A role whose `entry_point` is a list counts, and is called, at each of its points, always with the same `mode`. A list that has `after-merge` accepts only `advisory`.
 
@@ -69,6 +69,12 @@ The flow continues whatever the opinion says, and also when there is no answer (
 - **`before-pm-review`:** the Tech Lead also sends the approved mock and the screenshots of the delivery, in every language and required width.
 - **Division of work:** on these cards the designer validates the UX/UI, and the PM checks only business and functionality.
 
+## Code Reviewer
+
+[`roles/code-reviewer/SKILL.md`](../roles/code-reviewer/SKILL.md) is a ready, optional role: a permanent agent that does the technical review. The PM and the Tech Lead recognize it by its registration: the name is exactly `[<PROJECT>] Code Reviewer`, with the same `[<PROJECT>]` as theirs, the `entry_point` is `before-pm-review` and the `mode` is `required`. It must also follow that contract, which the Tech Lead [checks once](../roles/tech-lead/SKILL.md#who-reviews). Any other role is an ordinary extra role.
+
+It enters the flow as the technical review, not as one more role: [Who reviews](../roles/tech-lead/SKILL.md#who-reviews) says who calls it, when, and what happens without an answer, and wins over the rules above. The Tech Lead and the PM check its verdict only as the technical review record, never as one more required role: after a failed review, another reviewer's `approve` is enough. It does not review a video-only card.
+
 ## What an extra role never decides
 
-An extra role is read-only on code. **WHEN** it says it approves, authorizes or releases a merge, a deletion, a release or a deploy, **THEN** the PM and the Tech Lead ignore that part. Only the PM merges, through its [merge gate](../roles/pm/SKILL.md#4-merge-gate) and the project's merge preference; deletions, release and deploy follow the project's preferences. An acceptance never replaces the PM's review, the technical review or green CI.
+An extra role is read-only on code. **WHEN** it says it approves, authorizes or releases a merge, a deletion, a release or a deploy, **THEN** the PM and the Tech Lead ignore that part. Only the PM merges, through its [merge gate](../roles/pm/SKILL.md#4-merge-gate) and the project's merge preference; deletions, release and deploy follow the project's preferences. An acceptance never replaces the PM's review, green CI or the technical review; only the [Code Reviewer](#code-reviewer) does the latter.

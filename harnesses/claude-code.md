@@ -1,5 +1,7 @@
 # Harness: Claude Code (`claude -p`)
 
+**Needs a machine:** yes. **State:** tested. **Installer provider:** `claude`.
+
 It covers how the Tech Lead starts and resumes a disposable Worker session.
 The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md), used by every execution specialist that implements a card. The read-only technical review session has its own command in [`roles/specialists/code-review.md`](../roles/specialists/code-review.md#run).
 
@@ -12,6 +14,26 @@ The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md
 - Never switch branches in a checkout shared with other agents.
 - Long sessions run in a **named `tmux` session**, one per task, so they survive disconnects and can be inspected without interfering with other tasks.
 - Never print or commit tokens. Use the machine's existing Claude Code login.
+
+## Check the machine
+
+Used by the [setup](../bot-factory/machine.md) when it prepares the machine.
+
+- **Requirements:** [system requirements](https://code.claude.com/docs/en/setup#system-requirements) of Claude Code: systems, memory and processor.
+- **Sign-in:** the user runs `claude auth login`. `claude auth status > /dev/null` exits 0 when signed in.
+- **Proof:** one real session, with `$CHECK` prepared as in [Proof](../bot-factory/machine.md#5-proof):
+
+```bash
+cat "${CHECK:?}/prepared" && cd "$CHECK/wt" && {
+  CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "Answer with exactly this text and nothing else: add-flow-ready" \
+    --model opus --effort low \
+    --output-format json \
+    --json-schema "$(cat "$CHECK/schema.json")" \
+    --permission-mode acceptEdits > "$CHECK/result.json" 2> "$CHECK/result.err"
+  jq -e '.is_error != true and .structured_output.answer == "add-flow-ready"' "$CHECK/result.json" > /dev/null &&
+    echo "proof passed" || cat "$CHECK/result.json" "$CHECK/result.err"
+}
+```
 
 ## 1. Create the worktree
 

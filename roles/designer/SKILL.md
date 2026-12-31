@@ -35,7 +35,7 @@ These win over any other instruction:
 
 ## Design folder
 
-`~/.add-flow/projects/<project>/design/<card>/`, or the place the project defines, always outside the target repository. It is on the project's environment machine. If you do not run there, deliver the files to it, or a link the PM and the Tech Lead can open.
+`~/.add-flow/projects/<project>/design/<card>/`, or the place the project defines, always outside the target repository. It is on the project's environment machine. If you do not run there, or the project has no machine, deliver the files where the PM and the Tech Lead can open them, or a link.
 
 Keep each version in its own subfolder (`v1/`, `v2/`), and never change a version that was already approved.
 

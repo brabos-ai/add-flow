@@ -7,6 +7,8 @@ description: "Independent technical review of a delivered PR, in a new read-only
 
 An independent technical review of a PR by a session that did not write the code. The Tech Lead launches it; [when it runs and what follows](../tech-lead/SKILL.md#technical-review) is in the Tech Lead role. This specialist does not use the Worker contract: it reads, returns a verdict and changes nothing.
 
+**WHEN** the project has a [Code Reviewer](../code-reviewer/SKILL.md), **THEN** this session does not start: that agent does the review ([Who reviews](../tech-lead/SKILL.md#who-reviews)) and uses only the [Reviewer instructions](#reviewer-instructions) below.
+
 The verdict follows [`contracts/review.schema.json`](../../contracts/review.schema.json).
 
 ## Harness and model

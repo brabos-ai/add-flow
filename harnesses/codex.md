@@ -1,5 +1,7 @@
 # Harness: Codex (`codex exec`)
 
+**Needs a machine:** yes. **State:** written from the official docs, not yet tested on a real machine. **Installer provider:** `codex`.
+
 How the Tech Lead starts and resumes a disposable Worker session with Codex. The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md), used by every execution specialist that implements a card. Nothing is installed into the target repository.
 
 > **Not yet tested on a real machine.** Written on 2026-12-30 from the official docs only: [non-interactive mode](https://developers.openai.com/codex/noninteractive), [CLI reference](https://developers.openai.com/codex/cli/reference) and [models](https://developers.openai.com/codex/models). Check the points in [To confirm on the first real run](#to-confirm-on-the-first-real-run). If a command fails, tell the PM instead of inventing another one.
@@ -15,6 +17,32 @@ There is no Codex command for the technical review or the adversarial planning r
 - Long sessions run in a **named `tmux` session**, one per task.
 - Always pass the model with `-m`.
 - Use the machine's existing Codex login. Never print, copy or commit `~/.codex/auth.json` or an API key.
+
+## Check the machine
+
+Used by the [setup](../bot-factory/machine.md) when it prepares the machine. **Not yet tested**, like the rest of this file: say so to the user before the proof, and tell the PM how it went.
+
+- **Requirements:** not confirmed here. The [CLI page](https://learn.chatgpt.com/docs/codex/cli) listed no system version, memory or disk on 2026-12-31: look for them in the official docs at that moment.
+- **Sign-in:** the user runs `codex login`, or `codex login --device-auth` on a machine without a browser. `codex login status` exits 0 when signed in ([Authentication](https://learn.chatgpt.com/docs/auth)).
+- **Proof:** one real session, with `$CHECK` prepared as in [Proof](../bot-factory/machine.md#5-proof):
+
+```bash
+cat "${CHECK:?}/prepared" && cd "$CHECK/wt" && {
+  rm -f "$CHECK/result.json" &&
+    printf '%s\n' "Answer with exactly this text and nothing else: add-flow-ready" | codex exec \
+    -m gpt-6.2-sol \
+    --sandbox workspace-write \
+    -c sandbox_workspace_write.network_access=true \
+    -c approval_policy=never \
+    --output-schema "$CHECK/schema.json" \
+    -o "$CHECK/result.json" \
+    --json \
+    - > "$CHECK/events.jsonl" 2> "$CHECK/result.err"
+  jq -e 'select(.type == "turn.completed")' "$CHECK/events.jsonl" > /dev/null &&
+    jq -e '.answer == "add-flow-ready"' "$CHECK/result.json" > /dev/null &&
+    echo "proof passed" || cat "$CHECK/events.jsonl" "$CHECK/result.err"
+}
+```
 
 ## 1. Create the worktree
 

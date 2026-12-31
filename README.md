@@ -6,6 +6,14 @@ installers. There is no CLI and no runtime, and nothing is ever installed into a
 
 After you approve the plan, the team automatically builds, reviews and merges the work. Validating the final delivery yourself before merge is optional: choose `ask-stakeholder` for the merge preference during setup or onboarding.
 
+## Set up your team
+
+Give this sentence to an agent on the platform you already use:
+
+> Read https://raw.githubusercontent.com/brabos-ai/add-flow/main/bot-factory/setup.md and set up an Add Flow team for my project.
+
+It looks at what already exists, asks which roles you want, creates the agents after one confirmation, checks that they work together and helps you prepare the machine that runs the code. The script is [`bot-factory/setup.md`](bot-factory/setup.md), the same for every platform.
+
 ## Two layers
 
 **Orchestration** decides and coordinates. It is made of persistent bots, by default a PM and a Tech Lead:
@@ -21,6 +29,7 @@ You can add your own persistent roles to this layer, such as an architect or a Q
 |---|---|---|
 | **Role builder** — [`roles/role-builder/SKILL.md`](roles/role-builder/SKILL.md) | Read-only | Helping the user create an extra role. A dedicated bot, or the PM itself, follows it |
 | **Designer** — [`roles/designer/SKILL.md`](roles/designer/SKILL.md) | Read-only on code | On cards that change the interface: a mock refined directly with you before development, and the UX/UI check of the PR |
+| **Code Reviewer**: [`roles/code-reviewer/SKILL.md`](roles/code-reviewer/SKILL.md) | Read-only | The technical review of every PR, as a permanent agent instead of a new session per PR |
 | **Your extra roles** | Read-only on code | Checking the item at one or more entry points, as required or advisory |
 
 **Execution** does the work. It is made of disposable headless coding sessions (`claude -p`), one specialist per card:
@@ -30,7 +39,7 @@ You can add your own persistent roles to this layer, such as an architect or a Q
 | `development` *(default)* | Any code change | The Worker contract, [`roles/worker/SKILL.md`](roles/worker/SKILL.md) |
 | `front-end` | Interface, layout and responsiveness | The Worker contract + [`roles/specialists/front-end.md`](roles/specialists/front-end.md) |
 | your own specialists | Whatever you describe | The Worker contract + `~/.add-flow/projects/<project>/specialists/<name>.md` |
-| `code-review` | Technical review of the PR another specialist delivered | [`roles/specialists/code-review.md`](roles/specialists/code-review.md), read-only |
+| `code-review` | Technical review of the PR another specialist delivered, when the team has no Code Reviewer | [`roles/specialists/code-review.md`](roles/specialists/code-review.md), read-only |
 
 Every specialist that implements a card runs with the Worker contract, so "the Worker" in these docs means the execution session of any of them. It is read-write only inside its own worktree, implements the Intent, commits, pushes, opens the PR and returns [`contracts/result.schema.json`](contracts/result.schema.json). The Tech Lead picks the specialist and names it in the review notice. To add yours, see [`roles/specialists/README.md`](roles/specialists/README.md); they stay in place when you update or uninstall Add Flow.
 
@@ -60,7 +69,7 @@ flowchart TD
     N --> O["Done"]
 ```
 
-- **One notice, every review at once.** A new commit cancels the earlier verdicts, and every review checks the new SHA. Without a separate review session, the Tech Lead reviews the code.
+- **One notice, every review at once.** A new commit cancels the earlier verdicts, and every review checks the new SHA. Without a separate review session or a Code Reviewer, the Tech Lead reviews the code.
 - **The next card does not wait.** While a PR is in review, the Tech Lead starts the next independent card, one development at a time. Fixes come first.
 - **Your part is visible.** The PM shows you the [cycle of your team](roles/pm/SKILL.md#team-cycle) at setup and whenever a role is added or removed. A question reaches you only when the answer changes the scope, for a gate you kept or for a real blocker.
 - **Extra roles** enter at their own points ([Extra roles](#extra-roles)). A card that only produces a video has no PR, and its reviews go in order.
@@ -73,7 +82,7 @@ When you define a release (a set of cards, or "close the queue for v1.4.0"), the
 
 After the Tech Lead confirms green CI, evidence and `noreply` authorship, it opens a new, independent, read-only `code-review` session on the PR head. It runs in parallel with the other reviews: the PM focuses on business rules, acceptance criteria and the feature. Blocking findings go back to the specialist that wrote the code, in the same round as the other changes and within the item's fix-cycle cap.
 
-No PR is merged without an approved critical review of its exact head. The separate session is on by default and can be turned off or given another harness and model per project ([settings](contracts/settings.md#technical-review)). When it does not run (off, a trivial PR, a video-only card, or a failure when you choose so), the Tech Lead reads the whole diff or result and does the review itself. See the [Tech Lead rules](roles/tech-lead/SKILL.md#technical-review).
+No PR is merged without an approved critical review of its exact head. The separate session is on by default and can be turned off or given another harness and model per project ([settings](contracts/settings.md#technical-review)). If your team has a [Code Reviewer](roles/code-reviewer/SKILL.md), that permanent agent does the review instead. When neither of them runs (session off, a trivial PR without a Code Reviewer, a video-only card, or a failure when you choose so), the Tech Lead reads the whole diff or result and does the review itself. See the [Tech Lead rules](roles/tech-lead/SKILL.md#technical-review).
 
 ### Extra roles
 
@@ -81,11 +90,11 @@ Ask the PM, or a dedicated role builder bot, for a role such as "an architect wh
 
 ### Designer
 
-A ready extra role for projects with a UI, optional and registered once for two points. On cards the PM marks `UI: yes` in the Intent, it makes a static HTML mock with desktop and phone screenshots before development, kept outside the target repository, and you refine and approve it directly with the designer. The designer then adds it to the card and tells the PM what changed. [During a release](#automatic-release-mode), the PM approves a mock that stays within the scope. When the PR enters review, it compares the PR with the approved mock and the rest of the product, and accepts it or asks for changes. The PM checks only business and functionality. Other cards, and projects without a designer, follow the usual flow. The optional [`design` plugin](plugins/design/README.md) gives the designer and the `front-end` specialist UX/UI references. The PM offers both at setup or migration. See the [setup guide](bot-factory/README.md#extra-roles-optional).
+A ready extra role for projects with a UI, optional and registered once for two points. On cards the PM marks `UI: yes` in the Intent, it makes a static HTML mock with desktop and phone screenshots before development, kept outside the target repository, and you refine and approve it directly with the designer. The designer then adds it to the card and tells the PM what changed. [During a release](#automatic-release-mode), the PM approves a mock that stays within the scope. When the PR enters review, it compares the PR with the approved mock and the rest of the product, and accepts it or asks for changes. The PM checks only business and functionality. Other cards, and projects without a designer, follow the usual flow. The optional [`design` plugin](plugins/design/README.md) gives the designer and the `front-end` specialist UX/UI references. The PM offers both at setup or migration. To add it later, ask the PM.
 
 ### Your own instructions
 
-You can also add your own instructions to the PM or the Tech Lead; the base contract stays in force ([setup guide](bot-factory/README.md#customize-the-pm-or-the-tech-lead)). Without extra roles, the flow is the one above.
+You can also add your own instructions to the PM or the Tech Lead; the base contract stays in force ([how to add them](bot-factory/README.md#customize-the-pm-or-the-tech-lead)). Without extra roles, the flow is the one above.
 
 ## Core subagents (on demand)
 
@@ -108,6 +117,7 @@ roles/pm/SKILL.md            Orchestration: PM contract
 roles/tech-lead/SKILL.md     Orchestration: Tech Lead contract
 roles/role-builder/SKILL.md  Orchestration: role builder contract, to create extra roles
 roles/designer/SKILL.md      Orchestration: designer contract, optional, for cards that change the interface
+roles/code-reviewer/SKILL.md Orchestration: Code Reviewer contract, optional, for the technical review by a permanent agent
 roles/worker/SKILL.md        Execution: Worker contract, used by every specialist (installed as the add-flow-worker skill, or injected into the prompt)
 roles/specialists/           Execution: specialist catalog, selection rule, the front-end focus and the code-review session
 subagents/                   3 core subagents dispatched on demand by the Worker (explorer, reviewer, implementer)
@@ -115,9 +125,9 @@ contracts/intent.md          Input template: problem, goal, what we expect, WHEN
 contracts/result.schema.json Output schema: status, summary, evidence per criterion, checks, branch/PR
 contracts/review.schema.json Output schema of the technical review: verdict and findings
 contracts/extra-roles.md     Extra orchestration roles: entry points, answers, required and advisory
-contracts/settings.md        Project settings file: where it lives, and how it is read and written
+contracts/settings.md        Project settings: the one place where they live, and how they are read and written
 contracts/models.md          Default model tier of each role, per harness, and how to pin a version
-contracts/settings.schema.json Schema of ~/.add-flow/projects/<project>/settings.json
+contracts/settings.schema.json Schema of the project settings (settings.json)
 harnesses/claude-code.md     Harness for Claude Code (claude -p), the default
 harnesses/antigravity.md     Harness for Antigravity (agy -p)
 harnesses/codex.md           Harness for Codex (codex exec), from the official docs, not yet tested on a real machine
@@ -126,7 +136,10 @@ plugins/knowledge-graph/     Code context plugin: GitNexus or Graphify index out
 plugins/wiki/                Code context plugin: architectural wiki outside the target repo
 plugins/design/              Design plugin: UX/UI references for the designer and the front-end specialist
 plugins/adversarial-review/  Planning review plugin: read-only review of the Intent before dispatch
-bot-factory/README.md        How to set up a PM and Tech Lead on any bot provider
+bot-factory/setup.md         Setup script: an agent follows it to create your team on any platform
+bot-factory/platforms.md     How to create an agent and how agents talk, per platform
+bot-factory/machine.md       How to prepare the machine that runs the coding sessions, and the test that proves it
+bot-factory/README.md        Instruction templates, settings fields and the manual setup (plan B)
 install.sh                   User-level installer for Linux/macOS
 install.ps1                  User-level installer for Windows (PowerShell)
 ```
