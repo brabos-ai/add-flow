@@ -53,7 +53,7 @@ done
 1. Compare the card's Intent with the description of each available specialist, built-in (except `code-review`) and user.
 2. Pick the single one that best fits the card's main work. With no clear reason for another, pick `development`.
 3. Keep the same specialist for the whole card, including fix cycles and new sessions.
-4. Name it in the handoff to the PM, with the harness and the model used, for example `Specialist: front-end · harness claude-code · model opus, effort low (cost-effective tier)`.
+4. Name it in the review notice, with the harness and the model used, for example `Specialist: front-end · harness claude-code · model opus, effort low (cost-effective tier)`.
 
 ## Model
 

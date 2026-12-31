@@ -240,7 +240,7 @@
                 "pattern": "^[^\\r\\n]+$"
               },
               "entry_point": {
-                "description": "One point, or a list of distinct points when the role enters at more than one. after-intent: called by the PM before the dispatch. before-pm-review: called after the technical review by the Tech Lead, or by the PM during a release the user defined. after-merge: called by the PM, advisory only, also when it is in a list.",
+                "description": "One point, or a list of distinct points when the role enters at more than one. after-intent: called by the PM before the dispatch. before-pm-review: called during the review of the PR, in parallel with the technical review and the PM's review, by the Tech Lead, or by the PM during a release the user defined. after-merge: called by the PM, advisory only, also when it is in a list.",
                 "oneOf": [
                   {
                     "enum": [

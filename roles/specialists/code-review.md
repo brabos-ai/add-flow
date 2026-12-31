@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "Independent technical review of a delivered PR, in a new read-only session. Launched by the Tech Lead after its own validation, never chosen to implement a card"
+description: "Independent technical review of a delivered PR, in a new read-only session. Launched by the Tech Lead after its own validation, in parallel with the other reviews, never chosen to implement a card"
 ---
 
 # Code review
@@ -100,16 +100,18 @@ cd "$TARGET"
 
 Do not use permission-bypass flags or fall back to a command that is not read-only.
 
-<a id="in-the-background"></a>**In the background:** [during a release](../tech-lead/SKILL.md#during-a-release), you may start the next independent card while this review runs; the PR waits for the verdict. Run the same step 2 command, unchanged, in a named `tmux` session. A new session does not inherit the unexported variables of your shell, so pass them:
+<a id="in-the-background"></a>**In the background:** you may start the [next independent card](../tech-lead/SKILL.md#wip--1-one-development-at-a-time) while this review runs, inside or outside a release; the merge waits for the verdict. Run the same step 2 command, unchanged, in a named `tmux` session, with the short SHA in its name so that each review has its own. A new session does not inherit the unexported variables of your shell, so pass them:
 
 ```sh
-tmux new-session -d -s "review-<id>-<slug>" \
+tmux new-session -d -s "review-<id>-<slug>-${HEAD_SHA:0:7}" \
   env TARGET="$TARGET" REVIEW="$REVIEW" MODEL="$MODEL" EFFORT="$EFFORT" ADD_FLOW="$ADD_FLOW" \
   bash -c '<step 2 command>'
-tmux has-session -t "=review-<id>-<slug>"   # succeeds while the review is running
+tmux has-session -t "=review-<id>-<slug>-${HEAD_SHA:0:7}"   # succeeds while the review is running
 ```
 
 Do steps 3 to 5 only after that session ends. Each review has its own `$REVIEW` from step 1. Before you reuse the shell for another review, note `TARGET`, `REVIEW` and `HEAD_SHA`, and set them again for steps 3 to 5.
+
+**WHEN** a new head arrives while a review is running, **THEN** stop that review first: with its own noted variables, end its session (`tmux kill-session -t "=review-<id>-<slug>-${HEAD_SHA:0:7}"`) and do the cleanup of step 5 for its `$REVIEW`. Never save or use its verdict. Then start the new review from step 1.
 
 3. Check that the session changed nothing: no file, no commit.
 
@@ -150,7 +152,7 @@ git -C "$TARGET" worktree remove --force "$REVIEW/wt"
 rm -rf "$REVIEW"
 ```
 
-A failure in any step is a [failed review](../tech-lead/SKILL.md#failed-review): never use its verdict and never hand the PR over without a review.
+A failure in any step is a [failed review](../tech-lead/SKILL.md#failed-review): never use its verdict, and the PR is never merged without a review.
 
 ## Reviewer instructions
 

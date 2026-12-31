@@ -24,6 +24,8 @@ Add Flow works with **no plugins**. This file defines the extension points and l
 
 Default: the bots' native messaging. The `across-agents` plugin will carry the same payloads (Intent, result JSON, review verdict) between agents on different providers. Payloads stay the contracts in [`contracts/`](../contracts/).
 
+When the agents also share a hub between platforms, it gets only the milestones, each as a short message with the link: card handoff, PR opened, verdict, merge and release. The content stays on the card or the PR ([messages between bots](../roles/tech-lead/SKILL.md#lean-bot-to-bot-communication)).
+
 ### 2. Board
 
 Default: none; the Intent is passed as a message. When a board is used, the **card body is the Intent** ([`contracts/intent.md`](../contracts/intent.md)), and fields hold only metadata (status, priority, owner, release, next step, PR link). See [`board/README.md`](board/README.md).
