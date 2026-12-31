@@ -16,7 +16,7 @@ An extra role enters at one or more of these points. `entry_point` holds one of 
 
 `before-pm-review` applies to every PR handed to the PM, including card PRs into an epic branch and the epic's final PR. On a video-only card there is no PR or head: the role checks the result and the video files, after the Tech Lead validates them. The same rules apply, with each new result in place of a new head. `after-merge` does not apply.
 
-During a release the user defined, the PM calls the `before-pm-review` roles in the Tech Lead's place, and returns their changes to the Tech Lead ([Automatic release mode](../roles/pm/SKILL.md#automatic-release-mode)). The rest of this file does not change.
+During a release the user defined, the PM calls the `before-pm-review` roles in the Tech Lead's place, and returns their changes to the Tech Lead; it also approves the mocks within the scope itself ([Automatic release mode](../roles/pm/SKILL.md#automatic-release-mode)). Apart from these and the landing page review in [Designer](#designer), this file does not change.
 
 When several roles share an entry point, call the advisory ones first, then the required ones, in the order of `pm.extra_roles`. A role whose `entry_point` is a list counts, and is called, at each of its points, always with the same `mode`. A list that has `after-merge` accepts only `advisory`.
 

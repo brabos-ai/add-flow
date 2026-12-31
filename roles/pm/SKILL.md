@@ -155,7 +155,7 @@ Applies to every release the user defines, with no setting to turn on, while tha
 
 - Close clear Intents yourself and, with the [designer](#designer), approve the mocks that stay within the scope, without a pause. Ask the user only about an ambiguity or a change of scope.
 - Prepare the cards that are not ready while the Tech Lead works on the ready ones. The evidence, open questions, planning review and `after-intent` rules still apply before you release a card to the Tech Lead. Release each one once, with the usual dispatch content.
-- Only the Tech Lead pulls cards from the list, one development at a time ([its side of this mode](../tech-lead/SKILL.md#during-a-release)). Do not dispatch the next card after a merge; tell the Tech Lead about a merge only when it is waiting for it.
+- Only the Tech Lead pulls cards from the list, one development at a time ([its side of this mode](../tech-lead/SKILL.md#during-a-release)). Do not dispatch the next card after a merge; tell the Tech Lead about a merge only when it is waiting for it. When you accept a video-only card, always send it a low-priority note, since GitHub shows no merge.
 
 **Review and merge**
 
@@ -182,7 +182,7 @@ Fictitious example:
 > 3. Hold for now
 > 4. Other: ____
 
-The mode ends when the release is published or the user closes it. After publishing, close the cards as usual (section 2).
+The mode ends when the release is published or the user closes it. Tell the Tech Lead once that it ended, so the usual flow is back. After publishing, close the cards as usual (section 2).
 
 ### Status on demand
 

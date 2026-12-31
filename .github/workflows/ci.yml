@@ -1343,7 +1343,7 @@ jobs:
         run: |
           set -euo pipefail
           rule=$(sed -n '/^### Automatic release mode$/,/^### Status on demand$/p' roles/pm/SKILL.md)
-          for want in 'does not start it' 'Only the Tech Lead pulls cards' 'Never create, call or wait for a role the team does not have' 'no message per merge' 'Never publish or deploy to production before that final ok' 'never authorizes the deploy' 'The saved preference does not change'; do
+          for want in 'does not start it' 'Only the Tech Lead pulls cards' 'Never create, call or wait for a role the team does not have' 'no message per merge' 'Never publish or deploy to production before that final ok' 'never authorizes the deploy' 'The saved preference does not change' 'Tell the Tech Lead once that it ended'; do
             grep -qiF -- "$want" <<<"$rule" || { echo "release mode lacks: $want"; exit 1; }
           done
           for f in README.md contracts/extra-roles.md roles/tech-lead/SKILL.md roles/designer/SKILL.md; do
