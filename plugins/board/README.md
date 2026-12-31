@@ -41,7 +41,7 @@ When the board has a field for the card ID and one for the owner, the Tech Lead 
 - The **Intent always goes in the card body** (the page content or issue description), in the shape of [contracts/intent.md](../../contracts/intent.md), with the [evidence](../../contracts/intent.md#evidence) next to each point from creation.
 - The PM records the result of an [adversarial planning review](../adversarial-review/README.md) in one comment on the card, leaving the Intent in the card body. If the board has no comments, add the record to the Intent's **Decisions** section in the same body.
 - Fields and properties hold **only metadata**: card ID, status, priority, owner, release, next step, PR link.
-- With a [designer](../../roles/designer/SKILL.md), the designer adds the screenshots, HTML and CSS of the approved mock at the end of the card body, or their links when the board takes no attachments; without access to the board, the PM adds the links. It changes nothing else on the board.
+- With a [designer](../../roles/designer/SKILL.md), the designer adds the screenshots, HTML and CSS of the approved mock at the end of the card body, or their links when the board takes no attachments (no local path on a [public board](../../roles/tech-lead/SKILL.md#public-places)); without access to the board, the PM adds the links. It changes nothing else on the board.
 - **Never** write the Intent into a field, a subpage or a separate file. If a card already has the Intent in a field, move it to the body and clear the field.
 
 ## 5. Lifecycle

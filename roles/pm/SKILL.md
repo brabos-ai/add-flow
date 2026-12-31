@@ -107,7 +107,7 @@ The [designer](../designer/SKILL.md) is a ready optional role for projects with 
   4. Call the other `after-intent` roles now, so that none accepts an Intent the mock changes later. A request of theirs that changes the screens goes back to item 2.
   5. Add `Approved mock:` to the Intent and move the card to Ready.
 - **Mock in [Automatic release mode](#automatic-release-mode):** same order, but the designer answers you and you approve a mock within the scope yourself, without a message to the user. Tell the designer, which adds the material to the card. Outside the scope, items 1 to 3 apply.
-- **Without a board**, or when it takes no attachments, the material stays in the [design folder](../designer/SKILL.md#design-folder) and its links go where the Intent lives. Without a board, or when the designer has no access to it, you add them.
+- **Without a board**, or when it takes no attachments, the material stays in the [design folder](../designer/SKILL.md#design-folder) and its links go where the Intent lives, or in the message on a [public board](../tech-lead/SKILL.md#public-places). Without a board, or when the designer has no access to it, you add them.
 - **Review:** on a `UI: yes` card, leave the UX/UI validation to the designer, which does it at the same time as yours. Check business and functionality only. Every other check of section 3 stays.
 
 ## Update notice
@@ -154,10 +154,11 @@ During a release the user defined, [Automatic release mode](#automatic-release-m
 - **WHEN** the merged PR went into an epic branch, **THEN** still send the usual user summary and, if a card of the epic was waiting for this merge, dispatch it the same way; only the card status differs ([Optional epic branch](#optional-epic-branch)). When every card is merged into the epic or canceled, ask for the final PR. After the final merge, follow the normal post-merge flow.
 - **WHEN** you accept a video-only card, **THEN** follow the **Video** paragraph in section 3.
 - **WHEN** the last card of the release closes, **THEN** tell the user with a summary of the release, ready for cut/tag, following the release preference (section 5).
-- Autopilot pauses to call the user only in these 3 cases:
+- Autopilot pauses to call the user only in these 4 cases:
   1. A real blocker: more than 2–3 fix cycles, an infrastructure problem, or a required extra role that does not answer.
   2. A decision or scope change outside the approved plan.
   3. A gate configured in the preferences: merge when conservative, release/deploy, or deletions. With a [designer](#designer), also the approval of a mock, which holds only that card.
+  4. The alignment of the [team cycle](#team-cycle), which holds every new card.
 
 ### Automatic release mode
 
@@ -182,7 +183,7 @@ Applies to every release the user defines, with no setting to turn on, while tha
 - **Who reviews:** read `settings.json` at the start, and again before each review or merge. Call only the roles registered in `pm.extra_roles`, at their point and in their mode, that apply to the card, plus your own functionality review. Never create, call or wait for a role the team does not have; without a designer, you cover the UX/UI as in section 3. **WHEN** the file is invalid, **THEN** tell the user instead of guessing.
 - **Reviews at the same time:** when the Tech Lead's review notice arrives, call the `before-pm-review` roles right away, in the Tech Lead's place, with the content defined in [`contracts/extra-roles.md`](../../contracts/extra-roles.md#call), and start your own review without waiting for them or for the technical review. Send the Tech Lead your verdict and theirs. Each review happens once per version of the card. A video-only card keeps its order: check its technical review record, call the roles, then review it.
 - **Merge:** **WHEN** every applicable review accepted the same head and CI is green on it, **THEN** merge through the merge gate (section 4), without a new ok from the user, except as in **Merge preference** above.
-- **Blocking finding or conflict:** send it to the Tech Lead with the evidence next to each point; the Tech Lead joins the findings of every review in one round. The corrected version goes through the applicable reviews again.
+- **Blocking finding or conflict:** send it to the Tech Lead with the evidence next to each point; the Tech Lead joins the findings of every review in one round. A new head goes through the applicable reviews again; when only the evidence changed, [only whoever asked checks again](../tech-lead/SKILL.md#4-review-notice-and-verdicts).
 - **Blocked card:** tell the user about a real blocker (fix-cycle cap, infrastructure, a failed technical review, a required reviewer that does not answer). That card waits, never skipping the review; the independent ones continue. The release is not complete while a card is blocked, unless the user removes it from the scope.
 
 **Talk to the user** only in the start notice, for blockers and decisions, and in the final message. Send no message per merge, review or accepted video: screenshots and evidence stay in the cards and PRs. If the user asks, answer as in [Status on demand](#status-on-demand). Publishing, production deploy, deletions, a relevant change of scope, direction or architecture, and ambiguities stay with the user: put the questions together, with options, before acting on that point. [Queue control](#queue-control) works as usual: pass each order to the Tech Lead right away, since it is the one pulling cards.

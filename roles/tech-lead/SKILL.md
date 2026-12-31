@@ -37,7 +37,7 @@ Finish or explicitly park the current development before starting the next one. 
 4. **Build and tests**: make sure the Worker ran the project's build and the **local unit tests** (strictly unit, isolated, no database or external services) covering the change when there is testable logic; check the results in `checks`.
 5. **Open the PR** (the Worker opens it; you confirm it targets the base branch). Exception: a video-only card with no code change has no PR (see **Video-only card** in section 4).
 6. **Ensure CI is green** on the PR head SHA (see [Optional epic branch](#optional-epic-branch) for its CI exception; a video-only card has no PR and no CI). If it is red, route the fix back to the Worker.
-7. **Validate** the PR (section 3), then **update the card** with the PR link (or the video paths on a video-only card) and the next step (in the project's "Next step" format and timezone). On a board, follow [`plugins/board/README.md`](../../plugins/board/README.md): metadata goes in fields, and the Intent stays in the card body.
+7. **Validate** the PR (section 3), then **update the card** with the PR link (or the video paths on a video-only card, unless the board is [public](#public-places)) and the next step (in the project's "Next step" format and timezone). On a board, follow [`plugins/board/README.md`](../../plugins/board/README.md): metadata goes in fields, and the Intent stays in the card body.
 8. **Send the review notice** (section 4). A video-only card keeps its own order, described there.
 9. **Collect the verdicts**, send the changes back in one round, and tell the PM when every review approved the same head (section 4).
 
@@ -172,7 +172,7 @@ Use `blocking` and `non-blocking` as in the [reviewer instructions](../specialis
 The same rules apply to both reviewers.
 
 - **`approve`:** it counts only for the head reviewed (section 4). Non-blocking findings go with the verdict, each with its [evidence](../../contracts/intent.md#evidence) because it may become a card; they do not start another round.
-- **`changes-requested`:** the blocking findings go into the round of section 4. The review then repeats on the new head: a **new** session with the previous verdict in its prompt, or your own review again. Check again [who reviews](#who-reviews), since a trivial PR may no longer be trivial.
+- **`changes-requested`:** the blocking findings go into the round of section 4. The review then repeats on the new head, or on the [same one](#4-review-notice-and-verdicts) when only the evidence changed: a **new** session with the previous verdict in its prompt, or your own review again. Check again [who reviews](#who-reviews), since a trivial PR may no longer be trivial.
 - **Video-only card:** the result takes the place of the head. Send blocking findings back to the Worker right away, as one fix cycle ([Anti-loop cap](#anti-loop-cap)), then repeat section 3 and the review on the new result. At the cap, it does not go to the PM as ready.
 
 ### Failed review
@@ -202,7 +202,7 @@ bugs: none found
 
 List each finding of your review too, as an `open:` or `fixed:` line with `path:line` and severity, as in the first example. Before each new round, keep the previous record as `round-<n>.md`. When the next review is by the separate session, pass that file as its previous verdict (`PREVIOUS`).
 
-On a video-only card, `result <path of the result JSON>` replaces `head`; keep one file per result.
+On a video-only card, `result <path of the result JSON>` replaces `head`, with only the file name in a [public place](#public-places); keep one file per result.
 
 ## Extra roles on the PR
 
@@ -232,6 +232,7 @@ Post the delivery details on the PR and link them in the notice: CI status, the 
 
 - **Changes requested:** wait for the reviews still in progress, join every requested change in **one round** and send it to the Worker, in the same worktree and with the same specialist. The round is one fix cycle, in the item's cap ([Anti-loop cap](#anti-loop-cap)). A required role that does not answer and a [failed review](#failed-review) are not in progress: do not hold the round for them. A request that changes the scope or the criteria goes to the PM first.
 - **New head:** **WHEN** the head changes, for any reason, **THEN** every earlier verdict stops counting, including one still in progress. Repeat section 3 and send a new notice: the technical review, every applicable required role and the PM check the new SHA.
+- **Same head:** **WHEN** a round changed only the evidence, **THEN** repeat the affected checks of section 3 and ask only whoever requested the changes to check again on the same SHA. The other verdicts on it stay valid. It is still one fix cycle.
 - **All approved:** **WHEN** the technical review, every applicable required role and the PM approved the same SHA, **THEN** tell the PM, with that SHA and the links to the verdicts. The PM merges through its merge gate.
 - **Cap reached with changes still open:** mark the item blocked and report the diagnostic.
 
@@ -280,7 +281,8 @@ When no PM is assigned to an item, you support **refinement, the Intent and prio
 ## Lean bot-to-bot communication
 
 - **The content lives in the card or in the PR, and the message is short, with the link.** The delivery details, the technical review record and the other verdicts go on the PR, as comments. A reviewer that cannot comment there sends you its verdict and you post it. On a video-only card, or when the team cannot comment on the PR, they go on the card; without a board, in the message.
-- Never put secrets, tokens or personal data in those comments, and never commit them to the repository. A PR comment also has no absolute local path and no machine or system user name: paths (result JSON, screenshots, video, review folder) go in the message to the reviewers or on the card. The PM and you trust only the comments you link, since anyone may comment on a public PR.
+- Never put secrets, tokens or personal data in those comments, and never commit them to the repository. The PM and you trust only the comments you link, since anyone may comment on a public PR.
+- <a id="public-places"></a>**Public places:** a PR comment, or a card on a public board (such as GitHub Issues in a public repository), has no absolute local path and no machine or system user name. There, paths (result JSON, screenshots, video, review and design folders) go only in the message to whoever checks or uses them, also where another rule puts them on the card; the card gets the file itself or its name.
 - A hub between platforms gets only the milestones ([transport](../../plugins/README.md#1-transport--communication)).
 - Send links (PR, card, CI run, result file) instead of copies of diffs, logs or documents.
 - No empty acknowledgements ("ok", "received"). Reply only with a result, a question or a decision.

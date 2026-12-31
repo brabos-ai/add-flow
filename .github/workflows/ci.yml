@@ -1390,7 +1390,7 @@ jobs:
           section() { sed -n "/^$2/,/^$3/p" "$1"; }
           # The user and the designer close the mock, and the designer adds it to the card.
           designer=$(cat roles/designer/SKILL.md)
-          for want in 'Refine it directly with the user' 'add its screenshots, HTML and CSS to the card body' '**what changed** from what was agreed' \
+          for want in 'Refine it directly with the user' 'add its screenshots, HTML and CSS to the card body and answer the PM with `accept`' '**what changed** from what was agreed' \
                       'you may only add the material of the approved mock to the card body' 'never touch their status, fields, scope or criteria'; do
             has "$designer" "$want" "designer mock rule"
           done
@@ -1430,12 +1430,12 @@ jobs:
           for f in README.md bot-factory/README.md roles/role-builder/SKILL.md roles/tech-lead/SKILL.md; do
             grep -qF 'pm/SKILL.md#team-cycle' "$f" || { echo "$f does not point to the team cycle"; exit 1; }
           done
-          # Markdown only: the description in settings.schema.json is kept as it is.
-          old="after the \[?technical review\]?(\([^)]*\))? (approve|and before)|before the PM's review|before it reaches a .before-pm-review. role or the PM\*\*"
+          # Every Markdown file, and the descriptions in settings.schema.json.
+          old="called after the technical review|after the \[?technical review\]?(\([^)]*\))? (approve|and before)|before the PM's review|before it reaches a .before-pm-review. role or the PM\*\*"
           old="$old|steps 8 to 10 wait|hands? (the PR over|the PR to the PM|over (a|each) PR) (only after|without|with the)|(PR|it) reaches (you|the PM)( or the designer)? without"
           old="$old|take the Intent and the mock|(mock|it) to you for approval|same (approval )?rule the project (already )?uses for the plan|(mock|it) is approved by the user, or by the PM when|approve the mock yourself"
           old="$old|(never create, move or edit cards|to the code, no board access|change the board, and)|during a release, an item handed over|start the next independent card of the list while"
-          if grep -rniE --include='*.md' -- "$old" README.md roles contracts plugins bot-factory harnesses subagents; then
+          if grep -rniE --include='*.md' --include='settings.schema.json' -- "$old" README.md roles contracts plugins bot-factory harnesses subagents; then
             echo "text describes the old review order, the mock through the PM or the old next-card rule"; exit 1
           fi
           echo "ok   the mock, the parallel reviews, the joined round and the next card are in the contracts"
