@@ -1,9 +1,153 @@
-# Harness: Claude Code (`claude -p`)
+# Harness: Claude Code
 
-**Needs a machine:** yes. **State:** tested. **Installer provider:** `claude`.
+**Needs a machine:** no, in a new session in Claude Duet or on the web; yes, in a terminal and with `claude -p`. **State:** `claude -p` tested; new session being tested in Claude Duet, and written from the official docs for the web and the terminal. **Installer provider:** `claude`.
 
 It covers how the Tech Lead starts and resumes a disposable Worker session.
 The Worker contract itself is [`roles/worker/SKILL.md`](../roles/worker/SKILL.md), used by every execution specialist that implements a card. The read-only technical review session has its own command in [`roles/specialists/code-review.md`](../roles/specialists/code-review.md#run).
+
+## Choose the mode
+
+| Mode | Use it when the Tech Lead runs in | Needs a machine |
+|---|---|---|
+| **[New session](#new-session)** | Claude Code itself: a Claude Duet channel, a project of Claude Code on the web, or a terminal | Only in a terminal |
+| **`claude -p`**: all the sections from [Rules](#rules) on | Any other bot provider | Yes |
+
+The mode follows where the Tech Lead runs, so nothing is saved in the settings. **WHEN** the user prefers `claude -p` for a Tech Lead that runs in Claude Code, on a machine, **THEN** the Tech Lead records it in its project instructions.
+
+## New session
+
+The Tech Lead opens one session of the platform per card, tells it what to load and follows it by its identifier. The cycle, the roles and the gates are the same in both modes.
+
+### Open the session
+
+In all of them, the session gets [the brief](#the-brief) as its first message.
+
+**Claude Duet.** The Tech Lead is a channel. It opens a thread with the title `<id>-<slug>` and the brief as its text. The thread is a session of its own, with its own container and clone, and answers in the channel when it finishes. Its thread id is the identifier: a message to that id continues it. A thread cannot open another thread, so the Tech Lead opens the review too. Observed in real use on 2026-12-31; the help page does not describe it.
+
+**Claude Code on the web.** The Tech Lead is the conversation of a [project](https://code.claude.com/docs/en/claude-projects), which starts a thread per task: a separate cloud session, on its own branch. From the documentation, not tested yet. An ordinary cloud session outside a project has no Claude Code login in its container, so it cannot start another one with the `claude` command: use the [fallback](#fallback-a-subagent).
+
+**Terminal.** From the card's worktree, made as in [Create the worktree](#1-create-the-worktree), with the brief in a file outside the repository. From the documentation of [background sessions](https://code.claude.com/docs/en/agent-view#from-your-shell), not tested yet beyond the errors named below:
+
+```bash
+claude --bg "$(cat /tmp/add-<id>-prompt.md)" --name "<id>-<slug>" \
+  --model opus --effort low \
+  --permission-mode acceptEdits \
+  --allowedTools "Bash(git:*)" "Bash(gh:*)" "Bash(npm:*)" \
+  "Read(~/.add-flow/roles/**)" "Read(~/.add-flow/contracts/**)" "Read(~/.add-flow/plugins/**)" \
+  "Edit(//tmp/add-<id>-result.json)"
+```
+
+- It needs Claude Code signed in, the target checkout trusted once by the user (run `claude` there and accept; it covers its worktrees) and a computer that stays awake. Without trust, a script gets `Workspace not trusted` and exits 1. `--bg` does not combine with `-p`.
+- It prints a short id. `claude agents --json --all` gives the `state` and the full `sessionId`, which is the identifier. **WHEN** `state` is `blocked`, **THEN** read `waitingFor`: a permission prompt means that a tool is missing in `--allowedTools`.
+- The session writes its result JSON to the path given in the brief. Inside a linked worktree, it does not create another one.
+- **In the cloud instead:** `claude --cloud "<brief>"` clones the pushed branch from GitHub and needs an interactive terminal (without one it exits 1) and a claude.ai [sign-in](https://code.claude.com/docs/en/claude-code-on-the-web#from-terminal-to-cloud).
+
+**Model:** the default of the tier, or the saved one ([which model](../contracts/models.md#which-model-a-launch-uses)), where the platform lets you choose it. Where it does not, the session uses the platform's model: report the one it used, so that it is not a silent switch.
+
+### The brief
+
+Fill in the `<...>`, keep the order and leave out what does not apply:
+
+```text
+You are the execution session of one Add Flow card. Do these four steps first, before you read the repository or write any code:
+
+1. Get the Add Flow kit, outside the repository, and note the SHA it prints:
+   ADD_FLOW="/tmp/add-flow-<ref>"; REF="<ref>"
+   git init -q "$ADD_FLOW" && git -C "$ADD_FLOW" fetch -q --depth 1 https://github.com/brabos-ai/add-flow "$REF" && git -C "$ADD_FLOW" checkout -q FETCH_HEAD && git -C "$ADD_FLOW" rev-parse HEAD
+   If Git is refused, get each file with: curl -fsSL https://raw.githubusercontent.com/brabos-ai/add-flow/<ref>/<path>
+   Never use a page reader that summarizes.
+2. Read these files of the kit whole:
+   - roles/worker/SKILL.md: your contract
+   - roles/specialists/<specialist>.md: your focus. It complements the contract, which wins on any conflict
+   - plugins/<plugin>/skills/<skill>/SKILL.md, and the option <option>: one line per skill of the Intent
+   - contracts/result.schema.json
+3. Send this line, with only what you really read, and go on without waiting for an answer. It is also the first line of `summary` in your result:
+   Loaded: Add Flow <ref> (<the SHA, or "curl">) · add-flow-worker · <specialist> · <skills>
+4. If any of them cannot be read whole, write no code: return the result with the status needs-approval and name what is missing in `reason`.
+
+Repository: <owner/repo>. Base branch: <base>. Your branch: feat/<id>-<slug>, in your own clone.
+Commit identity, set in that clone before the first commit: <pm.commit_email>, name <name>.
+<the prompt lines of the project: Technical review, Repository language and the others>
+
+Intent:
+<the whole text, or a link that the session can open>
+
+Result: your final message is only the JSON of contracts/result.schema.json, in one code block.
+After it, push nothing, and do not watch or fix the PR until I write to you: a new commit cancels the reviews.
+```
+
+- **`<ref>`** is a release tag or a full commit SHA, never a branch: the latest [release](https://github.com/brabos-ai/add-flow/releases) or, **WHEN** that release does not have this section yet, the full SHA of `main`. Use the same one for the whole card, review included. The `Loaded:` line records it in the result.
+- **Kit already installed** (a terminal): step 1 becomes `The kit is in ~/.add-flow: read ~/.add-flow/VERSION`, whose content goes in the line.
+- **Skill from another place:** name a skill that the session itself lists by its name, instead of a file of the kit.
+- **Prompt lines:** the ones in [With the installed skill](#with-the-installed-skill-default) and after it, with the same text. Without a machine, some [wait for one](../contracts/settings.md#without-a-machine), and the screenshots go where the project chose.
+- **Identity:** always send it. The identity that comes with a cloud container is not a `@users.noreply.github.com` one. The name is the user's choice: ask once and keep it in your project instructions.
+- **Terminal:** the branch line says `in the worktree you were started in`, and the result line gives the absolute path of the JSON file.
+- **Last line:** by default, a cloud thread [watches its PR and pushes fixes](https://code.claude.com/docs/en/claude-projects) by itself.
+
+### GitHub in a cloud session
+
+`gh pr` and `gh issue` use GraphQL, which a cloud session [refuses](https://code.claude.com/docs/en/cloud-environments#github-proxy). The Worker and the Tech Lead use the REST API there:
+
+```bash
+gh api repos/<owner/repo>/pulls -f title="<title>" -f head="<branch>" -f base="<base>" -f body="<body>" --jq .html_url
+gh api repos/<owner/repo>/pulls/<n> --jq '.head.sha, .changed_files, .mergeable_state'
+gh api --paginate repos/<owner/repo>/pulls/<n>/files --jq '.[].filename'
+gh api --paginate repos/<owner/repo>/pulls/<n>/commits --jq '.[] | "\(.sha) \(.commit.author.email) \(.commit.committer.email)"'
+gh api --paginate repos/<owner/repo>/commits/<sha>/check-runs --jq '.check_runs[] | "\(.name) \(.status) \(.conclusion)"'
+gh api repos/<owner/repo>/issues/<n>/comments -f body="<comment>" --jq .html_url
+```
+
+### Result
+
+The result is the same JSON, but here the platform does not enforce the schema. The Tech Lead:
+
+1. validates it against `contracts/result.schema.json` with a JSON Schema draft 2020-12 validator;
+2. checks the `Loaded:` line against the brief: the version, the contract, the specialist and every skill;
+3. goes on as in [Validate before the reviews](../roles/tech-lead/SKILL.md#3-validate-before-the-reviews).
+
+**WHEN** the JSON is missing or invalid, or the line is missing, **THEN** ask the same session to send it again: no code changes, so it is not a fix cycle. **WHEN** the session wrote code without loading something, **THEN** have it load that and correct its work, which is a fix cycle.
+
+### Continue the session
+
+Record the identifier next to `<id>-<slug>`, on the card or in your notes, as soon as the session opens. Answers and rounds of changes go to that session, **only** by that identifier, never to the most recent one:
+
+- **Claude Duet and the web:** a message to the thread.
+- **Terminal:** `claude --resume <sessionId> --bg "<message>"`, from the same worktree. **WHEN** it prints a `note:` that it started a copy, **THEN** record the new id.
+- **`claude --cloud`:** `claude -p "<message>" --cloud <session-id>`.
+
+**WHEN** that session no longer exists or does not answer, **THEN** open a new one for the same card, with the same branch, specialist and `<ref>`, and add the previous result and the changes to the brief.
+
+**Two cards at the same time:** each session has its own clone or worktree and its own branch. Never give two sessions the same one.
+
+### Fallback: a subagent
+
+**WHEN** the platform cannot open a new session, **THEN** the Tech Lead starts a subagent with the same brief, in the foreground, so that it ends in the same turn. The Tech Lead first makes its worktree with Git ([Create the worktree](#1-create-the-worktree)): the `isolation: worktree` option starts from the default branch, and was refused in a Claude Duet thread.
+
+- Keep the `Loaded:` line. The `skills` field of a subagent [skips a missing skill in silence](https://code.claude.com/docs/en/sub-agents#preload-skills-into-subagents).
+- Continue it by its agent id. Where the tool does not allow it, as observed in a Claude Duet thread, start a new subagent as for a session that no longer exists.
+- Say in the delivery details that the fallback was used.
+
+**WHEN** a subagent is not possible either, **THEN** start nothing and tell the PM.
+
+### Check without a machine
+
+Used by the [setup](../bot-factory/setup.md#7-choose-who-writes-the-code) in the place of the machine and its proof. The Tech Lead itself opens one real session, as above, with this brief:
+
+```text
+This is a check of the Add Flow setup. Write no code, commit nothing and open no PR.
+<step 1 of the brief>
+Read roles/worker/SKILL.md of the kit whole.
+In your clone of <owner/repo>, set the commit identity: <pm.commit_email>, name <name>.
+Run: git push --dry-run origin HEAD:refs/heads/add-flow-check
+If everything worked, your final message is only this JSON, with the real values; otherwise, say what failed:
+{"answer": "add-flow-ready", "kit": "<the SHA>", "loaded": ["add-flow-worker"], "commit_email": "<output of git config user.email>"}
+```
+
+Then the Tech Lead sends to that identifier: `Answer only: add-flow-resumed`. The check passes only when both answers came back right, from the same session. The push is a dry run and sends nothing. In a terminal, do it after the steps and the proof of [`machine.md`](../bot-factory/machine.md).
+
+### Clean up the session
+
+Follow [Clean up](#5-clean-up) for what exists. The clone of a cloud session goes away with it. In a terminal, first run `claude stop <short id>`. For a canceled card, first tell the session to stop. Never delete a conversation.
 
 ## Rules
 

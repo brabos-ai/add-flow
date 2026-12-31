@@ -86,10 +86,11 @@ Do not go on with an agent that fails: fix it, or tell the user what is missing.
 The orchestration team is ready. Now ask which **execution provider** runs the coding sessions.
 
 - **Offer only providers that have a file in [`harnesses/`](../harnesses/).** List that folder (from the raw address, open `https://github.com/brabos-ai/add-flow/tree/main/harnesses`, at the same version); do not use a list from memory. Say what the top of each file says: its state, such as not tested yet, and whether it needs a machine.
+- **WHEN** the file has more than one mode, **THEN** offer each one with when to use it, whether it needs a machine and its state, and recommend the one that fits where the Tech Lead runs. The mode is not a setting: nothing is saved.
 - **Model:** follow the chosen harness and [`contracts/models.md`](../contracts/models.md). **WHEN** the harness has a model onboarding, **THEN** follow it. Otherwise use the defaults and ask nothing.
-- **WHEN** the chosen provider does not need a machine, **THEN** ask for no server, user, path or installation, and follow its file.
+- **WHEN** the chosen provider, in the chosen mode, does not need a machine, **THEN** ask for no server, user, path or installation. Ask only for the commit identity, when you do not know it: an email that ends in `@users.noreply.github.com` and the name. Then have the Tech Lead run the check without a machine of the provider's file, which opens a real session. Tell the user first that it uses a little of their plan.
 - **WHEN** it needs one, **THEN** follow [`machine.md`](machine.md): it finds or helps choose the machine, prepares it and proves it with a real run.
-- **WHEN** there is no machine yet, the user leaves it for later or the proof has not passed, **THEN** the execution is pending: say so and go on. The team stays ready and the PM can refine cards. Tell the PM and the Tech Lead that the execution is pending, so that they record it: [no card starts](../roles/pm/SKILL.md#change-the-team) until it is ready.
+- **WHEN** there is no machine yet, the user leaves it for later, or the proof (without a machine, that check) has not passed, **THEN** the execution is pending: say so and go on. The team stays ready and the PM can refine cards. Tell the PM and the Tech Lead that the execution is pending, so that they record it: [no card starts](../roles/pm/SKILL.md#change-the-team) until it is ready.
 
 ## 8. Preferences
 

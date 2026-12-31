@@ -23,7 +23,9 @@ Antigravity models must be Gemini models ([Antigravity harness](../../harnesses/
 
 ## Run
 
-Always start a **new** session: never resume the Worker's session or an earlier review. Keep using the same shell for all steps of a review; only step 2 may run [in the background](#in-the-background). Everything is written to a temporary directory outside the target repository.
+Always start a **new** session: never resume the Worker's session or an earlier review. The steps below run it on a machine. **WHEN** the Tech Lead opens [new sessions in the cloud](../../harnesses/claude-code.md#new-session), without a machine, **THEN** follow [In a new session](#in-a-new-session) instead.
+
+Keep using the same shell for all steps of a review; only step 2 may run [in the background](#in-the-background). Everything is written to a temporary directory outside the target repository.
 
 1. Create a detached temporary worktree at the PR head SHA you validated, outside the target checkout and the item's worktree, and build the prompt: the reviewer instructions, the repository language (when set), the Intent, the previous verdict (from the second review on) and the PR diff. For the final PR of an epic, `INTENT` is a file with the Intents of its cards. Never put secrets in the prompt.
 
@@ -155,6 +157,51 @@ rm -rf "$REVIEW"
 ```
 
 A failure in any step is a [failed review](../tech-lead/SKILL.md#failed-review): never use its verdict, and the PR is never merged without a review.
+
+### In a new session
+
+For a Tech Lead that opens [new sessions](../../harnesses/claude-code.md#new-session) in Claude Duet or on the web. In a terminal, the steps above already work, with the user's own sign-in, and limit the tools of the session.
+
+1. Open another new session, the same way as for a card, in the [strong tier](#harness-and-model) where the platform lets you choose the model, and with read access only, to this repository only, where it lets you choose that. Its brief is all it gets. Never send it the Worker's conversation, result, summary or session identifier:
+
+```text
+You are the technical reviewer of a pull request that another session wrote. Change nothing: no edit, commit, push or comment. Do not open other sessions or threads, nor read their messages or notes.
+
+1. <step 1 of the card's brief, with the same ref>
+2. Read these files of the kit whole: roles/specialists/code-review.md, from "Reviewer instructions" to the end, and contracts/review.schema.json. Then send this line:
+   Loaded: Add Flow <ref> (<the SHA, or "curl">) · code-review
+   If one of them cannot be read whole, stop and say which, without a verdict.
+3. In your clone of the repository, prepare a clean copy of the PR and its diff. If this does not print `prepared`, stop and say so:
+   <the command below, filled in>
+4. Review as the Reviewer instructions say. Your working directory is the folder wt that step 3 printed, and pr.diff next to it is the PR diff. Step 3 and the two commands of step 5 are your only use of the shell.
+5. Your final message has the output of these two commands, then only the JSON of contracts/review.schema.json, in one code block:
+   git -C <that wt> rev-parse HEAD
+   git -C <that wt> status --porcelain --ignored
+
+PR: <link>. Head: <full head sha>. Base: <base>.
+Repository language: <when set>
+Screenshots: <links, when there are any>
+Intent: <the whole text>
+Previous verdict: <from the second review on>
+```
+
+```bash
+R="$(mktemp -d)" && git fetch -q origin "+refs/heads/<base>:refs/remotes/origin/<base>" "pull/<n>/head" &&
+  git worktree add -q --detach "$R/wt" "<full head sha>" &&
+  git diff --no-ext-diff --no-color "origin/<base>...<full head sha>" > "$R/pr.diff" && [ -s "$R/pr.diff" ] &&
+  echo "prepared $R"
+```
+
+2. The platform does not limit the tools of this session, so check it yourself: the `Loaded:` line has the version of the card, the first command printed the full head SHA, the second printed nothing, and the PR head is still that SHA.
+3. Save its JSON as `$REVIEW/answer.json`, with `REVIEW="$(mktemp -d)"`, and give it the shape of an envelope. Then run the check of step 4 of the steps above, unchanged:
+
+```bash
+jq -n --slurpfile answer "$REVIEW/answer.json" '{structured_output: $answer[0]}' > "$REVIEW/result.json"
+```
+
+4. Post the [record](../tech-lead/SKILL.md#record) on the PR yourself, and note the session's identifier.
+
+**WHEN** no new session can be opened, **THEN** use a new read-only subagent with the same brief, never the one that wrote the code. A failure here is a failed review too.
 
 ## Reviewer instructions
 

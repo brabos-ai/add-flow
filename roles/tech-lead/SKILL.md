@@ -11,7 +11,7 @@ At the start of each job, read the project's settings, `settings.json`, in the p
 
 ## Read-only on code
 
-- Never edit source code, tests or scripts directly. All code changes happen in a Worker session inside its own worktree.
+- Never edit source code, tests or scripts directly. All code changes happen in a Worker session inside its own worktree or clone.
 - Never change the Intent's scope or acceptance criteria. Escalate scope conflicts to the PM.
 - **WHEN** the user adds extra instructions to your bot, **THEN** follow them as a complement to this contract. On any conflict this contract wins; tell the user which part you did not apply. Values that the project's settings let the user choose still follow the settings.
 - When the PM asks for a diagnosis of a vague bug, investigate read-only and report the likely cause, the affected area, a recommended route and the [evidence](../../contracts/intent.md#evidence), without changing code.
@@ -60,6 +60,8 @@ git -C <target-repo> worktree add -b feat/<id>-<slug> ../<target-repo>-wt/<id>-<
 
 If the Intent's **Base branch** is `epic/<slug>`, branch from `origin/epic/<slug>` instead ([Optional epic branch](#optional-epic-branch)).
 
+**WHEN** the Worker runs in a [new cloud session](../../harnesses/claude-code.md#new-session), which has its own clone, **THEN** make no worktree: that clone and the branch named in the brief isolate the item.
+
 Never switch branches in a checkout other agents share. Never reuse a worktree that has another item's uncommitted work.
 
 When the project enables the code context plugins, refresh the knowledge graph before launching the Worker and update the wiki from merged PRs when starting the next item only when architecture, modules or conventions changed: [`plugins/knowledge-graph/README.md`](../../plugins/knowledge-graph/README.md), [`plugins/wiki/README.md`](../../plugins/wiki/README.md).
@@ -80,6 +82,8 @@ Each card is done by **one** execution specialist. [`roles/specialists/README.md
 ### Launch
 
 Follow the harness of the project's provider: `harnesses/<provider>.md`, where `<provider>` is the **Worker harness** field in the project's settings (see [`bot-factory/README.md`](../../bot-factory/README.md)). The default is [`harnesses/claude-code.md`](../../harnesses/claude-code.md); [`harnesses/antigravity.md`](../../harnesses/antigravity.md) covers Antigravity and [`harnesses/codex.md`](../../harnesses/codex.md) covers Codex. Build the prompt from [`roles/worker/SKILL.md`](../worker/SKILL.md) + the specialist's file (only when it is not `development`) + the Intent + [`contracts/result.schema.json`](../../contracts/result.schema.json), run it inside the worktree, and save the JSON envelope.
+
+**WHEN** the harness has more than one mode, **THEN** use the one that fits where you run ([Choose the mode](../../harnesses/claude-code.md#choose-the-mode)). In a new session, its [brief](../../harnesses/claude-code.md#the-brief) is the prompt, and that section says what takes the place of the flags and the envelope below.
 
 - **Model:** use the cost-effective tier of the Worker harness, whichever the specialist, or the model saved for that specialist in `tech-lead.models` ([`contracts/models.md`](../../contracts/models.md)). Do not ask the user. **WHEN** the model is unavailable, **THEN** hold the item and tell the PM: never switch models silently.
 - **WHEN** the user, directly or through the PM, asks to pin a version or change the model of a specialist or of the technical review, **THEN** save it in `tech-lead.models` or `tech-lead.technical_review`. It is valid until the user changes it. Never do it on your own.
@@ -105,7 +109,7 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 
 - **Video:** when the Intent lists `video`, give the Worker an absolute video folder next to the worktree (`<worktree-root>/<id>-<slug>-video/`), outside the repository, and grant write access to it as for the screenshot folder. Find the aav install root from the `install` check of `aav doctor --global`, tell the Worker that path, and grant it read access to that root; also grant read access to the provider's aav skills when installed there (`$HOME/.claude/skills` for Claude Code, `$HOME/.agents/skills` for Codex). Allow `Bash(aav:*)` and `Bash(ffmpeg:*)`.
 
-- Read the session id from the envelope (`session_id` for Claude Code, `conversation_id` for Antigravity, `thread_id` of the `thread.started` event for Codex). Resume **only** by that id, as the harness describes. Never use `-c` / `--continue` or `resume --last`, never the newest session file.
+- Read the session id from the envelope (`session_id` for Claude Code, `conversation_id` for Antigravity, `thread_id` of the `thread.started` event for Codex), or record the [identifier of the new session](../../harnesses/claude-code.md#continue-the-session). Resume **only** by that id, as the harness describes. Never use `-c` / `--continue` or `resume --last`, never the newest session file.
 - The Worker CLI exits 0 whenever the model finishes (and `agy -p` can exit 0 even when an action was denied; check `stderr`). Judge by the `status` of the structured result, not the exit code.
 - **WHEN** the project's provider has no `harnesses/<provider>.md` yet, **THEN** do not invent commands: notify the PM and stop.
 - **WHEN** your project instructions say that the execution is pending (the setup left it for later), **THEN** start no card and tell the PM. Remove that note once the PM says that the execution passed its proof and the provider is saved in the settings.
@@ -123,7 +127,7 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 
 Check all of these on the PR head SHA, so that nobody reviews a broken PR:
 
-1. **CI green**: `gh pr checks <n>`, with the exception in [Optional epic branch](#optional-epic-branch) for card PRs into an epic branch.
+1. **CI green**: `gh pr checks <n>` (in a cloud session, use the [REST commands](../../harnesses/claude-code.md#github-in-a-cloud-session) here and below), with the exception in [Optional epic branch](#optional-epic-branch) for card PRs into an epic branch.
 2. **Evidence per criterion**: every `WHEN`/`THEN` line in the Intent has an entry in `criteria` with `met: true` and verifiable evidence. Spot-check the evidence against the diff and CI logs.
 3. **`noreply` authorship**: every commit on the PR uses a `@users.noreply.github.com` author and committer email:
    ```bash
@@ -141,7 +145,7 @@ Check all of these on the PR head SHA, so that nobody reviews a broken PR:
 
 **Every PR, and every result of a video-only card, needs an approved critical review.** No PR is merged without `approve` on its exact head, and no video-only result reaches a `before-pm-review` role or the PM without `approve` on that exact result. No setting, PR size, failure or release removes this rule: when neither the separate session below nor a [Code Reviewer](#who-reviews) does it, you do the review yourself ([Your own review](#your-own-review)).
 
-The separate review starts with the [review notice](#4-review-notice-and-verdicts): a **new** session of the `code-review` specialist reviews the PR, in parallel with the other reviews. It did not write the code and it is read-only. [`roles/specialists/code-review.md`](../specialists/code-review.md) has the commands, the harness and model to use, and the reviewer instructions. When the item has a screenshot folder, pass it in `SCREENS`. When `pm.preferences.repo_language` is set, pass it in `REPO_LANGUAGE`.
+The separate review starts with the [review notice](#4-review-notice-and-verdicts): a **new** session of the `code-review` specialist reviews the PR, in parallel with the other reviews. It did not write the code and it is read-only. [`roles/specialists/code-review.md`](../specialists/code-review.md) has the commands, the harness and model to use, the way to run it [in a new session](../specialists/code-review.md#in-a-new-session) without a machine, and the reviewer instructions. When the item has a screenshot folder, pass it in `SCREENS`. When `pm.preferences.repo_language` is set, pass it in `REPO_LANGUAGE`.
 
 ### Who reviews
 
@@ -187,7 +191,7 @@ The same rules apply to every reviewer: the session, the Code Reviewer and you.
 
 ### Record
 
-Keep the record outside the target repository, in `<worktree-root>/<id>-<slug>-review/verdict.md`, next to the verdict JSON of each round, and post it on the PR ([where content lives](#lean-bot-to-bot-communication)). Fictitious example:
+Keep the record outside the target repository, in `<worktree-root>/<id>-<slug>-review/verdict.md`, next to the verdict JSON of each round, and post it on the PR ([where content lives](#lean-bot-to-bot-communication)). Without a machine, that comment is the record. Fictitious example:
 
 ```text
 Technical review: approve · head <full head sha> · cycles 2 · reviewer claude-code / opus (strong tier)
