@@ -71,7 +71,7 @@ The flow continues whatever the opinion says, and also when there is no answer (
 
 ## Code Reviewer
 
-[`roles/code-reviewer/SKILL.md`](../roles/code-reviewer/SKILL.md) is a ready, optional role: a permanent agent that does the technical review. The PM and the Tech Lead recognize it by its registration: the name is exactly `[<PROJECT>] Code Reviewer`, with the same `[<PROJECT>]` as theirs, the `entry_point` is `before-pm-review` and the `mode` is `required`.
+[`roles/code-reviewer/SKILL.md`](../roles/code-reviewer/SKILL.md) is a ready, optional role: a permanent agent that does the technical review. The PM and the Tech Lead recognize it by its registration: the name is exactly `[<PROJECT>] Code Reviewer`, with the same `[<PROJECT>]` as theirs, the `entry_point` is `before-pm-review` and the `mode` is `required`. Any other role is an ordinary extra role.
 
 It enters the flow as the technical review, not as one more role: [Who reviews](../roles/tech-lead/SKILL.md#who-reviews) says who calls it, when, and what happens without an answer, and wins over the rules above. The Tech Lead and the PM check its verdict only as the technical review record, never as one more required role: after a failed review, another reviewer's `approve` is enough. It does not review a video-only card.
 

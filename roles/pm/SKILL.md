@@ -72,7 +72,7 @@ The cycle is not a preference: nothing is saved in `settings.json`, and a change
 - **Add:** say what the role does and what it changes, show the new [team cycle](#team-cycle) with the name, role and access of the new agent, and ask **one** confirmation, which also covers its registration (steps 3 and 4). Then create it, check it and register it (steps 5, 6 and 9). The Designer and the Code Reviewer are ready; any other role goes through the [role builder](../role-builder/SKILL.md).
 - **Remove:** show the new cycle and what the user loses, and ask for confirmation. Remove the registration before the agent, and tell the Tech Lead. Deleting the agent itself is a deletion (section 5): ask for it by name, and offer to keep it hidden or unused.
 - **Never remove the PM or the Tech Lead:** they are the minimum team. Explain why.
-- **Execution left for later:** record that it is pending. Refine the cards as usual, but dispatch none. **WHEN** the user has a provider, or asks to start a card, **THEN** do step 7 of the setup, have the provider saved and tell the Tech Lead. Then remove your note.
+- **Execution left for later:** record that it is pending. Refine the cards as usual, but dispatch none. **WHEN** the user has a provider, or asks to start a card, **THEN** resume the setup from its note, at step 7. Only after the execution passes its [proof](../../bot-factory/machine.md#5-proof), have the provider saved, tell the Tech Lead and remove the setup note and your own.
 
 ## Technical review setting
 

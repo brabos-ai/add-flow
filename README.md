@@ -12,7 +12,7 @@ Give this sentence to an agent on the platform you already use:
 
 > Read https://raw.githubusercontent.com/brabos-ai/add-flow/main/bot-factory/setup.md and set up an Add Flow team for my project.
 
-It looks at what already exists, asks which roles you want, creates the agents after one confirmation and checks that they work together. The script is [`bot-factory/setup.md`](bot-factory/setup.md), the same for every platform.
+It looks at what already exists, asks which roles you want, creates the agents after one confirmation, checks that they work together and helps you prepare the machine that runs the code. The script is [`bot-factory/setup.md`](bot-factory/setup.md), the same for every platform.
 
 ## Two layers
 
@@ -138,6 +138,7 @@ plugins/design/              Design plugin: UX/UI references for the designer an
 plugins/adversarial-review/  Planning review plugin: read-only review of the Intent before dispatch
 bot-factory/setup.md         Setup script: an agent follows it to create your team on any platform
 bot-factory/platforms.md     How to create an agent and how agents talk, per platform
+bot-factory/machine.md       How to prepare the machine that runs the coding sessions, and the test that proves it
 bot-factory/README.md        Instruction templates, settings fields and the manual setup (plan B)
 install.sh                   User-level installer for Linux/macOS
 install.ps1                  User-level installer for Windows (PowerShell)

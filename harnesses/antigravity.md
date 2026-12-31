@@ -14,6 +14,24 @@ How the Tech Lead starts and resumes a disposable Worker session with Antigravit
 - **Gemini models only.** Always pass `--model <gemini-id>` (list them with `agy models`). Never select a Claude model inside Antigravity.
 - Run the unmodified `agy` binary and use the machine's existing `agy login`. Never extract or print tokens, and do not use `GEMINI_API_KEY`.
 
+## Check the machine
+
+Used by the [setup](../bot-factory/machine.md) when it prepares the machine.
+
+- **Requirements:** [Get started](https://antigravity.google/docs/getting-started/?tab=cli) lists the systems. On 2026-12-31 it gave no memory or disk.
+- **Sign-in:** the user runs `agy login`, or `agy login --no-browser` on a machine without a browser. `agy login --status` exits 0 when signed in ([Authenticate](https://antigravity.google/docs/install/?tab=cli)).
+- **Proof:** one real session, with `$CHECK` prepared as in [Proof](../bot-factory/machine.md#5-proof):
+
+```bash
+cd "$CHECK/wt" && agy -p "Answer with exactly this text and nothing else: add-flow-ready" \
+  --model gemini-helium-xhigh \
+  --output-format json \
+  --json-schema "$CHECK/schema.json" \
+  --mode accept-edits > "$CHECK/result.json" 2> "$CHECK/result.err"
+jq -e '.structured_output.answer == "add-flow-ready"' "$CHECK/result.json" > /dev/null &&
+  echo "proof passed" || cat "$CHECK/result.json" "$CHECK/result.err"
+```
+
 ## 1. Create the worktree
 
 ```bash

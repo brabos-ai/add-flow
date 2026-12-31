@@ -2,19 +2,20 @@
 
 You are the **setup coordinator**: the agent the user asked to set up Add Flow for a project. Follow this script from top to bottom until the team is ready. The user only answers questions; you create, fill in and check everything.
 
-This is the only setup script, for every platform. What is specific to a platform (how to create an agent, how agents talk, how to remove one) is in [`platforms.md`](platforms.md). The rules live in the contracts linked here: open each one when its step needs it.
+This is the only setup script, for every platform. What is specific to a platform (how to create an agent, how agents talk, how to remove one) is in [`platforms.md`](platforms.md), and how to prepare the machine that runs the code is in [`machine.md`](machine.md). The rules live in the contracts linked here: open each one when its step needs it.
 
-**Where to read the kit.** Use the first one you can open: an installed kit in `~/.add-flow`, a checkout of `brabos-ai/add-flow`, or `https://raw.githubusercontent.com/brabos-ai/add-flow/main/`. The links in this file are relative to its folder, `bot-factory/`: from the raw address, `../roles/pm/SKILL.md` is `https://raw.githubusercontent.com/brabos-ai/add-flow/main/roles/pm/SKILL.md`.
+**Where to read the kit.** One of three places: an installed kit in `~/.add-flow`, a checkout of `brabos-ai/add-flow`, or the raw address this script was read from, normally `https://raw.githubusercontent.com/brabos-ai/add-flow/main/`. **WHEN** you read this script from a tag or a branch, **THEN** that `<version>` takes the place of `main` in every address below and in the ones you give to the agents, so that versions are never mixed. The links in this file are relative to its folder, `bot-factory/`: from the raw address, `../roles/pm/SKILL.md` is `https://raw.githubusercontent.com/brabos-ai/add-flow/main/roles/pm/SKILL.md`.
 
 ## 0. Rules
 
 - Talk in the user's language. Every question and confirmation follows [Questions to the user](../roles/pm/SKILL.md#questions-to-the-user).
 - **Check before asking.** Ask only what you cannot find out. Never guess a value, and never invent a command or a feature of the platform.
 - **Confirmations:** one for the whole team (step 4). Installing (step 7) and writing the settings (step 9) each have their own. Show what you will do and wait for a clear yes.
+- **Approvals asked by the platform or the user** (to create, connect, let two agents talk or accept instructions) happen where they are asked. The confirmation of step 4 never replaces them, and you never tell an agent to skip one.
 - Never ask for, write or store a secret. **WHEN** something needs a sign-in or a permission, **THEN** the user does it on the platform's own screen.
 - Never add a file to the user's repository.
 - **Safe to run again:** start each step by checking the real state, and do only what is missing.
-- **Setup note:** keep a short note with the steps done, the choices, the agents created and where the settings will be. Never secrets. Keep it in your own memory or in this conversation and, once the place of the settings is known, next to them: `setup-note.md` in the same folder, or a line on the same page. Delete it at the end.
+- **Setup note:** keep a short note with the steps done, the choices, the agents created, how far the machine got and where the settings will be. Never secrets. Keep it in your own memory or in this conversation and, once the place of the settings is known, next to them: `setup-note.md` in the same folder, or a line on the same page. Delete it only when the setup is complete (step 10).
 
 ## 1. Look first
 
@@ -69,7 +70,7 @@ For each agent on the list that does not exist yet:
    - `<add-flow>`: the place where **that agent** can read the kit, among the three above;
    - the project settings line: `pending: the setup coordinator will tell you`;
    - leave `epic/<slug>`, `<provider>`, `<card>` and the other paths as written.
-2. Create it with its exact name and those instructions, the way [`platforms.md`](platforms.md) says for this platform.
+2. Create it with its exact name and those instructions, the way [`platforms.md`](platforms.md) says for this platform. **WHEN** the instructions field or the first message is too short for the filled template, **THEN** send the links to the template and to the role file, the value of each placeholder and who the other agents are, and have the agent save it all as its lasting instructions.
 
 **WHEN** the platform does not let you create agents, or a creation fails, **THEN** use plan B for the ones missing: give the user the final instructions, one block per agent, with its name, where to paste them and what it must be able to access, and wait until they say it exists. Then go on: the rest of this script is the same.
 
@@ -84,18 +85,11 @@ Do not go on with an agent that fails: fix it, or tell the user what is missing.
 
 The orchestration team is ready. Now ask which **execution provider** runs the coding sessions.
 
-- **Offer only providers that have a file in [`harnesses/`](../harnesses/).** List that folder (from the raw address, open `https://github.com/brabos-ai/add-flow/tree/main/harnesses`); do not use a list from memory. Say what the top of each file says: its state, such as not tested yet, and whether it needs a machine.
+- **Offer only providers that have a file in [`harnesses/`](../harnesses/).** List that folder (from the raw address, open `https://github.com/brabos-ai/add-flow/tree/main/harnesses`, at the same version); do not use a list from memory. Say what the top of each file says: its state, such as not tested yet, and whether it needs a machine.
 - **Model:** follow the chosen harness and [`contracts/models.md`](../contracts/models.md). **WHEN** the harness has a model onboarding, **THEN** follow it. Otherwise use the defaults and ask nothing.
 - **WHEN** the chosen provider does not need a machine, **THEN** ask for no server, user, path or installation, and follow its file.
-- **WHEN** every option needs a machine and the user has none, **THEN** say so and offer to leave the execution for later. The team stays ready and the PM can refine cards. Tell the PM and the Tech Lead that the execution is pending, so that they record it: [no card starts](../roles/pm/SKILL.md#change-the-team) until a provider is set.
-
-**With a machine** (a computer or server where the sessions will run), find out, or ask when you cannot check:
-
-1. **Basics:** the machine and its user, the path of the checkout, and a folder for worktrees outside it.
-2. **Requirements:** Git with access to the repository, the GitHub CLI signed in, the provider's command line signed in and, for long sessions on Linux or macOS, `tmux`. Tell the user what is missing.
-3. **Install**, with its own confirmation: show the [install command](../README.md#install-user-level-optional), always with the provider named (its name for the installer is at the top of the harness file), and the commit identity to set in the checkout, `git config user.email`, ending in `@users.noreply.github.com`. **WHEN** a kit is already installed, **THEN** do not reinstall it: offer the missing provider, or the update when it lacks a file this script links to. Compare `git status --porcelain` of the checkout before and after: nothing may change.
-
-You may not be on that machine. Then give the user, or an agent that works there, the commands to run, and wait for the output. **WHEN** the installer fails, **THEN** stop, show the output and do not build the files by hand.
+- **WHEN** it needs one, **THEN** follow [`machine.md`](machine.md): it finds or helps choose the machine, prepares it and proves it with a real run.
+- **WHEN** there is no machine yet, the user leaves it for later or the proof has not passed, **THEN** the execution is pending: say so and go on. The team stays ready and the PM can refine cards. Tell the PM and the Tech Lead that the execution is pending, so that they record it: [no card starts](../roles/pm/SKILL.md#change-the-team) until it is ready.
 
 ## 8. Preferences
 
@@ -122,9 +116,15 @@ Check again and report each item to the user:
 
 - every agent on the list exists, read its role, can talk to the others and knows where the settings are;
 - the settings are valid, are in one place only and have no secrets;
-- the execution is ready, or recorded as pending;
+- the execution passed its [proof](machine.md#5-proof) (or, without a machine, the check in the provider's file), or is recorded as pending;
 - the user's repository received no file.
 
-Delete the setup note, tell the PM that the team is ready and finish with one message. Fictitious example:
+Tell the PM the result and finish with one message. The setup is complete only when the execution passed its proof.
 
-> Team ready, with 4 agents. Send your first request to [ACME] PM, in plain words. It refines the request with you and starts the work after you approve the plan.
+- **Passed:** delete the setup note. Fictitious example:
+
+  > Setup complete: a team of 4 agents, and the execution passed a real test. Send your first request to [ACME] PM, in plain words. It refines the request with you and starts the work after you approve the plan.
+
+- **Pending:** never say that the setup is complete. Keep the setup note, with where the machine part stopped, and say what is missing and how to resume it. Fictitious example:
+
+  > Team ready, execution pending: the server still needs the provider's sign-in. [ACME] PM can already refine your requests, but no code is written yet. When you have signed in, tell me or [ACME] PM "continue the Add Flow setup", and we go on from there.

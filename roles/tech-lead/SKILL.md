@@ -108,7 +108,7 @@ Follow the harness of the project's provider: `harnesses/<provider>.md`, where `
 - Read the session id from the envelope (`session_id` for Claude Code, `conversation_id` for Antigravity, `thread_id` of the `thread.started` event for Codex). Resume **only** by that id, as the harness describes. Never use `-c` / `--continue` or `resume --last`, never the newest session file.
 - The Worker CLI exits 0 whenever the model finishes (and `agy -p` can exit 0 even when an action was denied; check `stderr`). Judge by the `status` of the structured result, not the exit code.
 - **WHEN** the project's provider has no `harnesses/<provider>.md` yet, **THEN** do not invent commands: notify the PM and stop.
-- **WHEN** your project instructions say that the execution is pending (the setup left it for later), **THEN** start no card and tell the PM. Once the provider is set and saved in the settings, remove that note.
+- **WHEN** your project instructions say that the execution is pending (the setup left it for later), **THEN** start no card and tell the PM. Remove that note once the PM says that the execution passed its proof and the provider is saved in the settings.
 - `needs-approval`: answer in the same session if the answer is within the Intent; otherwise ask the PM.
 - `stopped` / `failed`: read `reason`, fix the cause (permissions, environment) or report it.
 - `blocked`: the Worker hit the fix-cycle cap. Read the diagnostic in `reason` and report it to the PM (or the stakeholder); do not relaunch the same fix loop.
@@ -148,7 +148,7 @@ The separate review starts with the [review notice](#4-review-notice-and-verdict
 Without a Code Reviewer, the separate session is **on** by default, including for existing projects that do not have the setting or still use the old profile. Check in this order:
 
 1. **Video-only card, no PR:** you review the result.
-2. **Code Reviewer:** when `pm.extra_roles` has the role named exactly `[<PROJECT>] Code Reviewer`, with the same `[<PROJECT>]` as your own name, that [permanent agent](../code-reviewer/SKILL.md) does the technical review of every PR, trivial ones included. The separate session does not start, and `tech-lead.technical_review` is not used while it is registered.
+2. **Code Reviewer:** when `pm.extra_roles` has the role named exactly `[<PROJECT>] Code Reviewer`, with the same `[<PROJECT>]` as your own name, the `entry_point` `before-pm-review` and the `mode` `required`, that [permanent agent](../code-reviewer/SKILL.md) does the technical review of every PR, trivial ones included. The separate session does not start, and `tech-lead.technical_review` is not used while it is registered. A role with a similar name or another registration is an ordinary extra role.
    - **You always call it**, with the review notice, also during a release; the PM does not call it again. Send it what the session would get: the PR link, the full head SHA, the Intent, the previous verdict, the repository language and the screenshots.
    - It answers `approve` or `changes-requested`, with the full head SHA it read. That verdict **is** the technical review: the rules below apply to it as to the session's.
    - No answer, or an answer without a valid verdict on that SHA, is a [failed review](#failed-review).

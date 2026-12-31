@@ -22,7 +22,7 @@ jobs:
           for f in README.md LICENSE roles/pm/SKILL.md roles/tech-lead/SKILL.md roles/role-builder/SKILL.md roles/designer/SKILL.md roles/code-reviewer/SKILL.md roles/worker/SKILL.md \
                    roles/specialists/README.md roles/specialists/front-end.md roles/specialists/code-review.md \
                    contracts/intent.md contracts/result.schema.json contracts/review.schema.json contracts/extra-roles.md contracts/settings.md contracts/models.md contracts/settings.schema.json contracts/settings.example.json harnesses/claude-code.md harnesses/antigravity.md harnesses/codex.md \
-                   plugins/README.md bot-factory/README.md bot-factory/setup.md bot-factory/platforms.md .github/workflows/ci.yml .gitignore \
+                   plugins/README.md bot-factory/README.md bot-factory/setup.md bot-factory/platforms.md bot-factory/machine.md .github/workflows/ci.yml .gitignore \
                    plugins/board/README.md \
                    plugins/knowledge-graph/README.md plugins/wiki/README.md \
                    plugins/wiki/templates/architecture.md plugins/wiki/templates/modules.md \
@@ -201,7 +201,7 @@ jobs:
             cmp contracts/review.schema.json "$H/.add-flow/contracts/review.schema.json"
             cmp roles/role-builder/SKILL.md "$H/.add-flow/roles/role-builder/SKILL.md"
             cmp contracts/extra-roles.md "$H/.add-flow/contracts/extra-roles.md"
-            for f in bot-factory/setup.md bot-factory/platforms.md roles/code-reviewer/SKILL.md; do cmp "$f" "$H/.add-flow/$f"; done
+            for f in bot-factory/setup.md bot-factory/platforms.md bot-factory/machine.md roles/code-reviewer/SKILL.md; do cmp "$f" "$H/.add-flow/$f"; done
             for n in explorer reviewer implementer; do
               [ -L "$AGENTS/add-flow-$n.$EXT" ] && [ -f "$AGENTS/add-flow-$n.$EXT" ]
             done
@@ -457,7 +457,7 @@ jobs:
               if (-not (Test-Path (Join-Path $skill "SKILL.md"))) { throw "$($p.Name): SKILL.md missing" }
               $ver = (Get-Content -Raw (Join-Path $h ".add-flow/VERSION")).Trim()
               if ($ver -notmatch '^local \([0-9a-f]+\)$') { throw "$($p.Name): unexpected VERSION '$ver'" }
-              foreach ($n in @("roles/specialists/README.md", "roles/specialists/front-end.md", "roles/specialists/code-review.md", "contracts/review.schema.json", "roles/role-builder/SKILL.md", "contracts/extra-roles.md", "bot-factory/setup.md", "bot-factory/platforms.md", "roles/code-reviewer/SKILL.md")) {
+              foreach ($n in @("roles/specialists/README.md", "roles/specialists/front-end.md", "roles/specialists/code-review.md", "contracts/review.schema.json", "roles/role-builder/SKILL.md", "contracts/extra-roles.md", "bot-factory/setup.md", "bot-factory/platforms.md", "bot-factory/machine.md", "roles/code-reviewer/SKILL.md")) {
                 $sf = Join-Path $h ".add-flow/$n"
                 if (-not (Test-Path $sf)) { throw "$($p.Name): missing $sf" }
               }
@@ -1112,7 +1112,7 @@ jobs:
           # Every documented Worker command uses the cost-effective tier.
           flag = {"claude-code": r"--model (\S+)(?: --effort (\S+))?", "antigravity": r"--model (\S+)(?: --effort (\S+))?",
                   "codex": r"-m (\S+)(?:.*?-c model_reasoning_effort=(\S+))?"}
-          commands = {"claude-code": 4, "antigravity": 4, "codex": 3}
+          commands = {"claude-code": 5, "antigravity": 5, "codex": 4}
           for harness in harnesses:
               blocks = "\n".join(re.findall(r"^```bash\n(.*?)^```", read(f"harnesses/{harness}.md"), re.S | re.M))
               used = [m.groups() for m in re.finditer(flag[harness], blocks)]
@@ -1485,6 +1485,7 @@ jobs:
           has(section(setup, "## 1. Look first"), "create only what is missing", "real state wins", where="step 1")
           has(section(setup, "## 3. Choose the team"), "The PM and the Tech Lead are the minimum", "create no incomplete team", where="step 3")
           has(section(setup, "## 4. Show the cycle and confirm the team"), "pm/SKILL.md#team-cycle", "Ask one confirmation for all of it", "Create nothing before a clear yes", where="step 4")
+          has(section(setup, "## 0. Rules"), "The confirmation of step 4 never replaces them", where="rules")
           assert "confirm" not in section(setup, "## 5. Create the agents").lower(), "a second confirmation when creating the agents"
           has(section(setup, "## 6. Check the agents"), "It read its role", "They can talk", where="step 6")
           has(section(setup, "## 8. Preferences"), "pm/SKILL.md#project-onboarding-first-setup", "There is no other list of questions", where="step 8")
@@ -1504,6 +1505,33 @@ jobs:
           assert sorted(x.split()[0] for x in field.split(" | ")) == harnesses, field
           print("ok   providers offered: " + ", ".join(harnesses))
 
+          # Machine: only when the harness needs one, one confirmation, no secrets, and a real run before the end.
+          machine = read("bot-factory/machine.md")
+          has(section(setup, "## 7. Choose who writes the code"), "**WHEN** it needs one, **THEN** follow [`machine.md`](machine.md)", "the execution is pending", where="step 7")
+          has(machine.split("## 1.", 1)[0], "**only** when", "`Needs a machine: yes`", where="machine.md")
+          has(section(machine, "## 1. Find the machine"), "already has one", "without naming a vendor", "give no purchase link", where="find the machine")
+          runs = section(machine, "## 2. Who runs the steps")
+          has(runs, "reading and checking need no confirmation", "ask one confirmation before installing or changing anything", "**one** step at a time", where="who runs the steps")
+          assert runs.count("confirmation before") == 1, "more than one confirmation before installing"
+          steps = [r.split("|")[1].split(",")[0].strip(" `") for r in section(machine, "## 3. Steps").splitlines() if r.startswith("| ")][1:]
+          assert steps == ["Access", "System user", "Git", "GitHub CLI", "jq", "tmux", "Provider's command line", "Add Flow kit", "Checkout", "Worktree folder", "Commit identity"], steps
+          has(section(machine, "## 3. Steps"), "Never reinstall, upgrade or change what already works", "never touch other projects or users", "always with the provider named", where="machine steps")
+          has(section(machine, "## 4. Secrets"), "never in the conversation", "does not print it", "do not use or repeat it", "None of it goes to the settings", where="secrets")
+          assert "--show-token" not in machine and "gh auth token" not in machine, "a command prints the token"
+          has(section(machine, "## 5. Proof"), "push --dry-run --no-verify", "gh repo view", "worktree remove --force", "Until it passes, the execution is pending", where="proof")
+          has(section(setup, "## 10. Final check and handover"), "The setup is complete only when the execution passed its proof", "Team ready, execution pending", "Keep the setup note", where="step 10")
+          for h in harnesses:
+              text = read(f"harnesses/{h}.md")
+              check = section(text, "## Check the machine")
+              command = re.search(r"```bash\n(.*?)```", check, re.S).group(1)
+              has(check, "**Requirements:**", "**Sign-in:**", "machine.md#5-proof", where=h)
+              has(command, 'cd "$CHECK/wt"', "jq -e", 'answer == "add-flow-ready"', "proof passed", where=f"{h} proof")
+              known = set(re.findall(r"(?<!\S)--?[a-z][a-z-]*", text.replace(check, "")))
+              new = set(re.findall(r"(?<!\S)--?[a-z][a-z-]*", command)) - known
+              assert not new, f"{h}: flags not documented in the file: {new}"
+          assert "Not yet tested" in section(read("harnesses/codex.md"), "## Check the machine")
+          print("ok   the machine is prepared with one confirmation and no secrets, and proven by a real run")
+
           # One settings place, defined once.
           rule = section(read("contracts/settings.md"), "## Where the settings live", r"^##+ ")
           has(rule, "It is the only place that counts", "one JSON code block", "The place the user chooses", "the file wins", "never merge the two in silence", "no secrets", where="settings place")
@@ -1514,7 +1542,7 @@ jobs:
 
           # The Code Reviewer rule is stated once, in the Tech Lead role.
           who = section(read("roles/tech-lead/SKILL.md"), "### Who reviews", r"^### ")
-          has(who, "`[<PROJECT>] Code Reviewer`", "trivial ones included", "The separate session does not start", "**You always call it**", "also during a release", "is a [failed review](#failed-review)", where="Who reviews")
+          has(who, "or another registration is an ordinary extra role", "`[<PROJECT>] Code Reviewer`", "trivial ones included", "The separate session does not start", "**You always call it**", "also during a release", "is a [failed review](#failed-review)", where="Who reviews")
           order = [who.index(x) for x in ("**Video-only card", "**Code Reviewer:**", "**Off:**", "**Trivial PR:**", "**Otherwise**")]
           assert order == sorted(order), "order of who reviews"
           for f in ("roles/pm/SKILL.md", "roles/code-reviewer/SKILL.md", "roles/specialists/code-review.md", "contracts/extra-roles.md", "contracts/settings.md", "bot-factory/README.md"):

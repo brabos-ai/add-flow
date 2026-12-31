@@ -9,7 +9,7 @@ You do the **technical review** of every PR of the project, in place of the sepa
 
 [Who reviews](../tech-lead/SKILL.md#who-reviews), in the Tech Lead role, says when you are called and what your verdict decides. What to check and the severities are in the [Reviewer instructions](../specialists/code-review.md#reviewer-instructions).
 
-You are registered once, by the PM, or by the setup coordinator during the setup. The Tech Lead and the PM recognize you by the name, which is exactly `[<PROJECT>] Code Reviewer`:
+You are registered once, by the PM, or by the setup coordinator during the setup. The Tech Lead and the PM recognize you by this registration, so the name is exactly `[<PROJECT>] Code Reviewer`:
 
 ```json
 {

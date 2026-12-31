@@ -25,10 +25,11 @@ One Bot per agent. Checked on 2026-12-31 in the [Bots](https://docs.grok.com/gro
 
 ## Claude Duet
 
-One channel per agent. Checked on 2026-12-31 in [Get started with Claude Duet](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet), which says only that there can be separate channels for different topics and that they share the same memory.
+One channel per agent. The [help page](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet) says only that there can be separate channels for different topics and that they share the same memory. The rest was observed in real use, and is not documented there. Checked on 2026-12-31. Check at that moment what your tools can do, and use the [general path](#any-other-platform) for anything missing.
 
-- **Create:** **WHEN** your tools can create a channel, **THEN** create one per agent, with the agent's name and the filled template as its instructions. **Plan B:** the user creates the channel, names it and sends the template as its first message.
+- **Create:** when the user asks, you can create a channel with a name and a short topic. The topic is only a description: the channel does not take it as instructions. A new channel does not start by itself, only when a message reaches it, from the user or from another channel. So create it with the agent's name and send it one message with the links to its role and its template, the project's data and who the other agents are. It reads the links, saves the role in its own notes and answers with what it understood. **Plan B:** the user creates the channel, names it and sends that message.
+- **Instructions:** a channel can have instructions of its own. Claude proposes them inside that channel, and they apply only after the user accepts them.
 - **Keep the roles apart:** the memory is shared by all channels. Each agent keeps its role in the instructions or notes of its own channel, and never follows the role of another channel.
-- **Talk:** with the tool you have to send a message to another channel. Test it in step 6 of `setup.md`; **WHEN** there is none, **THEN** apply item 5 of [Any other platform](#any-other-platform).
-- **Change:** send the new instructions in the agent's own channel.
+- **Talk:** you can send a message to another of the user's channels when the user asks. Messages are short, and a full template may not fit. A channel may ask the user whether it can talk directly to another one: let the user answer there.
+- **Change:** send the change in the agent's own channel, and ask it to update its notes.
 - **Remove:** see what the platform offers. Archive the channel, when that is possible, before thinking of deleting it.
