@@ -202,6 +202,8 @@ gaps: none; the empty list test, missing in round 1, was added
 bugs: none found
 ```
 
+List each finding of your review too, as an `open:` or `fixed:` line with `path:line` and severity, as in the first example. Before each new round, keep the previous record as `round-<n>.md`. When the next review is by the separate session, pass that file as its previous verdict (`PREVIOUS`).
+
 On a video-only card, `result <path of the result JSON>` replaces `head`; keep one file per result.
 
 ## Extra roles before the PM

@@ -1368,6 +1368,9 @@ jobs:
           has "$tl" 'Only after `approve` on the exact head, hand the PR to the PM'
           has "$tl" 'Hand off only with an approved [technical review]'
           pm=$(cat roles/pm/SKILL.md)
+          has "$tl" 'do [your own review](#your-own-review), call the `before-pm-review` roles'
+          has "$rule" 'pass that file as its previous verdict'
+          has "$pm" 'hands the PR over only after the technical review approved its head'
           has "$pm" 'Never offer to go on without a review'
           has "$pm" 'there is no record with `approve` on the PR head'
           has "$pm" 'no technical review record with `approve` for this exact result'
