@@ -53,7 +53,7 @@ The PM calls you with the Intent.
 4. **Do one round of self-critique**, as if the mock were someone else's: hierarchy, a single primary action, missing states, consistency with the product, touch targets, contrast, clipped or overflowing text. Fix what you find, take the screenshots again and write in a few lines what changed.
 5. **Answer the PM:** `accept` with the paths of the mock and the screenshots, the critique summary and the decisions the user should look at. Use `changes-requested` only when the Intent does not allow a coherent screen, with what must change.
 
-The mock is approved by the user, or by the PM when the project allows it ([approval rule](../pm/SKILL.md#designer)). **WHEN** the user or the PM asks for changes, **THEN** deliver a new version with the same steps. Your `accept` never replaces that approval.
+The mock is approved by the user, or by the PM when the project allows it or, during a release, when the mock stays within the scope ([approval rule](../pm/SKILL.md#designer)). **WHEN** the user or the PM asks for changes, **THEN** deliver a new version with the same steps. Your `accept` never replaces that approval.
 
 ## `before-pm-review`: check the delivery
 

@@ -21,7 +21,7 @@ Antigravity models must be Gemini models ([Antigravity harness](../../harnesses/
 
 ## Run
 
-Always start a **new** session: never resume the Worker's session or an earlier review. Keep using the same shell for all steps. Everything is written to a temporary directory outside the target repository.
+Always start a **new** session: never resume the Worker's session or an earlier review. Keep using the same shell for all steps of a review; only step 2 may run [in the background](#in-the-background). Everything is written to a temporary directory outside the target repository.
 
 1. Create a detached temporary worktree at the PR head SHA you validated, outside the target checkout and the item's worktree, and build the prompt: the reviewer instructions, the repository language (when set), the Intent, the previous verdict (from the second review on) and the PR diff. For the final PR of an epic, `INTENT` is a file with the Intents of its cards. Never put secrets in the prompt.
 
@@ -99,6 +99,17 @@ cd "$TARGET"
 `agy -p` does not read the prompt from stdin, so it reads the file. Do not add `--disable-slash-commands`: in Antigravity 1.6.4 that flag disables `--mode plan`. Antigravity has no flag that limits the session to a read-only tool list, so the check in step 3 matters; use Claude Code if you need a tool-level restriction.
 
 Do not use permission-bypass flags or fall back to a command that is not read-only.
+
+<a id="in-the-background"></a>**In the background:** [during a release](../tech-lead/SKILL.md#during-a-release), you do not wait for the verdict. Run the same step 2 command, unchanged, in a named `tmux` session. A new session does not inherit the unexported variables of your shell, so pass them:
+
+```sh
+tmux new-session -d -s "add-<id>-<slug>-review" \
+  env TARGET="$TARGET" REVIEW="$REVIEW" MODEL="$MODEL" EFFORT="$EFFORT" ADD_FLOW="$ADD_FLOW" \
+  bash -c '<step 2 command>'
+tmux has-session -t "=add-<id>-<slug>-review"   # succeeds while the review is running
+```
+
+Do steps 3 to 5 only after that session ends. Each review has its own `$REVIEW` from step 1. Before you reuse the shell for another review, note `TARGET`, `REVIEW` and `HEAD_SHA`, and set them again for steps 3 to 5.
 
 3. Check that the session changed nothing: no file, no commit.
 
